@@ -42,10 +42,23 @@ import type { OracleResult } from './OdaraScreen';
 import { useWeather } from '@/hooks/useWeather';
 import { readGuestOverride, resolveAccessMode, writeGuestOverride } from '@/lib/access-mode';
 import { fetchHomeOracle } from '@/lib/oracle-access';
+import {
+  PLANNER_LAYER_MODES,
+  applyWeeklyPlanDayToOracle,
+  buildForwardPlannerDateKeys,
+  buildPlannerLayerPairKey,
+  buildWeeklyPlannerPlan,
+  type PlannerLayerMode,
+  type PlannerWeatherSource,
+  type WeeklyPlannerDay,
+  type WeeklyPlannerDayInput,
+  type WeeklyPlannerLayerCandidate,
+} from '@/lib/weeklyPlanner';
 // guest-recipe.ts is no longer called directly — get_guest_oracle_home_v6 decides card_type.
 
 const ORACLE_FETCH_DEBOUNCE_MS = 200;
 const ORACLE_FETCH_TIMEOUT_MS = 15000;
+const WEEKLY_PLANNER_DAY_COUNT = 7;
 
 function createOracleTimeoutError() {
   return new Error('Odara is taking longer than expected. Please try again.');
@@ -64,6 +77,57 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
       window.clearTimeout(timeoutId);
     }
   }
+}
+
+function resolvePlannerWeatherSource(input: {
+  dateKey: string;
+  todayKey: string;
+  weatherByDate: Record<string, number>;
+  currentTemperature: number | null;
+}): PlannerWeatherSource {
+  if (input.dateKey === input.todayKey && input.currentTemperature != null) return 'current';
+  if (input.weatherByDate[input.dateKey] != null) return 'forecast';
+  return 'fallback';
+}
+
+function readOracleHeroId(oracle: any) {
+  const raw = oracle && typeof oracle === 'object' ? oracle : {};
+  return String(raw.today_pick?.fragrance_id ?? raw.__v6?.hero?.fragrance_id ?? raw.__v6?.hero?.id ?? '')
+    .trim()
+    .toLowerCase();
+}
+
+function normalizePlannerLayerRow(
+  anchorFragranceId: string,
+  mode: PlannerLayerMode,
+  row: any,
+  sourceRank = 0,
+): WeeklyPlannerLayerCandidate | null {
+  if (!row || typeof row !== 'object') return null;
+  const companionFragranceId = String(row.layer_fragrance_id ?? row.fragrance_id ?? row.id ?? '').trim().toLowerCase();
+  if (!anchorFragranceId || !companionFragranceId) return null;
+  return {
+    anchorFragranceId,
+    companionFragranceId,
+    mode,
+    sourceRank,
+    payload: {
+      ...row,
+      fragrance_id: row.fragrance_id ?? row.layer_fragrance_id,
+      name: row.name ?? row.layer_name,
+      brand: row.brand ?? row.layer_brand,
+      family: row.family ?? row.family_key ?? row.layer_family,
+      notes: Array.isArray(row.notes ?? row.layer_notes) ? (row.notes ?? row.layer_notes) : [],
+      accords: Array.isArray(row.accords ?? row.layer_accords) ? (row.accords ?? row.layer_accords) : [],
+    },
+  };
+}
+
+function extractOracleLayerCandidate(oracle: any, anchorFragranceId: string): WeeklyPlannerLayerCandidate | null {
+  if (!oracle || typeof oracle !== 'object') return null;
+  const heroId = readOracleHeroId(oracle);
+  if (!heroId || heroId !== anchorFragranceId) return null;
+  return normalizePlannerLayerRow(anchorFragranceId, 'balance', oracle.layer ?? oracle.oracle_layer ?? oracle.__v6?.layer, 0);
 }
 
 
@@ -387,6 +451,12 @@ const Index = () => {
   const oracleInFlightKeyRef = useRef<string | null>(null);
   const oracleSuccessKeyRef = useRef<string | null>(null);
   const oracleTemperatureBySlotRef = useRef<Record<string, number>>({});
+  const weeklyPlannerRequestIdRef = useRef(0);
+  const weeklyPlannerInFlightKeyRef = useRef<string | null>(null);
+  const [weeklyPlannerOracleByDate, setWeeklyPlannerOracleByDate] = useState<Record<string, OracleResult>>({});
+  const [weeklyPlannerReadyKey, setWeeklyPlannerReadyKey] = useState<string | null>(null);
+  const [weeklyPlannerLoading, setWeeklyPlannerLoading] = useState(false);
+  const [weeklyPlannerError, setWeeklyPlannerError] = useState<string | null>(null);
 
   // Live temperature from weather hook — used for both UI and RPC
   const liveTemperature = getTemperature(selectedDate);
@@ -812,11 +882,47 @@ const Index = () => {
     });
   }, [access.isGuestMode, access.isSignedIn, authReady, diagnosticAccessMode, emitLoginConsoleTrace, user]);
 
+  const plannerTodayKey = todayLocalKey();
+  const weeklyPlannerDateKeys = useMemo(
+    () => buildForwardPlannerDateKeys(plannerTodayKey, WEEKLY_PLANNER_DAY_COUNT),
+    [plannerTodayKey],
+  );
+  const weeklyPlannerDateKeysKey = weeklyPlannerDateKeys.join('|');
+  const weeklyPlannerTemperaturesByDate = useMemo(() => {
+    const next: Record<string, number> = {};
+    for (const dateKey of weeklyPlannerDateKeys) {
+      next[dateKey] = getTemperature(dateKey);
+    }
+    return next;
+  }, [getTemperature, weeklyPlannerDateKeysKey]);
+  const weeklyPlannerWeatherSourcesByDate = useMemo(() => {
+    const next: Record<string, PlannerWeatherSource> = {};
+    for (const dateKey of weeklyPlannerDateKeys) {
+      next[dateKey] = resolvePlannerWeatherSource({
+        dateKey,
+        todayKey: plannerTodayKey,
+        weatherByDate,
+        currentTemperature,
+      });
+    }
+    return next;
+  }, [currentTemperature, plannerTodayKey, weatherByDate, weeklyPlannerDateKeysKey]);
+  const weeklyPlannerTemperatureKey = weeklyPlannerDateKeys
+    .map((dateKey) => `${dateKey}:${weeklyPlannerTemperaturesByDate[dateKey] ?? 'null'}:${weeklyPlannerWeatherSourcesByDate[dateKey] ?? 'fallback'}`)
+    .join('|');
+  const weeklyPlannerRequestKey = authReady && access.isSignedIn && access.signedInUserId
+    ? `${access.signedInUserId}|${selectedContext}|${weeklyPlannerTemperatureKey}`
+    : null;
+  const selectedDateInWeeklyPlanner = !access.isGuestMode && weeklyPlannerDateKeys.includes(selectedDate);
+  const selectedWeeklyPlannerOracle = selectedDateInWeeklyPlanner && weeklyPlannerReadyKey === weeklyPlannerRequestKey
+    ? (weeklyPlannerOracleByDate[selectedDate] ?? null)
+    : null;
+
   const oracleSlotKey =
     (authReady || access.isGuestMode) && access.resolvedUserId
       ? `${access.resolvedUserId}|${selectedContext}|${selectedDate}`
       : null;
-  const isSelectedDateToday = selectedDate === todayLocalKey();
+  const isSelectedDateToday = selectedDate === plannerTodayKey;
   const hasWeatherForSelectedDate = isSelectedDateToday
     ? currentTemperature != null
     : weatherByDate[selectedDate] != null;
@@ -1084,10 +1190,219 @@ const Index = () => {
     };
   }, []);
 
+  useEffect(() => {
+    if (!authReady || !access.isSignedIn || !access.signedInUserId || !weeklyPlannerRequestKey) {
+      weeklyPlannerInFlightKeyRef.current = null;
+      setWeeklyPlannerOracleByDate((current) => (Object.keys(current).length === 0 ? current : {}));
+      setWeeklyPlannerReadyKey(null);
+      setWeeklyPlannerLoading(false);
+      setWeeklyPlannerError(null);
+      return;
+    }
+
+    if (weatherLoading) {
+      setWeeklyPlannerLoading(true);
+      setWeeklyPlannerError(null);
+      return;
+    }
+
+    if (weeklyPlannerReadyKey === weeklyPlannerRequestKey) {
+      setWeeklyPlannerLoading(false);
+      setWeeklyPlannerError(null);
+      return;
+    }
+
+    if (weeklyPlannerInFlightKeyRef.current === weeklyPlannerRequestKey) {
+      return;
+    }
+
+    const requestId = ++weeklyPlannerRequestIdRef.current;
+    weeklyPlannerInFlightKeyRef.current = weeklyPlannerRequestKey;
+    setWeeklyPlannerLoading(true);
+    setWeeklyPlannerError(null);
+
+    let cancelled = false;
+
+    const fetchPlannerLayerCandidate = async (
+      dateKey: string,
+      anchorFragranceId: string,
+      mode: PlannerLayerMode,
+      excludeFragranceIds: string[] = [],
+    ): Promise<WeeklyPlannerLayerCandidate | null> => {
+      const { data, error } = await odaraSupabase.rpc('get_layer_for_card_mode_v1' as any, {
+        p_user: access.signedInUserId,
+        p_fragrance_id: anchorFragranceId,
+        p_context: selectedContext,
+        p_temperature: weeklyPlannerTemperaturesByDate[dateKey],
+        p_brand: 'Alexandria Fragrances',
+        p_wear_date: dateKey,
+        p_mode: mode,
+        p_exclude_fragrance_ids: excludeFragranceIds.length > 0 ? excludeFragranceIds : undefined,
+      });
+      if (error) return null;
+      const row = Array.isArray(data) ? data[0] : data;
+      return normalizePlannerLayerRow(anchorFragranceId, mode, row, 0);
+    };
+
+    (async () => {
+      try {
+        const dayInputs: WeeklyPlannerDayInput[] = [];
+        const sourceOracleByDate: Record<string, any> = {};
+
+        const fetchedDays = await Promise.all(weeklyPlannerDateKeys.map(async (dateKey) => {
+          const { data } = await fetchHomeOracle({
+            access,
+            temperature: weeklyPlannerTemperaturesByDate[dateKey],
+            context: selectedContext,
+            brand: 'Alexandria Fragrances',
+            wearDate: dateKey,
+          });
+
+          if (cancelled || requestId !== weeklyPlannerRequestIdRef.current) return;
+
+          const tagged = data && typeof data === 'object'
+            ? {
+                ...data,
+                requested_context: (data as any).requested_context ?? selectedContext,
+                context_key: (data as any).context_key ?? selectedContext,
+                wear_date: (data as any).wear_date ?? dateKey,
+                __v6: (data as any).__v6 && typeof (data as any).__v6 === 'object'
+                  ? {
+                      ...(data as any).__v6,
+                      requested_context: (data as any).__v6.requested_context ?? (data as any).requested_context ?? selectedContext,
+                      context_key: (data as any).__v6.context_key ?? (data as any).context_key ?? selectedContext,
+                      wear_date: (data as any).__v6.wear_date ?? (data as any).wear_date ?? dateKey,
+                    }
+                : (data as any).__v6,
+              }
+            : data;
+
+          return { dateKey, tagged };
+        }));
+
+        if (cancelled || requestId !== weeklyPlannerRequestIdRef.current) return;
+
+        for (const { dateKey, tagged } of fetchedDays) {
+          sourceOracleByDate[dateKey] = tagged;
+          dayInputs.push({
+            dateKey,
+            contextKey: selectedContext,
+            temperatureF: weeklyPlannerTemperaturesByDate[dateKey],
+            weatherSource: weeklyPlannerWeatherSourcesByDate[dateKey] ?? 'fallback',
+            oracle: tagged,
+          });
+        }
+
+        const draftPlan = buildWeeklyPlannerPlan({
+          days: dayInputs,
+          userId: access.signedInUserId,
+        });
+
+        const usedLayerCompanionsByAnchor = new Map<string, string[]>();
+        const finalizedDays: WeeklyPlannerDay[] = [];
+
+        for (const day of draftPlan.days) {
+          const anchorId = day.main?.fragranceId ?? null;
+          if (!anchorId) {
+            finalizedDays.push(day);
+            continue;
+          }
+
+          const previousCompanionIds = usedLayerCompanionsByAnchor.get(anchorId) ?? [];
+          const sourceLayer = extractOracleLayerCandidate(sourceOracleByDate[day.dateKey], anchorId);
+          const sourceLayerPairKey = sourceLayer
+            ? buildPlannerLayerPairKey(sourceLayer.anchorFragranceId, sourceLayer.companionFragranceId)
+            : null;
+          const sourceLayerIsRepeated = sourceLayerPairKey
+            ? previousCompanionIds.some((id) => buildPlannerLayerPairKey(anchorId, id) === sourceLayerPairKey)
+            : false;
+
+          const fetchedLayer = sourceLayerIsRepeated || !sourceLayer
+            ? await fetchPlannerLayerCandidate(day.dateKey, anchorId, PLANNER_LAYER_MODES[0], previousCompanionIds)
+            : null;
+
+          if (cancelled || requestId !== weeklyPlannerRequestIdRef.current) return;
+
+          const layer = fetchedLayer ?? sourceLayer ?? null;
+          if (layer?.companionFragranceId) {
+            usedLayerCompanionsByAnchor.set(anchorId, [
+              ...previousCompanionIds,
+              layer.companionFragranceId,
+            ]);
+          }
+          finalizedDays.push({ ...day, layer });
+        }
+
+        const nextOracleByDate: Record<string, OracleResult> = {};
+        for (const day of finalizedDays) {
+          nextOracleByDate[day.dateKey] = applyWeeklyPlanDayToOracle(
+            sourceOracleByDate[day.dateKey],
+            day,
+          ) as OracleResult;
+        }
+
+        if (cancelled || requestId !== weeklyPlannerRequestIdRef.current) return;
+
+        setWeeklyPlannerOracleByDate(nextOracleByDate);
+        setWeeklyPlannerReadyKey(weeklyPlannerRequestKey);
+        setWeeklyPlannerError(null);
+        setWeeklyPlannerLoading(false);
+      } catch (error: any) {
+        if (cancelled || requestId !== weeklyPlannerRequestIdRef.current) return;
+        setWeeklyPlannerOracleByDate({});
+        setWeeklyPlannerReadyKey(null);
+        setWeeklyPlannerError(error?.message ?? 'Weekly planner failed');
+        setWeeklyPlannerLoading(false);
+      } finally {
+        if (weeklyPlannerInFlightKeyRef.current === weeklyPlannerRequestKey) {
+          weeklyPlannerInFlightKeyRef.current = null;
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    access,
+    authReady,
+    selectedContext,
+    weatherLoading,
+    weeklyPlannerDateKeys,
+    weeklyPlannerRequestKey,
+    weeklyPlannerReadyKey,
+    weeklyPlannerTemperaturesByDate,
+    weeklyPlannerWeatherSourcesByDate,
+  ]);
+
   // --- Oracle effect: keyed state machine ---
   useEffect(() => {
     // For signed-in users, wait for authReady. For guests, proceed immediately.
     if (!access.isGuestMode && !authReady) return;
+
+    if (!access.isGuestMode && selectedDateInWeeklyPlanner) {
+      if (selectedWeeklyPlannerOracle) {
+        setOracle(selectedWeeklyPlannerOracle);
+        setOracleLoading(false);
+        setOracleError(null);
+        oracleInFlightKeyRef.current = null;
+        oracleSuccessKeyRef.current = oracleKey;
+        return;
+      }
+
+      if (weeklyPlannerLoading || (!weeklyPlannerError && weeklyPlannerReadyKey !== weeklyPlannerRequestKey)) {
+        setOracleLoading(true);
+        setOracleError(null);
+        return;
+      }
+
+      if (weeklyPlannerError) {
+        setOracle(null);
+        setOracleLoading(false);
+        setOracleError(weeklyPlannerError);
+        return;
+      }
+    }
 
     if (shouldDelayOracleForWeather) {
       setOracleLoading(true);
@@ -1318,6 +1633,12 @@ const Index = () => {
     emitLoginConsoleTrace,
     selectedContext,
     selectedDate,
+    selectedDateInWeeklyPlanner,
+    selectedWeeklyPlannerOracle,
+    weeklyPlannerError,
+    weeklyPlannerLoading,
+    weeklyPlannerReadyKey,
+    weeklyPlannerRequestKey,
   ]);
 
   // Accept / Skip RPCs — guarded by canWrite
