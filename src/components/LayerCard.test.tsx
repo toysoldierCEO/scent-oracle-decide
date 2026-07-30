@@ -88,7 +88,7 @@ function renderExpandedLayerCard(
 }
 
 describe('LayerCard expanded guidance', () => {
-  it('renders compressed ratio, placement maps, air text, and feedback menu', () => {
+  it('renders ratio, one unified spray guide, and feedback menu without the old placement cards or air essay', () => {
     renderExpandedLayerCard();
     const text = document.body.textContent ?? '';
 
@@ -101,11 +101,17 @@ describe('LayerCard expanded guidance', () => {
     expect(document.querySelector('[data-layer-ratio-item="anchor"]')?.textContent).toContain('x1');
     expect(document.querySelector('[data-layer-ratio-item="layer"]')?.textContent).toContain('Reflection Man');
     expect(document.querySelector('[data-layer-ratio-item="layer"]')?.textContent).toContain('x2');
-    expect(text).toContain('Placement');
-    expect(text).toContain('What happens in the air');
-    expect(text).toContain('Dark Pleasure gives the blend its dark, textured body');
-    expect(text).toContain('Reflection Man smooths the blend');
-    expect(text).toContain('In the air');
+    expect(text).toContain('SPRAY GUIDE');
+    expect(document.querySelectorAll('[data-spray-guide]')).toHaveLength(1);
+    expect(document.querySelectorAll('[data-spray-guide-row]')).toHaveLength(2);
+    expect(document.querySelector('[data-spray-guide-row="Dark Pleasure"]')?.textContent).toContain('Dark Pleasure · 1 spray');
+    expect(document.querySelector('[data-spray-guide-row="Reflection Man"]')?.textContent).toContain('Reflection Man · 2 sprays');
+    expect(document.querySelector('[data-spray-guide-instruction]')?.textContent).toBe('Keep Dark Pleasure on skin; place Reflection Man on skin and fabric.');
+    expect(text).not.toContain('Placement');
+    expect(text).not.toContain('What happens in the air');
+    expect(text).not.toContain('Dark Pleasure gives the blend its dark, textured body');
+    expect(text).not.toContain('Reflection Man smooths the blend');
+    expect(text).not.toContain('In the air');
     expect(text).not.toContain('Effect');
     expect(text).not.toContain('Why this ratio');
     expect(text).not.toContain('Spray guidance');
@@ -116,13 +122,11 @@ describe('LayerCard expanded guidance', () => {
     expect(text).not.toContain('1 spray chest / close to body');
     expect(text).not.toContain('2 light sprays back neck');
 
-    const placementMaps = document.querySelectorAll('[data-spray-placement-map]');
-    expect(placementMaps).toHaveLength(2);
-    expect(document.querySelector('[data-spray-placement-role="Anchor"] [data-location="CHEST"]')).not.toBeNull();
-    expect(document.querySelector('[data-spray-placement-role="Anchor"] [data-spray-placement-icon="body"]')).not.toBeNull();
-    expect(document.querySelector('[data-spray-placement-role="Layer"] [data-location="BACK_NECK"]')).not.toBeNull();
-    expect(document.querySelector('[data-spray-placement-role="Layer"] [data-location="SHIRT"]')).not.toBeNull();
-    expect(document.querySelector('[data-spray-placement-role="Layer"] [data-spray-placement-icon="shirt"]')).not.toBeNull();
+    expect(document.querySelectorAll('[data-spray-placement-map]')).toHaveLength(0);
+    expect(document.querySelectorAll('[data-spray-guide-dot][data-fragrance="Dark Pleasure"]')).toHaveLength(1);
+    expect(document.querySelectorAll('[data-spray-guide-dot][data-fragrance="Reflection Man"]')).toHaveLength(2);
+    expect(document.querySelector('[data-spray-guide-icon="body"]')).not.toBeNull();
+    expect(document.querySelector('[data-spray-guide-icon="shirt"]')).not.toBeNull();
     expect(document.querySelector('[data-layer-feedback-button]')?.getAttribute('aria-label')).toBe('More options for this pairing');
   });
 
@@ -137,6 +141,7 @@ describe('LayerCard expanded guidance', () => {
     expect(text).not.toContain('Ratio');
     expect(text).not.toContain('Placement');
     expect(text).not.toContain('What happens in the air');
+    expect(text).not.toContain('SPRAY GUIDE');
     expect(text).not.toContain('Effect');
     expect(text).not.toContain('Why this ratio');
     expect(text).not.toContain('Spray guidance');
@@ -207,15 +212,17 @@ describe('LayerCard expanded guidance', () => {
     expect(document.querySelector('[data-layer-ratio-visual]')?.getAttribute('aria-label')).toContain('2 Dark Pleasure : 1 California Winter 2018');
     expect(document.querySelector('[data-layer-ratio-item="anchor"]')?.textContent).toContain('x2');
     expect(document.querySelector('[data-layer-ratio-item="layer"]')?.textContent).toContain('x1');
-    expect(text).toContain('California Winter 2018 adds lift and air');
+    expect(text).toContain('SPRAY GUIDE');
+    expect(text).not.toContain('California Winter 2018 adds lift and air');
     expect(text).not.toContain('Why this ratio');
     expect(text).not.toContain('one spray keeps that lift controlled');
+    expect(text).not.toContain('What happens in the air');
     expect(text).not.toContain('Dark Pleasure - 2 sprays chest / close to body');
     expect(text).not.toContain('California Winter 2018 - 1 spray back neck, upper shirt, or outer layer');
-    expect(document.querySelectorAll('[data-spray-placement-role="Anchor"] [data-location="CHEST"]')).toHaveLength(2);
-    expect(document.querySelector('[data-spray-placement-role="Layer"] [data-location="BACK_NECK"]')).toBeNull();
-    expect(document.querySelector('[data-spray-placement-role="Layer"] [data-location="SHIRT"]')).not.toBeNull();
-    expect(document.querySelector('[data-spray-placement-role="Layer"] [data-spray-placement-icon="shirt"]')).not.toBeNull();
+    expect(document.querySelector('[data-spray-guide-row="Dark Pleasure"]')?.textContent).toContain('Dark Pleasure · 2 sprays');
+    expect(document.querySelector('[data-spray-guide-row="California Winter 2018"]')?.textContent).toContain('California Winter 2018 · 1 spray');
+    expect(document.querySelectorAll('[data-spray-guide-dot][data-fragrance="Dark Pleasure"]')).toHaveLength(2);
+    expect(document.querySelector('[data-spray-guide-dot][data-fragrance="California Winter 2018"][data-surface="fabric"]')).not.toBeNull();
   });
 
   it('submits factual pairing feedback once and prevents duplicate rapid taps', async () => {

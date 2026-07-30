@@ -2,7 +2,7 @@ import React from "react";
 import { MoreHorizontal } from "lucide-react";
 import ModeSelector, { type LayerMood, type LayerModes, type InteractionType, type SprayPattern, LAYER_MOODS } from "./ModeSelector";
 import { SprayDots, deriveSprayCountsFromLayerMode } from "@/components/card-system/SprayDots";
-import SprayPlacementMap from "@/components/SprayPlacementMap";
+import SprayGuide, { type SprayGuideItem } from "@/components/SprayGuide";
 import {
   normalizeLayerFeedbackType,
   type LayerFeedbackDisplayInput,
@@ -104,35 +104,6 @@ function isNearDuplicateFlankerPair(
   if (!mainCore || !layerCore) return false;
 
   return mainCore === layerCore || mainCore.includes(layerCore) || layerCore.includes(mainCore);
-}
-
-function splitIntoSentences(value: string) {
-  return value
-    .split(/(?<=[.!?])\s+/)
-    .map((sentence) => sentence.trim())
-    .filter(Boolean);
-}
-
-function resolveConciseAirText(value: string | null | undefined) {
-  const sentences = splitIntoSentences(value ?? '');
-  if (sentences.length === 0) return '';
-
-  const picked: string[] = [];
-  const addSentence = (matcher: (sentence: string) => boolean) => {
-    const sentence = sentences.find((candidate) => matcher(candidate) && !picked.includes(candidate));
-    if (sentence) picked.push(sentence);
-  };
-
-  addSentence((sentence) => /gives|carries|sets|keeps|adds/.test(sentence.toLowerCase()));
-  addSentence((sentence) => /adds|rounds|deepens|smooths|cuts|lifts/.test(sentence.toLowerCase()));
-  addSentence((sentence) => /in the air|expect|people should/.test(sentence.toLowerCase()));
-
-  for (const sentence of sentences) {
-    if (picked.length >= 3) break;
-    if (!picked.includes(sentence)) picked.push(sentence);
-  }
-
-  return picked.slice(0, 3).join(' ');
 }
 
 function buildFallbackLayerTokens(
@@ -879,54 +850,6 @@ const LayerCard = ({
       )
     : null;
 
-  // Backend-driven text
-  const sameDnaPair = activeModeEntry
-    ? isNearDuplicateFlankerPair(
-        mainName,
-        mainBrand,
-        mainFamily,
-        activeModeEntry.name,
-        activeModeEntry.brand,
-        activeModeEntry.family_key,
-      )
-    : false;
-  const rawWhyText = activeModeEntry?.why_it_works?.trim() || activeModeEntry?.reason?.trim() || '';
-  const sanitizedWhyText = sanitizeLayerDetailCopy(
-    rawWhyText,
-    mainName,
-    mainBrand,
-    activeModeEntry?.name,
-    activeModeEntry?.brand,
-  );
-  const safeWhyFallback = activeModeEntry
-    ? `Use ${getDisplayName(activeModeEntry.name, activeModeEntry.brand)} as the selected layer for this card.`
-    : '';
-  const generatedWhyText = activeModeEntry
-    ? buildWhyItWorks(
-        selectedMood,
-        mainName,
-        activeModeEntry.name,
-        buildExplanationNotePool({
-          topNotes: mainTopNotes,
-          middleNotes: mainMiddleNotes,
-          baseNotes: mainBaseNotes,
-          notes: mainNotes,
-        }),
-        buildExplanationNotePool({
-          topNotes: activeModeEntry.top_notes,
-          middleNotes: activeModeEntry.middle_notes,
-          baseNotes: activeModeEntry.base_notes,
-          notes: activeModeEntry.notes,
-          accords: activeModeEntry.accords,
-        }),
-        interactionType,
-      )
-    : '';
-  const whyText = sameDnaPair
-    ? 'A same-DNA intensifier — this pairing deepens the original profile instead of acting like a contrasting support layer.'
-    : (!isThinExplanation(sanitizedWhyText)
-      ? sanitizedWhyText
-      : (generatedWhyText || safeWhyFallback));
   const placementText = activeModeEntry?.placement_hint?.trim() || '';
   const ratioText = activeModeEntry?.ratio_hint?.trim() || '';
   const sanitizedPlacementText = sanitizeLayerDetailCopy(
@@ -1004,7 +927,26 @@ const LayerCard = ({
     : null;
   const hasPlacementMap = anchorPlacementGuide.placements.length > 0
     || (layerPlacementGuide?.placements.length ?? 0) > 0;
-  const resolvedWhyText = layerRatioGuide?.combinedExplanation || sprayPattern?.why_it_works || whyText;
+  const sprayGuideItems: SprayGuideItem[] = [
+    {
+      fragrance: getDisplayName(mainName, mainBrand),
+      colorToken: anchorColor,
+      sprayCount: resolvedMainSprayCount ?? null,
+      placements: anchorPlacementGuide.placements,
+    },
+    ...(activeModeEntry
+      ? [{
+          fragrance: getDisplayName(activeModeEntry.name, activeModeEntry.brand),
+          colorToken: layerColor,
+          sprayCount: resolvedLayerSprayCount ?? null,
+          placements: layerPlacementGuide?.placements ?? [],
+        }]
+      : []),
+  ];
+  const hasSprayGuideContent = sprayGuideItems.some((item) => (
+    item.placements.length > 0
+    || (Number.isFinite(item.sprayCount) && (item.sprayCount ?? 0) > 0)
+  ));
   const ratioDisplayText = layerRatioGuide?.ratioLabel || sprayPatternDisplay || sanitizedRatioText;
   const resolvedLayerTokens = Array.isArray(layerTokens) && layerTokens.length > 0
     ? layerTokens
@@ -1017,19 +959,15 @@ const LayerCard = ({
   }, [layerImageCandidateKey]);
   const activeLayerImageUrl = layerImageCandidates[layerImageCandidateIndex] ?? null;
   const likelyTransparentLayerImage = isLikelyTransparentBottleImageUrl(activeLayerImageUrl);
-  const conciseAirText = resolveConciseAirText(resolvedWhyText);
   const ratioAccessibilityText = ratioDisplayText
     || `${getDisplayName(mainName, mainBrand)} ${resolvedMainSprayCount ?? 0} spray${resolvedMainSprayCount === 1 ? '' : 's'} and ${getDisplayName(activeModeEntry?.name, activeModeEntry?.brand)} ${resolvedLayerSprayCount ?? 0} spray${resolvedLayerSprayCount === 1 ? '' : 's'}`;
-  const shortCautionText = layerRatioGuide?.caution
-    && !areDetailTextsEquivalent(layerRatioGuide.caution, conciseAirText)
-    ? layerRatioGuide.caution
-    : '';
+  const shortCautionText = layerRatioGuide?.caution ?? '';
   const hasLayerDetailContent = !!(
     ratioDisplayText
     || resolvedMainSprayCount
     || resolvedLayerSprayCount
     || hasPlacementMap
-    || conciseAirText
+    || hasSprayGuideContent
     || shortCautionText
   );
   const layerChipFamilyKey = activeModeEntry?.family_key ?? mainFamily ?? null;
@@ -1561,38 +1499,8 @@ const LayerCard = ({
                   )}
                 </section>
 
-                {hasPlacementMap && (
-                  <section className="space-y-2" data-layer-placement-section>
-                    <span className="block text-center text-[9px] uppercase tracking-[0.15em] text-white/50">Placement</span>
-                    <div
-                      className="grid gap-2 sm:grid-cols-2"
-                      data-layer-placement-maps
-                    >
-                      {anchorPlacementGuide.placements.length > 0 && (
-                        <SprayPlacementMap
-                          guide={anchorPlacementGuide}
-                          familyColor={anchorColor}
-                          compact
-                        />
-                      )}
-                      {layerPlacementGuide && layerPlacementGuide.placements.length > 0 && (
-                        <SprayPlacementMap
-                          guide={layerPlacementGuide}
-                          familyColor={layerColor}
-                          compact
-                        />
-                      )}
-                    </div>
-                  </section>
-                )}
-
-                {conciseAirText && (
-                  <section className="space-y-1.5" data-layer-air-section>
-                    <span className="block text-center text-[9px] uppercase tracking-[0.15em] text-white/50">What happens in the air</span>
-                    <p className="mx-auto max-w-[24rem] text-left text-[13px] leading-relaxed text-white/80">
-                      {conciseAirText}
-                    </p>
-                  </section>
+                {hasSprayGuideContent && (
+                  <SprayGuide items={sprayGuideItems} />
                 )}
               </div>
             </div>
