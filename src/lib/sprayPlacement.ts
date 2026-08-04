@@ -28,6 +28,14 @@ const WORD_COUNTS: Record<string, number> = {
 const LOCATION_PATTERNS: Array<[SprayPlacementLocation, RegExp]> = [
   ['BACK_OF_HEAD', /\bback\s+of\s+(?:the\s+)?head\b/],
   ['BACK_NECK', /\b(?:back\s+neck|back\s+of\s+(?:the\s+)?neck)\b/],
+  ['UPPER_BACK', /\bupper\s+back\b/],
+  ['CENTER_BACK', /\b(?:center|middle)\s+back\b/],
+  ['LOWER_BACK', /\blower\s+back\b/],
+  ['LEFT_SHOULDER', /\bleft\s+shoulder\b/],
+  ['RIGHT_SHOULDER', /\bright\s+shoulder\b/],
+  ['LEFT_CHEST', /\bleft\s+chest\b/],
+  ['RIGHT_CHEST', /\bright\s+chest\b/],
+  ['CENTER_CHEST', /\b(?:center\s+chest|centre\s+chest)\b/],
   ['UPPER_CHEST', /\bupper\s+chest\b/],
   ['UPPER_SHIRT', /\bupper\s+shirt\b/],
   ['OUTER_LAYER', /\bouter\s+layer\b/],
@@ -36,7 +44,7 @@ const LOCATION_PATTERNS: Array<[SprayPlacementLocation, RegExp]> = [
   ['RIGHT_WRIST', /\bright\s+wrist\b/],
   ['WRISTS', /\bwrists?\b/],
   ['CHEST', /\bchest\b/],
-  ['NECK', /\bneck\b/],
+  ['NECK', /\b(?:front\s+neck|neck)\b/],
   ['SHIRT', /\bshirt\b/],
   ['HAIR', /\bhair\b/],
 ];
@@ -103,12 +111,19 @@ export function parseSprayPlacementText(value: string | null | undefined): Spray
 
   const normalized = normalizePlacementText(value);
   const placements: SprayPlacement[] = [];
+  let hasUnmappedDirective = false;
   for (const segment of splitPlacementSegments(value)) {
     const location = readLocation(segment);
-    if (!location) continue;
-
     const optional = /\boptional\b/.test(segment);
     const count = readSprayCount(segment) ?? (optional ? 1 : null);
+
+    if (!location) {
+      if (count || optional) {
+        hasUnmappedDirective = true;
+      }
+      continue;
+    }
+
     if (!count) continue;
 
     placements.push({
@@ -118,6 +133,8 @@ export function parseSprayPlacementText(value: string | null | undefined): Spray
       sourceText: segment,
     });
   }
+
+  if (hasUnmappedDirective) return [];
 
   const hasClothingTerm = /\b(?:shirt|upper\s+shirt|outer\s+layer)\b/.test(normalized);
   const hasParsedClothing = placements.some((placement) => CLOTHING_LOCATIONS.has(placement.location));

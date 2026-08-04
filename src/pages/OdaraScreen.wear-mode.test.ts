@@ -8,6 +8,8 @@ describe('OdaraScreen wear mode gating', () => {
   it('uses the shared seven-scent layering eligibility policy', () => {
     expect(source).toContain("from \"@/lib/wearModeEligibility\"");
     expect(source).toContain("from \"@/lib/soloWearGuide\"");
+    expect(source).toContain("from \"@/lib/sprayPlacement\"");
+    expect(source).toContain("from \"@/components/SprayPlacementVisuals\"");
     expect(source).toContain('resolveLayeringEligibility(signedInWearModeCollectionItems)');
     expect(source).toContain('resolveLayeringEligibility(wardrobeCards)');
     expect(source).toContain('LAYERING_UNLOCK_COUNT');
@@ -29,7 +31,11 @@ describe('OdaraScreen wear mode gating', () => {
     expect(source).toContain('Wear Solo');
     expect(source).toContain('const soloWearGuide = useMemo(() => resolveSoloWearGuide');
     expect(source).toContain('soloWearGuide.placement');
-    expect(source).toContain('soloWearGuide.whyItWorks');
+    expect(source).toContain('const soloPlacementGuide = useMemo(() => buildPlacementGuide');
+    expect(source).toContain('<SprayPlacementVisuals');
+    expect(source).toContain('fallbackText={soloWearGuide.placement}');
+    expect(source).not.toContain('<div>{soloWearGuide.placement}</div>');
+    expect(source).not.toContain('<div>{soloWearGuide.whyItWorks}</div>');
   });
 
   it('derives the Solo guide from the currently selected scent so alternates update it', () => {

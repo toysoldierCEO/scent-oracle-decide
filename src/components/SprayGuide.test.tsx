@@ -119,8 +119,8 @@ describe('SprayGuide', () => {
     expect(document.querySelector('[data-spray-guide-row="Agar"]')?.textContent).toContain('Agar · 2 sprays');
     expect(document.querySelectorAll('[data-spray-guide-dot][data-fragrance="Apple Crumb"]')).toHaveLength(3);
     expect(document.querySelectorAll('[data-spray-guide-dot][data-fragrance="Agar"]')).toHaveLength(2);
-    expect(document.querySelector('[data-spray-guide-dot][data-fragrance="Apple Crumb"]')?.getAttribute('fill')).toBe('#C77DFF');
-    expect(document.querySelector('[data-spray-guide-dot][data-fragrance="Agar"]')?.getAttribute('fill')).toBe('#7FAF8E');
+    expect(document.querySelector('[data-spray-guide-dot][data-fragrance="Apple Crumb"]')?.getAttribute('style')).toContain('#C77DFF');
+    expect(document.querySelector('[data-spray-guide-dot][data-fragrance="Agar"]')?.getAttribute('style')).toContain('#7FAF8E');
     expect(document.querySelector('[data-spray-guide-instruction]')?.textContent).toBe('Keep Apple Crumb and Agar on skin.');
   });
 

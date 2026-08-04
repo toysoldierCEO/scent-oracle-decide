@@ -57,6 +57,7 @@ import {
   type LayerFeedbackType,
 } from "@/lib/layerFeedbackMemory";
 import { resolveLayerRatioGuide } from "@/lib/layerRatioIntelligence";
+import { buildPlacementGuide } from "@/lib/sprayPlacement";
 import {
   scoreLayerCombination,
   type LayerCombinationProfile,
@@ -100,6 +101,7 @@ import {
 } from "@/lib/fragranceSearchNormalization";
 import { ODARA_AUTH_STORAGE_KEY, odaraSupabase } from "@/lib/odara-client";
 import LayerCard from "@/components/LayerCard";
+import SprayPlacementVisuals from "@/components/SprayPlacementVisuals";
 import HeartReactionButton, { type HeartState } from "@/components/card-system/HeartReactionButton";
 import FloatingActionLabel from "@/components/card-system/FloatingActionLabel";
 import { SprayDots, deriveSprayCountsFromLayerMode } from "@/components/card-system/SprayDots";
@@ -21999,6 +22001,20 @@ const OdaraScreen = ({
     visibleResolvedCurrentCard?.name,
     visibleResolvedCurrentCard?.notes,
   ]);
+  const soloPlacementColor = visibleResolvedCurrentCard?.familyColor
+    ?? (visibleResolvedCurrentCard?.family ? (FAMILY_COLORS[visibleResolvedCurrentCard.family] ?? '#888') : '#888');
+  const soloPlacementGuide = useMemo(() => buildPlacementGuide({
+    fragrance: visibleResolvedCurrentCard?.name ?? null,
+    role: 'Solo',
+    familyKey: visibleResolvedCurrentCard?.family ?? null,
+    colorToken: soloPlacementColor,
+    placementText: soloWearGuide.placement,
+  }), [
+    soloPlacementColor,
+    soloWearGuide.placement,
+    visibleResolvedCurrentCard?.family,
+    visibleResolvedCurrentCard?.name,
+  ]);
   const signedInCarryoverSelectedCard = signedInResolvedSequelState.selectedCard;
   const signedInHeroCarryColor = signedInCarryoverSelectedCard?.family
     ? (FAMILY_COLORS[signedInCarryoverSelectedCard.family] ?? '#888')
@@ -23633,7 +23649,7 @@ const OdaraScreen = ({
             {showSoloWearGuide ? (
               <div
                 data-solo-wear-guide
-                className="relative z-10 mb-[14px] mt-1.5 w-full rounded-xl px-5 py-4 text-left"
+                className="relative z-10 mb-[14px] mt-1.5 w-full rounded-xl px-4 py-3 text-left"
                 onClick={(event) => event.stopPropagation()}
                 style={{
                   background: 'linear-gradient(135deg, rgba(255,255,255,0.055), rgba(255,255,255,0.018)), rgba(6,6,8,0.82)',
@@ -23642,28 +23658,17 @@ const OdaraScreen = ({
                   backdropFilter: 'blur(22px)',
                 }}
               >
-                <div className="text-[9px] uppercase tracking-[0.24em] text-foreground/44">Wear Solo</div>
-                <div className="mt-2 text-[17px] font-serif leading-tight tracking-wide text-foreground/92">
-                  {visibleResolvedCurrentCard?.name}
-                </div>
-                {visibleResolvedCurrentCard?.brand ? (
-                  <div className="mt-0.5 text-[10px] text-foreground/50">
-                    {visibleResolvedCurrentCard.brand}
-                  </div>
-                ) : null}
-                <div className="mt-4 grid gap-3 text-[13px] leading-relaxed text-foreground/76">
-                  <div>
-                    <div className="mb-1 text-[9px] uppercase tracking-[0.18em] text-foreground/40">Placement</div>
-                    <div>{soloWearGuide.placement}</div>
-                  </div>
-                  <div>
-                    <div className="mb-1 text-[9px] uppercase tracking-[0.18em] text-foreground/40">Why it works</div>
-                    <div>{soloWearGuide.whyItWorks}</div>
-                    {soloWearGuide.caution ? (
-                      <div className="mt-2 text-foreground/58">{soloWearGuide.caution}</div>
-                    ) : null}
-                  </div>
-                </div>
+                <div className="text-[9px] uppercase tracking-[0.18em] text-foreground/48">Wear Solo</div>
+                <SprayPlacementVisuals
+                  items={[{
+                    fragrance: visibleResolvedCurrentCard?.name ?? 'Fragrance',
+                    colorToken: soloPlacementColor,
+                    placements: soloPlacementGuide.placements,
+                  }]}
+                  compact
+                  fallbackText={soloWearGuide.placement}
+                  className="mt-2"
+                />
               </div>
             ) : null}
 

@@ -50,6 +50,32 @@ describe('spray placement parser', () => {
     expect(parseSprayPlacementText('close to body')).toEqual([]);
   });
 
+  it('fails safely when a counted placement has an unsupported location', () => {
+    expect(parseSprayPlacementText('1 spray ankle')).toEqual([]);
+    expect(parseSprayPlacementText('1 spray chest • 1 spray ankle')).toEqual([]);
+  });
+
+  it('parses expanded visual-placement vocabulary for front, back, shoulder, shirt, and wrist views', () => {
+    expect(parseSprayPlacementText('1 spray center chest')).toEqual([
+      expect.objectContaining({ location: 'CENTER_CHEST', count: 1, optional: false }),
+    ]);
+    expect(parseSprayPlacementText('1 spray upper back')).toEqual([
+      expect.objectContaining({ location: 'UPPER_BACK', count: 1, optional: false }),
+    ]);
+    expect(parseSprayPlacementText('1 spray lower back')).toEqual([
+      expect.objectContaining({ location: 'LOWER_BACK', count: 1, optional: false }),
+    ]);
+    expect(parseSprayPlacementText('1 spray left shoulder')).toEqual([
+      expect.objectContaining({ location: 'LEFT_SHOULDER', count: 1, optional: false }),
+    ]);
+    expect(parseSprayPlacementText('1 spray right chest')).toEqual([
+      expect.objectContaining({ location: 'RIGHT_CHEST', count: 1, optional: false }),
+    ]);
+    expect(parseSprayPlacementText('1 spray front neck')).toEqual([
+      expect.objectContaining({ location: 'NECK', count: 1, optional: false }),
+    ]);
+  });
+
   it('supports the shared placement guide shape', () => {
     const guide = buildPlacementGuide({
       fragrance: 'Tomcat',
