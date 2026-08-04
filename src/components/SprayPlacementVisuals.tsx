@@ -130,7 +130,7 @@ function renderMarker(
   return offsets.map(([dx, dy], index) => (
     <span
       key={`${fragrance}-${placement.location}-${optional ? 'optional' : 'required'}-${index}`}
-      className="absolute h-2.5 w-2.5 rounded-full"
+        className="absolute h-3 w-3 rounded-full"
       data-placement-visual-marker
       data-spray-guide-dot
       data-spray-placement-dot
@@ -145,10 +145,10 @@ function renderMarker(
         left: `calc(${coordinate.xPercent}% + ${itemSpread + dx}px)`,
         top: `calc(${coordinate.yPercent}% + ${dy}px)`,
         transform: 'translate(-50%, -50%)',
-        background: `radial-gradient(circle, rgba(255,255,255,0.96) 0 18%, ${color} 34%, ${color} 70%, transparent 72%)`,
+        background: `radial-gradient(circle, rgba(255,255,255,0.98) 0 24%, color-mix(in srgb, ${color} 76%, white) 36%, ${color} 72%, transparent 74%)`,
         border: optional ? `1px solid ${color}` : '0',
-        boxShadow: `0 0 0 2px color-mix(in srgb, ${color} 26%, transparent), 0 0 14px ${color}a8, 0 0 26px ${color}52`,
-        opacity: optional ? 0.48 : 0.96,
+        boxShadow: `0 0 0 2px color-mix(in srgb, ${color} 34%, transparent), 0 0 8px rgba(255,255,255,0.22), 0 0 16px ${color}c2, 0 0 30px ${color}66`,
+        opacity: optional ? 0.58 : 0.98,
       }}
     />
   ));
