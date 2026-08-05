@@ -20,6 +20,13 @@ describe('Index weekly planner integration', () => {
     expect(source).toContain('p_wear_date: dateKey');
   });
 
+  it('feeds weekly planning from a dated ranked queue instead of only the first-paint oracle payload', () => {
+    expect(source).toContain("odaraSupabase.rpc('get_home_card_queue_v1' as any");
+    expect(source).toContain('p_wear_date: dateKey');
+    expect(source).toContain('p_limit: WEEKLY_PLANNER_CANDIDATE_LIMIT');
+    expect(source).toContain('candidates: queueCandidates');
+  });
+
   it('keys planner snapshots by dated payloads and carries planner-only exclusions', () => {
     expect(source).toContain('weeklyPlannerRequestKey');
     expect(plannerSource).toContain('weekly_planner_snapshot_key');

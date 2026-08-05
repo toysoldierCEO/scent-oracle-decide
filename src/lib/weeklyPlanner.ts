@@ -1,4 +1,4 @@
-export const WEEKLY_PLANNER_VERSION = 'weekly-planner-v1';
+export const WEEKLY_PLANNER_VERSION = 'weekly-planner-v2-full-candidate-pool';
 export const PLANNER_LAYER_MODES = ['balance', 'bold', 'smooth'] as const;
 
 export type PlannerLayerMode = typeof PLANNER_LAYER_MODES[number];
@@ -15,6 +15,34 @@ export interface WeeklyPlannerCandidate {
   sourceRank?: number | null;
   source?: 'today_pick' | 'queue' | 'provided';
   payload?: Record<string, unknown> | null;
+}
+
+export type WeeklyPlannerCandidateExclusionReason =
+  | 'missing_required_data'
+  | 'duplicate_candidate';
+
+export interface WeeklyPlannerCandidateAuditEntry {
+  fragranceId: string | null;
+  name: string | null;
+  source: WeeklyPlannerCandidate['source'] | 'unknown';
+  reasons: WeeklyPlannerCandidateExclusionReason[];
+}
+
+export interface WeeklyPlannerCandidateAudit {
+  plannerVersion: typeof WEEKLY_PLANNER_VERSION;
+  totalInputCount: number;
+  finalPlannerCandidateCount: number;
+  included: Array<{
+    fragranceId: string;
+    name: string;
+    source: WeeklyPlannerCandidate['source'];
+  }>;
+  excluded: WeeklyPlannerCandidateAuditEntry[];
+  sources: Record<string, number>;
+  snapshot: {
+    version: typeof WEEKLY_PLANNER_VERSION;
+    hit: false;
+  };
 }
 
 export interface WeeklyPlannerLayerCandidate {
@@ -45,6 +73,7 @@ export interface WeeklyPlannerDay {
   main: WeeklyPlannerCandidate | null;
   layer: WeeklyPlannerLayerCandidate | null;
   candidateIds: string[];
+  candidateAudit: WeeklyPlannerCandidateAudit;
   excludedMainIdsBeforeSelection: string[];
   selectionReason: 'unique_candidate_available' | 'eligible_pool_reused_after_exhaustion' | 'no_eligible_candidates';
 }
@@ -93,7 +122,7 @@ export function buildWeeklyPlannerPlan(input: {
   const usedLayerPairSet = new Set<string>();
 
   const days = input.days.map((day): WeeklyPlannerDay => {
-    const candidates = normalizeCandidates([
+    const { candidates, audit: candidateAudit } = normalizeCandidatesWithAudit([
       ...(day.candidates ?? []),
       ...extractWeeklyPlannerCandidates(day.oracle),
     ]);
@@ -139,6 +168,7 @@ export function buildWeeklyPlannerPlan(input: {
       main: selectedMain,
       layer,
       candidateIds,
+      candidateAudit,
       excludedMainIdsBeforeSelection: excludedBeforeSelection,
       selectionReason,
     };
@@ -193,6 +223,8 @@ export function applyWeeklyPlanDayToOracle(sourceOracle: any, day: WeeklyPlanner
       context_key: day.contextKey,
       wear_date: day.dateKey,
       weekly_planner_snapshot_key: day.snapshotKey,
+      weekly_planner_version: WEEKLY_PLANNER_VERSION,
+      weekly_planner_candidate_audit: day.candidateAudit,
     };
   }
 
@@ -213,6 +245,7 @@ export function applyWeeklyPlanDayToOracle(sourceOracle: any, day: WeeklyPlanner
     wear_date: day.dateKey,
     weekly_planner_snapshot_key: day.snapshotKey,
     weekly_planner_version: WEEKLY_PLANNER_VERSION,
+    weekly_planner_candidate_audit: day.candidateAudit,
     weekly_planner_excluded_main_ids: day.excludedMainIdsBeforeSelection,
     __v6: {
       ...rawV6,
@@ -235,6 +268,7 @@ export function applyWeeklyPlanDayToOracle(sourceOracle: any, day: WeeklyPlanner
       wear_date: day.dateKey,
       weekly_planner_snapshot_key: day.snapshotKey,
       weekly_planner_version: WEEKLY_PLANNER_VERSION,
+      weekly_planner_candidate_audit: day.candidateAudit,
     },
   };
 }
@@ -313,16 +347,65 @@ function extractWeeklyPlannerCandidates(oracle: any): WeeklyPlannerCandidate[] {
   return result;
 }
 
-function normalizeCandidates(values: WeeklyPlannerCandidate[]) {
+export function normalizeWeeklyPlannerQueueCandidate(value: any, fallbackRank: number): WeeklyPlannerCandidate | null {
+  return normalizeQueueCandidate(value, fallbackRank);
+}
+
+function normalizeCandidatesWithAudit(values: WeeklyPlannerCandidate[]) {
   const seen = new Set<string>();
-  return values
-    .map(normalizeCandidate)
-    .filter((candidate): candidate is WeeklyPlannerCandidate => {
-      if (!candidate || seen.has(candidate.fragranceId)) return false;
-      seen.add(candidate.fragranceId);
-      return true;
-    })
-    .sort(compareCandidates);
+  const candidates: WeeklyPlannerCandidate[] = [];
+  const excluded: WeeklyPlannerCandidateAuditEntry[] = [];
+  const sources: Record<string, number> = {};
+
+  values.forEach((value) => {
+    const rawSource = value?.source ?? 'unknown';
+    const candidate = normalizeCandidate(value);
+    if (!candidate) {
+      sources[rawSource] = (sources[rawSource] ?? 0) + 1;
+      excluded.push({
+        fragranceId: normalizeFragranceId(value?.fragranceId) || null,
+        name: cleanString(value?.name) || null,
+        source: rawSource,
+        reasons: ['missing_required_data'],
+      });
+      return;
+    }
+
+    sources[candidate.source ?? 'provided'] = (sources[candidate.source ?? 'provided'] ?? 0) + 1;
+    if (seen.has(candidate.fragranceId)) {
+      excluded.push({
+        fragranceId: candidate.fragranceId,
+        name: candidate.name,
+        source: candidate.source,
+        reasons: ['duplicate_candidate'],
+      });
+      return;
+    }
+
+    seen.add(candidate.fragranceId);
+    candidates.push(candidate);
+  });
+
+  const sorted = candidates.sort(compareCandidates);
+  return {
+    candidates: sorted,
+    audit: {
+      plannerVersion: WEEKLY_PLANNER_VERSION,
+      totalInputCount: values.length,
+      finalPlannerCandidateCount: sorted.length,
+      included: sorted.map((candidate) => ({
+        fragranceId: candidate.fragranceId,
+        name: candidate.name,
+        source: candidate.source ?? 'provided',
+      })),
+      excluded,
+      sources,
+      snapshot: {
+        version: WEEKLY_PLANNER_VERSION,
+        hit: false,
+      },
+    },
+  };
 }
 
 function normalizeCandidate(value: WeeklyPlannerCandidate | null | undefined): WeeklyPlannerCandidate | null {

@@ -44,14 +44,17 @@ import { readGuestOverride, resolveAccessMode, writeGuestOverride } from '@/lib/
 import { fetchHomeOracle } from '@/lib/oracle-access';
 import {
   PLANNER_LAYER_MODES,
+  WEEKLY_PLANNER_VERSION,
   applyWeeklyPlanDayToOracle,
   buildForwardPlannerDateKeys,
   buildPlannerLayerPairKey,
   buildWeeklyPlannerPlan,
+  normalizeWeeklyPlannerQueueCandidate,
   type PlannerLayerMode,
   type PlannerWeatherSource,
   type WeeklyPlannerDay,
   type WeeklyPlannerDayInput,
+  type WeeklyPlannerCandidate,
   type WeeklyPlannerLayerCandidate,
 } from '@/lib/weeklyPlanner';
 // guest-recipe.ts is no longer called directly — get_guest_oracle_home_v6 decides card_type.
@@ -59,6 +62,7 @@ import {
 const ORACLE_FETCH_DEBOUNCE_MS = 200;
 const ORACLE_FETCH_TIMEOUT_MS = 15000;
 const WEEKLY_PLANNER_DAY_COUNT = 7;
+const WEEKLY_PLANNER_CANDIDATE_LIMIT = 48;
 
 function createOracleTimeoutError() {
   return new Error('Odara is taking longer than expected. Please try again.');
@@ -911,7 +915,7 @@ const Index = () => {
     .map((dateKey) => `${dateKey}:${weeklyPlannerTemperaturesByDate[dateKey] ?? 'null'}:${weeklyPlannerWeatherSourcesByDate[dateKey] ?? 'fallback'}`)
     .join('|');
   const weeklyPlannerRequestKey = authReady && access.isSignedIn && access.signedInUserId
-    ? `${access.signedInUserId}|${selectedContext}|${weeklyPlannerTemperatureKey}`
+    ? `${WEEKLY_PLANNER_VERSION}|${access.signedInUserId}|${selectedContext}|${weeklyPlannerTemperatureKey}`
     : null;
   const selectedDateInWeeklyPlanner = !access.isGuestMode && weeklyPlannerDateKeys.includes(selectedDate);
   const selectedWeeklyPlannerOracle = selectedDateInWeeklyPlanner && weeklyPlannerReadyKey === weeklyPlannerRequestKey
@@ -1244,19 +1248,37 @@ const Index = () => {
       return normalizePlannerLayerRow(anchorFragranceId, mode, row, 0);
     };
 
+    const fetchPlannerQueueCandidates = async (dateKey: string): Promise<WeeklyPlannerCandidate[]> => {
+      const { data, error } = await odaraSupabase.rpc('get_home_card_queue_v1' as any, {
+        p_user: access.signedInUserId,
+        p_context: selectedContext,
+        p_temperature: weeklyPlannerTemperaturesByDate[dateKey],
+        p_brand: 'Alexandria Fragrances',
+        p_wear_date: dateKey,
+        p_limit: WEEKLY_PLANNER_CANDIDATE_LIMIT,
+      });
+      if (error) throw error;
+      return ((Array.isArray(data) ? data : []) as any[])
+        .map((row, index) => normalizeWeeklyPlannerQueueCandidate(row, index + 1))
+        .filter((candidate): candidate is WeeklyPlannerCandidate => Boolean(candidate));
+    };
+
     (async () => {
       try {
         const dayInputs: WeeklyPlannerDayInput[] = [];
         const sourceOracleByDate: Record<string, any> = {};
 
         const fetchedDays = await Promise.all(weeklyPlannerDateKeys.map(async (dateKey) => {
-          const { data } = await fetchHomeOracle({
-            access,
-            temperature: weeklyPlannerTemperaturesByDate[dateKey],
-            context: selectedContext,
-            brand: 'Alexandria Fragrances',
-            wearDate: dateKey,
-          });
+          const [{ data }, queueCandidates] = await Promise.all([
+            fetchHomeOracle({
+              access,
+              temperature: weeklyPlannerTemperaturesByDate[dateKey],
+              context: selectedContext,
+              brand: 'Alexandria Fragrances',
+              wearDate: dateKey,
+            }),
+            fetchPlannerQueueCandidates(dateKey),
+          ]);
 
           if (cancelled || requestId !== weeklyPlannerRequestIdRef.current) return;
 
@@ -1277,12 +1299,12 @@ const Index = () => {
               }
             : data;
 
-          return { dateKey, tagged };
+          return { dateKey, tagged, queueCandidates };
         }));
 
         if (cancelled || requestId !== weeklyPlannerRequestIdRef.current) return;
 
-        for (const { dateKey, tagged } of fetchedDays) {
+        for (const { dateKey, tagged, queueCandidates } of fetchedDays) {
           sourceOracleByDate[dateKey] = tagged;
           dayInputs.push({
             dateKey,
@@ -1290,6 +1312,7 @@ const Index = () => {
             temperatureF: weeklyPlannerTemperaturesByDate[dateKey],
             weatherSource: weeklyPlannerWeatherSourcesByDate[dateKey] ?? 'fallback',
             oracle: tagged,
+            candidates: queueCandidates,
           });
         }
 
