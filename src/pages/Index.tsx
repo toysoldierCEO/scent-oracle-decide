@@ -57,6 +57,7 @@ import {
   type WeeklyPlannerCandidate,
   type WeeklyPlannerLayerCandidate,
 } from '@/lib/weeklyPlanner';
+import { resolveDateAfterLocalDayRollover } from '@/lib/todayDateRollover';
 // guest-recipe.ts is no longer called directly — get_guest_oracle_home_v6 decides card_type.
 
 const ORACLE_FETCH_DEBOUNCE_MS = 200;
@@ -449,6 +450,8 @@ const Index = () => {
     const d = String(now.getDate()).padStart(2, '0');
     return `${y}-${m}-${d}`;
   });
+  const selectedDateRef = useRef(selectedDate);
+  const lastObservedTodayKeyRef = useRef(selectedDate);
 
   // Oracle dedupe refs
   const oracleRequestIdRef = useRef(0);
@@ -461,6 +464,47 @@ const Index = () => {
   const [weeklyPlannerReadyKey, setWeeklyPlannerReadyKey] = useState<string | null>(null);
   const [weeklyPlannerLoading, setWeeklyPlannerLoading] = useState(false);
   const [weeklyPlannerError, setWeeklyPlannerError] = useState<string | null>(null);
+
+  useEffect(() => {
+    selectedDateRef.current = selectedDate;
+  }, [selectedDate]);
+
+  useEffect(() => {
+    const refreshLocalToday = () => {
+      const currentTodayKey = todayLocalKey();
+      const nextSelectedDate = resolveDateAfterLocalDayRollover({
+        selectedDate: selectedDateRef.current,
+        previousTodayKey: lastObservedTodayKeyRef.current,
+        currentTodayKey,
+      });
+
+      lastObservedTodayKeyRef.current = currentTodayKey;
+
+      if (nextSelectedDate !== selectedDateRef.current) {
+        selectedDateRef.current = nextSelectedDate;
+        oracleSuccessKeyRef.current = null;
+        setSelectedDate(nextSelectedDate);
+      }
+    };
+
+    refreshLocalToday();
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshLocalToday();
+      }
+    };
+
+    const intervalId = window.setInterval(refreshLocalToday, 60_000);
+    window.addEventListener('focus', refreshLocalToday);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', refreshLocalToday);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, []);
 
   // Live temperature from weather hook — used for both UI and RPC
   const liveTemperature = getTemperature(selectedDate);
