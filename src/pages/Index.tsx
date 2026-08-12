@@ -961,7 +961,10 @@ const Index = () => {
   const weeklyPlannerRequestKey = authReady && access.isSignedIn && access.signedInUserId
     ? `${WEEKLY_PLANNER_VERSION}|${access.signedInUserId}|${selectedContext}|${weeklyPlannerTemperatureKey}`
     : null;
-  const selectedDateInWeeklyPlanner = !access.isGuestMode && weeklyPlannerDateKeys.includes(selectedDate);
+  const isSelectedDateToday = selectedDate === plannerTodayKey;
+  const selectedDateInWeeklyPlanner = !access.isGuestMode
+    && !isSelectedDateToday
+    && weeklyPlannerDateKeys.includes(selectedDate);
   const selectedWeeklyPlannerOracle = selectedDateInWeeklyPlanner && weeklyPlannerReadyKey === weeklyPlannerRequestKey
     ? (weeklyPlannerOracleByDate[selectedDate] ?? null)
     : null;
@@ -970,7 +973,6 @@ const Index = () => {
     (authReady || access.isGuestMode) && access.resolvedUserId
       ? `${access.resolvedUserId}|${selectedContext}|${selectedDate}`
       : null;
-  const isSelectedDateToday = selectedDate === plannerTodayKey;
   const hasWeatherForSelectedDate = isSelectedDateToday
     ? currentTemperature != null
     : weatherByDate[selectedDate] != null;
