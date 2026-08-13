@@ -16279,12 +16279,14 @@ const OdaraScreen = ({
   const [visibleCard, setVisibleCard] = useState<DisplayCard | null>(null);
   const [promotedAltId, setPromotedAltId] = useState<string | null>(null);
 
-  // ── Slot-scoped layer caches (lazy, from get_layer_for_card_mode_v1) ──
+  // ── Slot-scoped layer caches (lazy, from get_layer_for_card_mode_v2) ──
   // Key: `${date}|${context}|${fragranceId}|${mood}` → BackendModeEntry (never null — failures go to modeErrors)
   const moodCacheRef = useRef<Map<string, BackendModeEntry>>(new Map());
   const moodInFlightRef = useRef<Map<string, Promise<BackendModeEntry | null>>>(new Map());
   const moodLaneStackRef = useRef<Map<string, BackendModeEntry[]>>(new Map());
   const moodLaneInFlightRef = useRef<Map<string, Promise<BackendModeEntry[]>>>(new Map());
+  const seededHomeLayerLaneKeysRef = useRef<Set<string>>(new Set());
+  const seededHomeLayerRefreshAttemptedRef = useRef<Set<string>>(new Set());
   const layerFeedbackImmediateExclusionsRef = useRef<Array<{
     anchorId: string;
     companionId: string;
@@ -18415,7 +18417,7 @@ const OdaraScreen = ({
       : null;
   }, [isGuestMode, activeOracle, oracle, selectedContext, selectedDate]);
 
-  // ── Lazy per-mood fetcher via get_layer_for_card_mode_v1 (slot-scoped) ──
+  // ── Lazy per-mood fetcher via get_layer_for_card_mode_v2 (slot-scoped) ──
   const fetchMoodForCard = useCallback(async (
     fragranceId: string,
     mood: LayerMood,
@@ -18476,7 +18478,8 @@ const OdaraScreen = ({
     const excludeIds = collectExcludeIds();
 
     const cached = moodCacheRef.current.get(moodKey);
-    if (cached !== undefined && !isRetry) {
+    const hasSeededHomeLayer = seededHomeLayerLaneKeysRef.current.has(moodKey);
+    if (cached !== undefined && !isRetry && !hasSeededHomeLayer) {
       if (
         !cached.layer_fragrance_id
         || (
@@ -18536,7 +18539,7 @@ const OdaraScreen = ({
         setModeLoading(prev => ({ ...prev, [mood]: true }));
         setModeErrors(prev => ({ ...prev, [mood]: null }));
         setLayerDebugSource(`rpc:${mood}…`);
-        const { data, error } = await odaraSupabase.rpc('get_layer_for_card_mode_v1' as any, {
+        const { data, error } = await odaraSupabase.rpc('get_layer_for_card_mode_v2' as any, {
           p_user: userId,
           p_fragrance_id: fragranceId,
           p_context: selectedContext,
@@ -18648,7 +18651,10 @@ const OdaraScreen = ({
           }
         }
 
-        if (!isRetry) {
+        if (hasSeededHomeLayer) {
+          writeMoodLaneStack(moodKey, [entry], 0);
+          seededHomeLayerLaneKeysRef.current.delete(moodKey);
+        } else if (!isRetry) {
           const nextStack = appendUniqueBackendModeEntries(readMoodLaneStack(moodKey), [entry]);
           moodLaneStackRef.current.set(moodKey, nextStack);
         }
@@ -18679,7 +18685,7 @@ const OdaraScreen = ({
 
     moodInFlightRef.current.set(moodKey, fetchPromise);
     return fetchPromise;
-  }, [userId, selectedContext, selectedDate, resolvedTemperature, signedInResolvedOracle, stateKey, isGuestMode, fetchFragranceDetail, readMoodLaneStack, collectLayerFeedbackImmediateExclusionIds, isLayerCompanionInCurrentWardrobe]);
+  }, [userId, selectedContext, selectedDate, resolvedTemperature, signedInResolvedOracle, stateKey, isGuestMode, fetchFragranceDetail, readMoodLaneStack, writeMoodLaneStack, collectLayerFeedbackImmediateExclusionIds, isLayerCompanionInCurrentWardrobe]);
 
   const ensureMoodLaneDepth = useCallback(async (
     fragranceId: string,
@@ -19237,6 +19243,8 @@ const OdaraScreen = ({
     moodInFlightRef.current.clear();
     moodLaneStackRef.current.clear();
     moodLaneInFlightRef.current.clear();
+    seededHomeLayerLaneKeysRef.current.clear();
+    seededHomeLayerRefreshAttemptedRef.current.clear();
     alternatesCacheRef.current.clear();
     queueFetchInFlightRef.current.clear();
   }, [betaSafeSignedInMood, persistSignedInMoodCycleMemory, signedInLayerIdxByMood, stateKey, visibleCard?.fragrance_id]);
@@ -19426,6 +19434,7 @@ const OdaraScreen = ({
               ? (storedMoodCycleState?.layerIdxByMood?.balance ?? 0)
               : (signedInLayerIdxByMoodRef.current.balance ?? 0),
           );
+          seededHomeLayerLaneKeysRef.current.add(balanceCacheKey);
           odaraDebugLog('[Odara] pre-seeded balance from normalized.seededBalanceLayer', balanceEntry.layer_name);
         }
       }
@@ -19495,6 +19504,42 @@ const OdaraScreen = ({
   // `signedInResolvedOracle` hoisted earlier (see fetchMoodForCard region) to
   // avoid TDZ during useCallback dep evaluation.
   const v6Payload: any = (signedInResolvedOracle as any)?.__v6 ?? null;
+
+  useEffect(() => {
+    if (
+      isGuestMode
+      || effectiveWearMode !== 'layered'
+      || signedInResolvedDayDecisionSource !== 'oracle'
+      || !visibleCard?.fragrance_id
+    ) {
+      return;
+    }
+
+    const mood = betaSafeSignedInMood;
+    const moodKey = buildMoodLaneKey(
+      `${selectedDate}|${selectedContext}`,
+      visibleCard.fragrance_id,
+      mood,
+    );
+    if (!seededHomeLayerLaneKeysRef.current.has(moodKey)) return;
+    if (seededHomeLayerRefreshAttemptedRef.current.has(moodKey)) return;
+    seededHomeLayerRefreshAttemptedRef.current.add(moodKey);
+
+    // The v7 home layer is a fast first-paint seed. Once Layered is opened,
+    // replace that seed with the dated backend mode identity while keeping the
+    // seed mounted until the request succeeds.
+    void fetchMoodForCard(visibleCard.fragrance_id, mood);
+  }, [
+    isGuestMode,
+    effectiveWearMode,
+    signedInResolvedDayDecisionSource,
+    visibleCard?.fragrance_id,
+    betaSafeSignedInMood,
+    selectedDate,
+    selectedContext,
+    moodCacheVersion,
+    fetchMoodForCard,
+  ]);
   const backendCardUnavailable = useMemo(() => {
     if (isGuestMode) return null;
 
