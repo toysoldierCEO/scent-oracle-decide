@@ -81,7 +81,22 @@ describe('OdaraScreen day selection auth safety', () => {
     expect(source).toContain("if (signedInResolvedDayDecisionSource !== 'oracle') return;");
     expect(source).toContain("if (lockState === 'locked' || signedInIsReadOnlyHistoryCard) return;");
     expect(source).toContain('signedInDayState.manualHeroCard || signedInDayState.manualLayerCard');
-    expect(source).toContain('setQueuePointer(0)');
+    expect(source).toContain('resolveSignedInTodayHeroEnrichment');
+    expect(source).toContain('preserving resolved signed-in hero identity');
+  });
+
+  it('does not let a different-identity Today enrichment winner replace the resolved hero', () => {
+    const scoringSnippet = source.slice(
+      source.indexOf('const scoring = scoreTodaysPickCandidates'),
+      source.indexOf('const signedInVisibleIsHeroCard'),
+    );
+
+    expect(scoringSnippet).toContain('if (!heroResolution.enrichmentAllowed || !heroResolution.enrichmentCard)');
+    expect(scoringSnippet).toContain('const enrichedWinner = applyTodaysPickScoreToDisplayCard(heroResolution.enrichmentCard, winner);');
+    expect(scoringSnippet).toContain('setVisibleCard(enrichedWinner);');
+    expect(scoringSnippet).not.toContain('winnerBeatsVisible');
+    expect(scoringSnippet).not.toContain('visibleAsQueueCandidate');
+    expect(scoringSnippet.match(/setVisibleCard\(enrichedWinner\)/g)).toHaveLength(1);
   });
 
   it('does not cancel wardrobe detail hydration when marking the selected fragrance loading', () => {

@@ -69,6 +69,7 @@ import {
   type TodaysPickProfile,
   type TodaysPickScoringContext,
 } from "@/lib/todaysPickScoring";
+import { resolveSignedInTodayHeroEnrichment } from "@/lib/todaysPickHeroAuthority";
 import {
   LAYERING_UNLOCK_COUNT,
   isLayerEligibleCollectionItem,
@@ -19574,41 +19575,27 @@ const OdaraScreen = ({
 
     const winnerCard = candidateCards.find((card) => card.fragrance_id === winner.id) ?? null;
     if (!winnerCard) return;
-    const currentEligible = visibleScore?.eligible === true;
-    const winnerBeatsVisible = !currentEligible
-      || !visibleScore
-      || winner.finalScore >= visibleScore.finalScore + 4;
     const visibleIsWinner = winner.id === visibleCard.fragrance_id;
-    const enrichedWinner = applyTodaysPickScoreToDisplayCard(winnerCard, winner);
+    const heroResolution = resolveSignedInTodayHeroEnrichment({
+      resolvedHero: visibleCard,
+      localWinnerCard: winnerCard,
+      localWinnerId: winner.id,
+    });
 
-    if (visibleIsWinner) {
-      if (!areSameDisplayCards(visibleCard, enrichedWinner)) {
-        setVisibleCard(enrichedWinner);
-      }
+    if (!heroResolution.enrichmentAllowed || !heroResolution.enrichmentCard) {
+      odaraDebugLog('[Odara][Today scoring] preserving resolved signed-in hero identity', {
+        resolvedHeroId: heroResolution.card.fragrance_id,
+        localWinnerId: winner.id,
+        localWinnerScore: winner.finalScore,
+        resolvedHeroScore: visibleScore?.finalScore ?? null,
+      });
       return;
     }
 
-    if (!winnerBeatsVisible) return;
-
-    const visibleAsQueueCandidate = visibleCard.fragrance_id !== winner.id
-      ? applyTodaysPickScoreToDisplayCard(visibleCard, visibleScore)
-      : null;
-    setVisibleCard(enrichedWinner);
-    setQueue((current) => {
-      const withoutWinner = current.filter((card) => card.fragrance_id !== winner.id);
-      const nextQueue = visibleAsQueueCandidate
-        ? [
-            visibleAsQueueCandidate,
-            ...withoutWinner.filter((card) => card.fragrance_id !== visibleAsQueueCandidate.fragrance_id),
-          ]
-        : withoutWinner;
-      return areSameDisplayCardLists(current, nextQueue) ? current : nextQueue;
-    });
-    setQueuePointer(0);
-    setPromotedAltId(null);
-    setSelectedMood('balance');
-    setSignedInLayerIdxByMood(DEFAULT_LAYER_INDEX_MAP);
-    setLayerExpanded(false);
+    const enrichedWinner = applyTodaysPickScoreToDisplayCard(heroResolution.enrichmentCard, winner);
+    if (visibleIsWinner && !areSameDisplayCards(visibleCard, enrichedWinner)) {
+      setVisibleCard(enrichedWinner);
+    }
   }, [
     isGuestMode,
     signedInResolvedOracle,
