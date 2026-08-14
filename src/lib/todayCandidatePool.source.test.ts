@@ -68,6 +68,10 @@ describe('Today candidate-pool production wiring', () => {
     expect(migration).toContain('(s.rotation_fit * 0.10)');
   });
 
+  it('terminates the replacement function before the migration comment', () => {
+    expect(migration).toContain('$function$;\n\ncomment on function');
+  });
+
   it('does not modify layer, planner, or memory contracts', () => {
     expect(migration).not.toContain('get_layer_for_card_mode_v2');
     expect(migration).not.toContain('weekly_planner');

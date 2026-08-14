@@ -350,7 +350,7 @@ select
 from final_ranked
 where rank_position <= p_limit
 order by rank_position;
-$function$
+$function$;
 
 comment on function public.get_todays_pick_with_alternates_v11(uuid, numeric, text, text, integer)
   is 'Ranks owned Today candidates with genome-first canonical-axis evidence fallback; an optional brand remains an explicit caller filter.';
