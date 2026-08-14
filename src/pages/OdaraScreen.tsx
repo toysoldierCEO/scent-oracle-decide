@@ -16688,7 +16688,7 @@ const OdaraScreen = ({
           p_user: userId,
           p_context: selectedContext,
           p_temperature: resolvedTemperature,
-          p_brand: 'Alexandria Fragrances',
+          p_brand: null,
           p_wear_date: selectedDate,
           p_limit: 12,
         });
@@ -18779,7 +18779,7 @@ const OdaraScreen = ({
         p_fragrance_id: card.fragrance_id,
         p_context: selectedContext,
         p_temperature: resolvedTemperature,
-        p_brand: 'Alexandria Fragrances',
+        p_brand: null,
         p_wear_date: selectedDate,
       });
 

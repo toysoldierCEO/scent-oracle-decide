@@ -14,13 +14,24 @@ export interface FetchHomeOracleParams {
   access: AccessMode;
   temperature: number;
   context: string;
-  brand: string;
+  brand?: string | null;
   wearDate: string;
   diagnostic?: {
     oracleKey?: string | null;
     requestGeneration?: number;
     timeoutMs?: number;
   };
+}
+
+const DEFAULT_GUEST_ORACLE_BRAND = 'Alexandria Fragrances';
+
+export function resolveHomeOracleBrand(
+  access: AccessMode,
+  explicitBrand: string | null | undefined,
+): string | null {
+  const requestedBrand = explicitBrand?.trim();
+  if (requestedBrand) return requestedBrand;
+  return access.isGuestMode ? DEFAULT_GUEST_ORACLE_BRAND : null;
 }
 
 export interface FetchHomeOracleResult {
@@ -91,12 +102,13 @@ export async function fetchHomeOracle(
   params: FetchHomeOracleParams,
 ): Promise<FetchHomeOracleResult> {
   const { access, temperature, context, brand, wearDate } = params;
+  const resolvedBrand = resolveHomeOracleBrand(access, brand);
 
   if (access.isGuestMode) {
     const args = {
       p_temperature: temperature,
       p_context: context,
-      p_brand: brand,
+      p_brand: resolvedBrand,
       p_wear_date: wearDate,
     };
     try {
@@ -127,7 +139,7 @@ export async function fetchHomeOracle(
     p_user_id: access.signedInUserId,
     p_temperature: temperature,
     p_context: context,
-    p_brand: brand,
+    p_brand: resolvedBrand,
     p_wear_date: wearDate,
   };
 

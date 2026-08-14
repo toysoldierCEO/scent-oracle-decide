@@ -1591,7 +1591,6 @@ const Index = () => {
               access,
               temperature: requestTemperature,
               context: selectedContext,
-              brand: 'Alexandria Fragrances',
               wearDate: selectedDate,
               diagnostic: {
                 requestGeneration: requestId,
@@ -1750,7 +1749,6 @@ const Index = () => {
       access,
       temperature: stableOracleTemperature,
       context: selectedContext,
-      brand: 'Alexandria Fragrances',
       wearDate: selectedDate,
     });
     return data as unknown as OracleResult;
