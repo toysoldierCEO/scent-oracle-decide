@@ -3,6 +3,10 @@ import { describe, expect, it } from 'vitest';
 
 const migrationPath = 'supabase/migrations/20260813193000_restore_today_candidate_pool_v1.sql';
 const migration = existsSync(migrationPath) ? readFileSync(migrationPath, 'utf8') : '';
+const effectiveCollectionMigrationPath = 'supabase/migrations/20260814113000_use_effective_today_collection_v1.sql';
+const effectiveCollectionMigration = existsSync(effectiveCollectionMigrationPath)
+  ? readFileSync(effectiveCollectionMigrationPath, 'utf8')
+  : '';
 const indexSource = readFileSync('src/pages/Index.tsx', 'utf8');
 const oracleAccessSource = readFileSync('src/lib/oracle-access.ts', 'utf8');
 const odaraScreenSource = readFileSync('src/pages/OdaraScreen.tsx', 'utf8');
@@ -70,6 +74,24 @@ describe('Today candidate-pool production wiring', () => {
 
   it('terminates the replacement function before the migration comment', () => {
     expect(migration).toContain('$function$;\n\ncomment on function');
+    expect(effectiveCollectionMigration).toContain('$function$;\n\ncomment on function');
+  });
+
+  it('uses effective collection identities without treating product IDs as fragrance rows', () => {
+    expect(effectiveCollectionMigration).toContain('from public.user_collection_effective_items_v2 collection_item');
+    expect(effectiveCollectionMigration).toContain('on fc.id = collection_item.representative_fragrance_id');
+    expect(effectiveCollectionMigration).toContain("collection_item.effective_status in ('signature','owned','liked')");
+    expect(effectiveCollectionMigration).not.toContain('public.fragrance_canonical_map');
+    expect(effectiveCollectionMigration).not.toContain('coalesce(fcm.canonical_fragrance_id, f.id)');
+  });
+
+  it('preserves evidence degradation, explicit brand filtering, and score weights', () => {
+    expect(effectiveCollectionMigration).toContain('left join public.fragrance_genome g');
+    expect(effectiveCollectionMigration).toContain('coalesce(g.bright_dark, fc.bright_dark)');
+    expect(effectiveCollectionMigration).toContain('(p_brand is null or fc.brand = p_brand)');
+    expect(effectiveCollectionMigration).toContain('(s.identity_similarity * 0.38)');
+    expect(effectiveCollectionMigration).toContain('(s.rotation_fit * 0.10)');
+    expect(effectiveCollectionMigration).not.toContain('coalesce(g.bright_dark, fc.bright_dark, 0.5)');
   });
 
   it('does not modify layer, planner, or memory contracts', () => {
@@ -80,5 +102,12 @@ describe('Today candidate-pool production wiring', () => {
     expect(migration).not.toContain('insert into');
     expect(migration).not.toContain('update public.');
     expect(migration).not.toContain('delete from');
+    expect(effectiveCollectionMigration).not.toContain('get_layer_for_card_mode_v2');
+    expect(effectiveCollectionMigration).not.toContain('weekly_planner');
+    expect(effectiveCollectionMigration).not.toContain('daily_layer_wear_memory_v1');
+    expect(effectiveCollectionMigration).not.toContain('layer_recommendation_feedback_v1');
+    expect(effectiveCollectionMigration).not.toContain('insert into');
+    expect(effectiveCollectionMigration).not.toContain('update public.');
+    expect(effectiveCollectionMigration).not.toContain('delete from');
   });
 });
