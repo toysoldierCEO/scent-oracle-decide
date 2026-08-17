@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   evaluateVesperQaIdentityGate,
+  isVesperPreferenceEvidenceStatus,
+  isWearableVesperCollectionStatus,
   VESPER_ESTABLISHED_WARDROBE_QA_UUID,
 } from './vesperQaIdentityGate';
 
@@ -11,10 +13,10 @@ describe('Vesper recommendation QA identity Gate 0', () => {
       expectedLargeProfile: true,
       testedUuid: VESPER_ESTABLISHED_WARDROBE_QA_UUID,
       counts: {
-        raw: 59,
-        effective: 59,
-        recommendationEligible: 53,
-        uiVisibleOwnedOrSignature: 51,
+        raw: 51,
+        effective: 51,
+        recommendationEligible: 43,
+        uiVisibleOwnedOrSignature: 43,
       },
     })).toEqual({ proceed: true, reasons: [] });
   });
@@ -80,5 +82,16 @@ describe('Vesper recommendation QA identity Gate 0', () => {
         uiVisibleOwnedOrSignature: 7,
       },
     })).toEqual({ proceed: true, reasons: [] });
+  });
+
+  it('keeps preference evidence separate from wearable possession', () => {
+    expect(isWearableVesperCollectionStatus('owned')).toBe(true);
+    expect(isWearableVesperCollectionStatus('signature')).toBe(true);
+    expect(isWearableVesperCollectionStatus('liked')).toBe(false);
+    expect(isWearableVesperCollectionStatus('disliked')).toBe(false);
+
+    expect(isVesperPreferenceEvidenceStatus('liked')).toBe(true);
+    expect(isVesperPreferenceEvidenceStatus('disliked')).toBe(true);
+    expect(isVesperPreferenceEvidenceStatus('owned')).toBe(false);
   });
 });

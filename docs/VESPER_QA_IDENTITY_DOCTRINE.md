@@ -9,10 +9,10 @@ No Today, Layer, planner, memory, scoring, rotation, recommendation, or Gauntlet
 For the established large-collection Vesper engine profile:
 
 - QA / established wardrobe UUID: `330006e3-331c-4451-a321-d0e6f3ba454c`
-- Raw collection rows: approximately 59
-- Truth/effective rows: approximately 59
-- Recommendation ownership rows: approximately 53
-- UI-visible owned/signature rows: approximately 51
+- Raw collection rows: approximately 51 after the August 2026 ownership cleanup.
+- Truth/effective rows: approximately 51.
+- Wearable recommendation inventory: approximately 43 owned/signature identities.
+- UI-visible owned/signature rows: approximately 43.
 
 Exact counts may legitimately change as the collection changes. A dramatic discrepancy, such as approximately 10 rows, is a stop condition.
 
@@ -77,6 +77,14 @@ A repeat is pathological when it is caused by candidate-pool collapse, a stale d
 ## Collection Doctrine
 
 Recommendation eligibility starts from the user's legitimate collection. Missing optional enrichment must not silently erase ownership.
+
+Possession and preference are separate facts:
+
+- `owned` and `signature` establish possession and may enter recommendations that require the user to physically wear a fragrance.
+- `liked` is positive preference evidence. It does not establish possession.
+- `disliked` is negative preference evidence and is not wearable inventory.
+- A liked-only fragrance must never become Today's Pick, a Layer anchor, a Layer companion, a weekly-planner pick, or a wearable queue/alternate merely because it is liked.
+- Preference evidence may inform future observational or belief analysis without manufacturing ownership.
 
 Every filtering stage must expose:
 

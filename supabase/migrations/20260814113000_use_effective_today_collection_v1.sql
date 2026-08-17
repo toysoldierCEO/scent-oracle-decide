@@ -65,7 +65,8 @@ owned_pool as (
   left join family_sizes fs
     on fs.family_key = fc.family_key
   where collection_item.user_id = p_user
-    and collection_item.effective_status in ('signature','owned','liked')
+    and collection_item.effective_status in ('signature','owned')
+    and coalesce(collection_item.has_disliked, false) = false
     and (p_brand is null or fc.brand = p_brand)
     and coalesce(g.bright_dark, fc.bright_dark) is not null
     and coalesce(g.dry_sweet, fc.dry_sweet) is not null
@@ -349,4 +350,388 @@ order by rank_position;
 $function$;
 
 comment on function public.get_todays_pick_with_alternates_v11(uuid, numeric, text, text, integer)
-  is 'Ranks the effective owned/signature/liked Today collection by real representative fragrance IDs, with genome-first factual-axis fallback and an optional explicit brand filter.';
+  is 'Ranks the effective owned/signature Today collection by real representative fragrance IDs, with genome-first factual-axis fallback and an optional explicit brand filter. Liked-only rows remain preference evidence and are not wearable inventory.';
+
+create or replace function public.get_alternates_for_card_v1(
+  p_user uuid,
+  p_fragrance_id uuid,
+  p_context text DEFAULT 'daily'::text,
+  p_temperature numeric DEFAULT NULL::numeric,
+  p_brand text DEFAULT NULL::text,
+  p_wear_date text DEFAULT NULL::text
+)
+RETURNS TABLE(
+  bucket text,
+  sort_order integer,
+  fragrance_id uuid,
+  name text,
+  brand text,
+  family text,
+  reason text,
+  preview jsonb
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+declare
+  v_auth_user uuid;
+begin
+  v_auth_user := auth.uid();
+
+  if not (
+    auth.role() = 'service_role'
+    or session_user = 'postgres'
+    or (v_auth_user is not null and p_user = v_auth_user)
+  ) then
+    raise exception 'Access denied: p_user must match auth.uid() for alternates lookup.';
+  end if;
+
+  return query
+  with anchor as (
+    select
+      f.id,
+      f.name,
+      f.brand,
+      f.family_key,
+      coalesce(g.bright_dark, 0.5) as bright_dark,
+      coalesce(g.dry_sweet, 0.5) as dry_sweet,
+      coalesce(g.clean_dirty, 0.5) as clean_dirty,
+      coalesce(g.airy_dense, 0.5) as airy_dense,
+      coalesce(g.fresh_warm, 0.5) as fresh_warm,
+      coalesce(g.smooth_textured, 0.5) as smooth_textured,
+      coalesce(g.natural_synthetic, 0.5) as natural_synthetic,
+      coalesce(g.linear_evolutive, 0.5) as linear_evolutive,
+      coalesce(g.intimate_projective, 0.5) as intimate_projective,
+      coalesce(g.familiar_avant, 0.5) as familiar_avant,
+      coalesce(g.crisp_creamy, 0.5) as crisp_creamy,
+      coalesce(g.projection_score, 0.5) as projection_score,
+      coalesce(g.longevity_score, 0.5) as longevity_score
+    from public.fragrances f
+    left join public.fragrance_genome g
+      on g.fragrance_id = f.id
+    where f.id = p_fragrance_id
+  ),
+
+  wardrobe as (
+    select distinct on (lower(f.name), lower(f.brand))
+      f.id,
+      f.name,
+      f.brand,
+      f.family_key,
+      f.notes,
+      f.accords,
+      collection_item.effective_status as status,
+      coalesce(g.bright_dark, 0.5) as bright_dark,
+      coalesce(g.dry_sweet, 0.5) as dry_sweet,
+      coalesce(g.clean_dirty, 0.5) as clean_dirty,
+      coalesce(g.airy_dense, 0.5) as airy_dense,
+      coalesce(g.fresh_warm, 0.5) as fresh_warm,
+      coalesce(g.smooth_textured, 0.5) as smooth_textured,
+      coalesce(g.natural_synthetic, 0.5) as natural_synthetic,
+      coalesce(g.linear_evolutive, 0.5) as linear_evolutive,
+      coalesce(g.intimate_projective, 0.5) as intimate_projective,
+      coalesce(g.familiar_avant, 0.5) as familiar_avant,
+      coalesce(g.crisp_creamy, 0.5) as crisp_creamy,
+      coalesce(g.projection_score, 0.5) as projection_score,
+      coalesce(g.longevity_score, 0.5) as longevity_score
+    from public.user_collection_effective_items_v2 collection_item
+    join public.fragrances f
+      on f.id = collection_item.representative_fragrance_id
+    left join public.fragrance_genome g
+      on g.fragrance_id = f.id
+    where collection_item.user_id = p_user
+      and collection_item.effective_status in ('signature','owned')
+      and coalesce(collection_item.has_disliked, false) = false
+      and f.id <> p_fragrance_id
+      and (p_brand is null or f.brand = p_brand)
+    order by
+      lower(f.name),
+      lower(f.brand),
+      case when collection_item.effective_status = 'signature' then 0 else 1 end,
+      f.id
+  ),
+
+  base as (
+    select
+      a.id as anchor_id,
+      a.family_key as anchor_family,
+      w.id as alt_fragrance_id,
+      w.name as alt_name,
+      w.brand as alt_brand,
+      coalesce(w.family_key, 'unknown') as alt_family,
+      w.notes as alt_notes,
+      w.accords as alt_accords,
+
+      1 - (
+        abs(w.bright_dark - a.bright_dark) +
+        abs(w.dry_sweet - a.dry_sweet) +
+        abs(w.clean_dirty - a.clean_dirty) +
+        abs(w.natural_synthetic - a.natural_synthetic) +
+        abs(w.linear_evolutive - a.linear_evolutive) +
+        abs(w.intimate_projective - a.intimate_projective) +
+        abs(w.smooth_textured - a.smooth_textured) +
+        abs(w.familiar_avant - a.familiar_avant)
+      ) / 8.0 as structural_similarity,
+
+      (
+        abs(w.bright_dark - a.bright_dark) +
+        abs(w.dry_sweet - a.dry_sweet) +
+        abs(w.clean_dirty - a.clean_dirty) +
+        abs(w.fresh_warm - a.fresh_warm)
+      ) / 4.0 as contrast_distance,
+
+      greatest(
+        0::numeric,
+        1 - (
+          abs(w.projection_score - a.projection_score) +
+          abs(w.longevity_score - a.longevity_score)
+        ) / 2.0
+      ) as performance_fit,
+
+      case
+        when coalesce(w.family_key, '') = coalesce(a.family_key, '') then 1
+        else 0
+      end as same_family
+    from anchor a
+    cross join wardrobe w
+  ),
+
+  safe_candidates as (
+    select
+      'safe'::text as out_bucket,
+      1 as out_sort_order,
+      b.alt_fragrance_id,
+      b.alt_name,
+      b.alt_brand,
+      b.alt_family,
+      (
+        (b.structural_similarity * 0.62) +
+        (b.performance_fit * 0.18) +
+        case
+          when b.same_family = 1 then 0.18
+          when b.anchor_family in ('oud-amber','dark-leather','tobacco-boozy')
+           and b.alt_family in ('oud-amber','dark-leather','tobacco-boozy') then 0.08
+          when b.anchor_family = 'sweet-gourmand'
+           and b.alt_family = 'sweet-gourmand' then 0.10
+          else 0
+        end
+        - (b.contrast_distance * 0.22)
+      ) as bucket_score,
+      case
+        when b.same_family = 1 then 'Safe pick — closest fit in the same lane.'
+        when b.anchor_family in ('oud-amber','dark-leather','tobacco-boozy')
+         and b.alt_family in ('oud-amber','dark-leather','tobacco-boozy') then 'Safe pick — richer fallback that still stays on-profile.'
+        when b.anchor_family = 'sweet-gourmand'
+         and b.alt_family = 'sweet-gourmand' then 'Safe pick — closest fit in the same lane.'
+        else 'Safe pick — easy fallback that still stays on-profile.'
+      end as out_reason,
+      jsonb_build_object(
+        'notes', coalesce(b.alt_notes, '{}'::text[]),
+        'accords', coalesce(b.alt_accords, '{}'::text[])
+      ) as out_preview
+    from base b
+  ),
+
+  safe_pick as (
+    select *
+    from safe_candidates sc
+    order by sc.bucket_score desc, sc.alt_name
+    limit 1
+  ),
+
+  bridge_candidates as (
+    select
+      'bridge'::text as out_bucket,
+      2 as out_sort_order,
+      b.alt_fragrance_id,
+      b.alt_name,
+      b.alt_brand,
+      b.alt_family,
+      (
+        (b.structural_similarity * 0.32) +
+        (b.performance_fit * 0.14) +
+        (greatest(0::numeric, 1 - abs(b.contrast_distance - 0.28) * 2.4) * 0.20) +
+        case
+          when b.anchor_family in ('oud-amber','dark-leather','tobacco-boozy')
+           and b.alt_family in ('woody-clean','fresh-blue','citrus-cologne') then 0.20
+          when b.anchor_family in ('oud-amber','dark-leather','tobacco-boozy')
+           and b.alt_family = 'sweet-gourmand' then 0.10
+          when b.anchor_family = 'sweet-gourmand'
+           and b.alt_family in ('woody-clean','fresh-blue','citrus-cologne') then 0.18
+          when b.anchor_family in ('fresh-blue','citrus-cologne','woody-clean')
+           and b.alt_family in ('oud-amber','dark-leather','tobacco-boozy') then 0.16
+          when b.alt_family <> b.anchor_family then 0.08
+          else -0.06
+        end
+      ) as bucket_score,
+      case
+        when b.anchor_family in ('oud-amber','dark-leather','tobacco-boozy')
+         and b.alt_family in ('woody-clean','fresh-blue','citrus-cologne') then 'Bridge pick — cleaner reset from your darker lane.'
+        when b.anchor_family = 'sweet-gourmand'
+         and b.alt_family in ('woody-clean','fresh-blue','citrus-cologne') then 'Bridge pick — fresher step out without losing the dessert core.'
+        else 'Bridge pick — alternate lane that still fits cleanly.'
+      end as out_reason,
+      jsonb_build_object(
+        'notes', coalesce(b.alt_notes, '{}'::text[]),
+        'accords', coalesce(b.alt_accords, '{}'::text[])
+      ) as out_preview
+    from base b
+    where not exists (
+      select 1
+      from safe_pick s
+      where s.alt_fragrance_id = b.alt_fragrance_id
+    )
+  ),
+
+  bridge_pool as (
+    select *
+    from bridge_candidates bc
+    order by bc.bucket_score desc, bc.alt_name
+    limit 4
+  ),
+
+  bridge_pick as (
+    select *
+    from bridge_pool bp
+    order by md5(
+      coalesce(p_wear_date, '') || '|bridge|' ||
+      (select b.anchor_id::text from base b limit 1) || '|' ||
+      bp.alt_fragrance_id::text
+    )
+    limit 1
+  ),
+
+  wild_candidates as (
+    select
+      'wild'::text as out_bucket,
+      3 as out_sort_order,
+      b.alt_fragrance_id,
+      b.alt_name,
+      b.alt_brand,
+      b.alt_family,
+      (
+        (b.contrast_distance * 0.34) +
+        (b.structural_similarity * 0.14) +
+        (b.performance_fit * 0.10) +
+        case
+          when b.alt_family <> b.anchor_family then 0.20
+          else -0.12
+        end +
+        case
+          when b.anchor_family in ('oud-amber','dark-leather','tobacco-boozy')
+           and b.alt_family in ('fresh-blue','citrus-cologne','woody-clean') then 0.12
+          when b.anchor_family = 'sweet-gourmand'
+           and b.alt_family in ('fresh-blue','citrus-cologne','woody-clean') then 0.10
+          when b.alt_family in ('citrus-cologne','fresh-blue','dark-leather','oud-amber','sweet-gourmand') then 0.06
+          else 0
+        end
+      ) as bucket_score,
+      case
+        when b.anchor_family in ('oud-amber','dark-leather','tobacco-boozy')
+         and b.alt_family in ('fresh-blue','citrus-cologne') then 'Wild card — bright shock against your darker lane.'
+        when b.anchor_family = 'sweet-gourmand'
+         and b.alt_family in ('fresh-blue','citrus-cologne') then 'Wild card — brightest wearable shift from your sweeter lane.'
+        else 'Wild card — most distinct wearable shift from your main lane.'
+      end as out_reason,
+      jsonb_build_object(
+        'notes', coalesce(b.alt_notes, '{}'::text[]),
+        'accords', coalesce(b.alt_accords, '{}'::text[])
+      ) as out_preview
+    from base b
+    where not exists (
+      select 1
+      from safe_pick s
+      where s.alt_fragrance_id = b.alt_fragrance_id
+    )
+      and not exists (
+        select 1
+        from bridge_pick br
+        where br.alt_fragrance_id = b.alt_fragrance_id
+      )
+  ),
+
+  wild_pool as (
+    select *
+    from wild_candidates wc
+    order by wc.bucket_score desc, wc.alt_name
+    limit 5
+  ),
+
+  wild_pick as (
+    select *
+    from wild_pool wp
+    order by md5(
+      coalesce(p_wear_date, '') || '|wild|' ||
+      (select b.anchor_id::text from base b limit 1) || '|' ||
+      wp.alt_fragrance_id::text
+    )
+    limit 1
+  ),
+
+  final_rows as (
+    select
+      sp.out_bucket as final_bucket,
+      sp.out_sort_order as final_sort_order,
+      sp.alt_fragrance_id as final_fragrance_id,
+      sp.alt_name as final_name,
+      sp.alt_brand as final_brand,
+      sp.alt_family as final_family,
+      sp.out_reason as final_reason,
+      sp.out_preview as final_preview
+    from safe_pick sp
+
+    union all
+
+    select
+      bp.out_bucket,
+      bp.out_sort_order,
+      bp.alt_fragrance_id,
+      bp.alt_name,
+      bp.alt_brand,
+      bp.alt_family,
+      bp.out_reason,
+      bp.out_preview
+    from bridge_pick bp
+
+    union all
+
+    select
+      wp.out_bucket,
+      wp.out_sort_order,
+      wp.alt_fragrance_id,
+      wp.alt_name,
+      wp.alt_brand,
+      wp.alt_family,
+      wp.out_reason,
+      wp.out_preview
+    from wild_pick wp
+  )
+
+  select
+    fr.final_bucket,
+    fr.final_sort_order,
+    fr.final_fragrance_id,
+    fr.final_name,
+    fr.final_brand,
+    fr.final_family,
+    fr.final_reason,
+    fr.final_preview
+      || jsonb_build_object(
+        'reason_chip_label', rc.reason_chip->>'reason_chip_label',
+        'reason_chip_explanation', rc.reason_chip->>'reason_chip_explanation'
+      ) as preview
+  from final_rows fr
+  cross join lateral (
+    select public.get_main_reason_chip_v1(
+      p_user,
+      fr.final_fragrance_id,
+      p_context,
+      p_temperature,
+      p_wear_date
+    ) as reason_chip
+  ) rc
+  order by fr.final_sort_order;
+
+end;
+$function$;

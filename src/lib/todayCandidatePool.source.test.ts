@@ -10,6 +10,14 @@ const effectiveCollectionMigration = existsSync(effectiveCollectionMigrationPath
 const indexSource = readFileSync('src/pages/Index.tsx', 'utf8');
 const oracleAccessSource = readFileSync('src/lib/oracle-access.ts', 'utf8');
 const odaraScreenSource = readFileSync('src/pages/OdaraScreen.tsx', 'utf8');
+const homeQueueMigration = readFileSync(
+  'supabase/migrations/20260502223500_add_main_reason_chip_fields.sql',
+  'utf8',
+);
+const activeLayerScorerMigration = readFileSync(
+  'supabase/migrations/20260603060602_restore_direct_wild_functions_to_known_good_baseline.sql',
+  'utf8',
+);
 
 describe('Today candidate-pool production wiring', () => {
   it('does not impose Alexandria on the ordinary signed-in Today request', () => {
@@ -80,9 +88,42 @@ describe('Today candidate-pool production wiring', () => {
   it('uses effective collection identities without treating product IDs as fragrance rows', () => {
     expect(effectiveCollectionMigration).toContain('from public.user_collection_effective_items_v2 collection_item');
     expect(effectiveCollectionMigration).toContain('on fc.id = collection_item.representative_fragrance_id');
-    expect(effectiveCollectionMigration).toContain("collection_item.effective_status in ('signature','owned','liked')");
+    expect(effectiveCollectionMigration).toContain("collection_item.effective_status in ('signature','owned')");
+    expect(effectiveCollectionMigration).toContain('coalesce(collection_item.has_disliked, false) = false');
+    expect(effectiveCollectionMigration).not.toContain("collection_item.effective_status in ('signature','owned','liked')");
     expect(effectiveCollectionMigration).not.toContain('public.fragrance_canonical_map');
     expect(effectiveCollectionMigration).not.toContain('coalesce(fcm.canonical_fragrance_id, f.id)');
+  });
+
+  it('keeps liked-only rows out of wearable Today alternates', () => {
+    const alternateFunctionStart = effectiveCollectionMigration.indexOf(
+      'create or replace function public.get_alternates_for_card_v1',
+    );
+    const alternateFunction = effectiveCollectionMigration.slice(alternateFunctionStart);
+
+    expect(alternateFunctionStart).toBeGreaterThan(-1);
+    expect(alternateFunction).toContain('from public.user_collection_effective_items_v2 collection_item');
+    expect(alternateFunction).toContain("collection_item.effective_status in ('signature','owned')");
+    expect(alternateFunction).toContain('coalesce(collection_item.has_disliked, false) = false');
+    expect(alternateFunction).not.toContain("'liked'");
+  });
+
+  it('keeps the Home queue and active Layer scorer possession-scoped', () => {
+    const queueStart = homeQueueMigration.indexOf('CREATE OR REPLACE FUNCTION public.get_home_card_queue_v1');
+    const queueEnd = homeQueueMigration.indexOf('CREATE OR REPLACE FUNCTION public.get_alternates_for_card_v1');
+    const queueFunction = homeQueueMigration.slice(queueStart, queueEnd);
+    const layerWardrobeStart = activeLayerScorerMigration.indexOf('wardrobe as (');
+    const layerWardrobeEnd = activeLayerScorerMigration.indexOf('wardrobe_enriched as (');
+    const layerWardrobe = activeLayerScorerMigration.slice(layerWardrobeStart, layerWardrobeEnd);
+
+    expect(queueStart).toBeGreaterThan(-1);
+    expect(queueFunction).toContain("uc.status in ('signature', 'owned')");
+    expect(queueFunction).not.toContain("uc.status in ('signature', 'owned', 'liked')");
+
+    expect(layerWardrobeStart).toBeGreaterThan(-1);
+    expect(layerWardrobe).toContain("ucei.effective_status in ('signature', 'owned')");
+    expect(layerWardrobe).toContain('coalesce(ucei.has_disliked, false) = false');
+    expect(layerWardrobe).not.toContain("'liked'");
   });
 
   it('preserves evidence degradation, explicit brand filtering, and score weights', () => {

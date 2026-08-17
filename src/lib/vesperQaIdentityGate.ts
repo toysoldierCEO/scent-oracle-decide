@@ -18,6 +18,23 @@ export type VesperQaIdentityGateResult = {
   reasons: string[];
 };
 
+export type VesperCollectionEvidenceStatus =
+  | 'owned'
+  | 'signature'
+  | 'liked'
+  | 'disliked'
+  | string;
+
+export function isWearableVesperCollectionStatus(status: VesperCollectionEvidenceStatus | null | undefined) {
+  const normalized = status?.trim().toLowerCase();
+  return normalized === 'owned' || normalized === 'signature';
+}
+
+export function isVesperPreferenceEvidenceStatus(status: VesperCollectionEvidenceStatus | null | undefined) {
+  const normalized = status?.trim().toLowerCase();
+  return normalized === 'liked' || normalized === 'disliked';
+}
+
 const LARGE_PROFILE_MINIMUMS: VesperQaIdentityCounts = {
   raw: 40,
   effective: 40,

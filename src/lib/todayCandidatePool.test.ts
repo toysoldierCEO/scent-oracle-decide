@@ -38,7 +38,7 @@ const largeProfileRestoredCandidates: CandidateFixture[] = [
 
 const largeProfileFixture: CandidateFixture[] = [
   ...largeProfileRestoredCandidates,
-  ...Array.from({ length: 47 }, (_, index): CandidateFixture => ({
+  ...Array.from({ length: 39 }, (_, index): CandidateFixture => ({
     id: `rankable-${index}`,
     name: `Rankable ${index}`,
     brand: index % 3 === 0 ? 'Alexandria Fragrances' : `House ${index}`,
@@ -86,7 +86,7 @@ function effectiveCollectionRankableCandidates(
   explicitBrandFilter: string | null,
 ): CandidateFixture[] {
   return candidates.filter((candidate) => (
-    ['owned', 'signature', 'liked'].includes(candidate.ownedStatus)
+    ['owned', 'signature'].includes(candidate.ownedStatus)
     && candidate.hasValidFragranceRecord
     && (explicitBrandFilter === null || candidate.brand === explicitBrandFilter)
     && (candidate.hasGenome || candidate.hasCanonicalAxes)
@@ -108,13 +108,24 @@ describe('Today candidate-pool eligibility regression', () => {
     expect(effectiveCollectionRankableCandidates(affectedCollectionFixture, null)).toHaveLength(10);
   });
 
-  it('restores the observed large profile from 47 mapped candidates to 53 effective candidates', () => {
-    expect(largeProfileFixture).toHaveLength(59);
-    expect(mappedCanonicalRankableCandidates(largeProfileFixture, null)).toHaveLength(47);
-    expect(effectiveCollectionRankableCandidates(largeProfileFixture, null)).toHaveLength(53);
+  it('restores four physical scents without treating liked-only evidence as wearable inventory', () => {
+    expect(largeProfileFixture).toHaveLength(51);
+    expect(mappedCanonicalRankableCandidates(largeProfileFixture, null)).toHaveLength(39);
+    expect(effectiveCollectionRankableCandidates(largeProfileFixture, null)).toHaveLength(43);
     expect(effectiveCollectionRankableCandidates(largeProfileFixture, null)).toEqual(
-      expect.arrayContaining(largeProfileRestoredCandidates),
+      expect.arrayContaining(largeProfileRestoredCandidates.filter(({ ownedStatus }) => (
+        ownedStatus === 'owned' || ownedStatus === 'signature'
+      ))),
     );
+    expect(effectiveCollectionRankableCandidates(largeProfileFixture, null).map(({ name }) => name))
+      .not.toEqual(expect.arrayContaining(['Jazz Club', 'Layton']));
+  });
+
+  it('keeps liked-only fragrance evidence out of wearable Today candidates', () => {
+    const likedOnly = largeProfileRestoredCandidates.filter(({ ownedStatus }) => ownedStatus === 'liked');
+
+    expect(likedOnly.map(({ name }) => name)).toEqual(['Jazz Club', 'Layton']);
+    expect(effectiveCollectionRankableCandidates(likedOnly, null)).toEqual([]);
   });
 
   it('preserves an explicit Alexandria filter without requiring a genome row', () => {
