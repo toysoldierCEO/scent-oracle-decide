@@ -402,7 +402,7 @@ function normalizeCandidatesWithAudit(values: WeeklyPlannerCandidate[]) {
       sources,
       snapshot: {
         version: WEEKLY_PLANNER_VERSION,
-        hit: false,
+        hit: false as const,
       },
     },
   };
