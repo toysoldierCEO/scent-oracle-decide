@@ -3,7 +3,8 @@ export type SignedInDayDecisionSource =
   | 'manual'
   | 'carryover-main'
   | 'carryover-layer'
-  | 'oracle';
+  | 'oracle'
+  | 'alternate';
 
 export interface ResolveSignedInAddAsTodayGateInput {
   isGuestMode: boolean;

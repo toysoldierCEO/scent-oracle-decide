@@ -293,13 +293,12 @@ serve(async (req) => {
       }),
     ]);
 
-    if (error) {
-      return jsonResponse({ error: "Could not load Vesper intelligence." }, 502, corsHeaders);
-    }
+    const rows = error
+      ? []
+      : (Array.isArray(data) ? data : [])
+          .map((row) => sanitizeResolverRow(row as JsonRecord))
+          .filter((row) => row.fragrance_id && row.intelligence_status);
 
-    const rows = (Array.isArray(data) ? data : [])
-      .map((row) => sanitizeResolverRow(row as JsonRecord))
-      .filter((row) => row.fragrance_id && row.intelligence_status);
     const metadataRows = metadataError
       ? []
       : (Array.isArray(metadataData) ? metadataData : [])

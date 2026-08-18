@@ -29,7 +29,7 @@ export interface WeeklyPlannerCandidateAuditEntry {
 }
 
 export interface WeeklyPlannerCandidateAudit {
-  plannerVersion: typeof WEEKLY_PLANNER_VERSION;
+  plannerVersion: string;
   totalInputCount: number;
   finalPlannerCandidateCount: number;
   included: Array<{
@@ -40,7 +40,7 @@ export interface WeeklyPlannerCandidateAudit {
   excluded: WeeklyPlannerCandidateAuditEntry[];
   sources: Record<string, number>;
   snapshot: {
-    version: typeof WEEKLY_PLANNER_VERSION;
+    version: string;
     hit: false;
   };
 }
@@ -79,7 +79,7 @@ export interface WeeklyPlannerDay {
 }
 
 export interface WeeklyPlannerPlan {
-  version: typeof WEEKLY_PLANNER_VERSION;
+  version: string;
   days: WeeklyPlannerDay[];
   plannerOnlyDiversity: {
     usedMainFragranceIds: string[];
@@ -402,7 +402,7 @@ function normalizeCandidatesWithAudit(values: WeeklyPlannerCandidate[]) {
       sources,
       snapshot: {
         version: WEEKLY_PLANNER_VERSION,
-        hit: false,
+        hit: false as const,
       },
     },
   };
