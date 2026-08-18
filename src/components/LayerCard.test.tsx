@@ -246,7 +246,7 @@ describe('LayerCard expanded guidance', () => {
     });
 
     expect(onLayerFeedback).toHaveBeenCalledTimes(1);
-    const payload = onLayerFeedback.mock.calls[0][0] as LayerFeedbackDisplayInput;
+    const payload = (onLayerFeedback.mock.calls[0] as unknown[])[0] as LayerFeedbackDisplayInput;
     expect(payload).toMatchObject({
       feedbackType: 'too_strong',
       anchorFragranceId: 'dark-pleasure-id',
