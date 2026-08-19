@@ -18,3 +18,13 @@ describe('get-vesper-intelligence CORS policy', () => {
     expect(source).toContain('https://vesperize.lovable.app');
   });
 });
+
+describe('get-vesper-intelligence optional lookup fallback', () => {
+  it('returns the three-state lookup contract without exposing a 502 intelligence error', () => {
+    expect(source).toContain('resolveOptionalIntelligenceLookup(data, error)');
+    expect(source).toContain('intelligence_lookup_status: intelligenceLookup.intelligence_lookup_status');
+    expect(source).toContain('intelligence_lookup_error_code: intelligenceLookup.intelligence_lookup_error_code');
+    expect(source).toContain('}, 200, corsHeaders)');
+    expect(source).not.toContain('Could not load Vesper intelligence.');
+  });
+});

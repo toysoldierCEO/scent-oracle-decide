@@ -48,6 +48,8 @@ describe('OdaraScreen day selection auth safety', () => {
     expect(source).toContain('cacheKey');
     expect(source).toContain('detailFetchStatus');
     expect(source).toContain('intelligenceFetchSuccess');
+    expect(source).toContain('intelligenceLookupStatus');
+    expect(source).toContain("'resolver_fetch_intelligence_unavailable'");
     expect(source).toContain('renderedAccordsSection');
     expect(source).toContain('renderedCommunitySignalsSection');
     expect(source).toContain('renderedCommunitySourceLabel');

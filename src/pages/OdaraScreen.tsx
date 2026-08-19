@@ -6821,6 +6821,20 @@ async function fetchVesperFragranceResolvers(
     }
 
     const responseData = data as unknown;
+    const responseRecord = (
+      responseData
+      && typeof responseData === 'object'
+      && !Array.isArray(responseData)
+    ) ? responseData as Record<string, unknown> : null;
+    const intelligenceLookupStatus = responseRecord?.intelligence_lookup_status === 'unavailable'
+      ? 'unavailable'
+      : 'available';
+    const rawIntelligenceLookupErrorCode = responseRecord?.intelligence_lookup_error_code;
+    const intelligenceLookupErrorCode = (
+      intelligenceLookupStatus === 'unavailable'
+      && typeof rawIntelligenceLookupErrorCode === 'string'
+      && /^[0-9A-Z]{5}$/.test(rawIntelligenceLookupErrorCode)
+    ) ? rawIntelligenceLookupErrorCode : null;
     const rows = Array.isArray(responseData)
       ? responseData
       : (
@@ -6881,13 +6895,17 @@ async function fetchVesperFragranceResolvers(
         cacheKey: fragranceId,
         communityEvidenceMappedCount: communityEvidence.get(fragranceId)?.length ?? 0,
         communityRowsReturnedCount: rawCommunityRowsById.get(fragranceId) ?? 0,
-        decision: 'resolver_fetch_response',
+        decision: intelligenceLookupStatus === 'unavailable'
+          ? 'resolver_fetch_intelligence_unavailable'
+          : 'resolver_fetch_response',
         detailFetchAttempted: true,
         detailFetchStatus: 'success',
         fragranceId,
         intelligenceFetchAttempted: true,
-        intelligenceFetchError: false,
-        intelligenceFetchSuccess: true,
+        intelligenceFetchError: intelligenceLookupStatus === 'unavailable',
+        intelligenceFetchSuccess: intelligenceLookupStatus === 'available',
+        intelligenceLookupErrorCode,
+        intelligenceLookupStatus,
         mappedCount: communityEvidence.get(fragranceId)?.length ?? 0,
         resolverCacheVersion: ODARA_VESPER_RESOLVER_DETAIL_CACHE_VERSION,
         source: 'detail-fetch',

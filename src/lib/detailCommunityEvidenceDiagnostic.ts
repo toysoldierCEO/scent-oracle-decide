@@ -32,6 +32,8 @@ export type OdaraDetailCommunityEvidenceTraceEntry = {
   intelligenceFetchAttempted?: boolean;
   intelligenceFetchError?: boolean;
   intelligenceFetchSuccess?: boolean;
+  intelligenceLookupErrorCode?: string | null;
+  intelligenceLookupStatus?: 'available' | 'unavailable';
   mappedCount?: number;
   origin?: string;
   path?: string;

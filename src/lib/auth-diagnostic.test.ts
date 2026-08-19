@@ -142,6 +142,8 @@ describe('auth-diagnostic', () => {
         intelligenceFetchAttempted: true,
         intelligenceFetchError: false,
         intelligenceFetchSuccess: true,
+        intelligenceLookupErrorCode: null,
+        intelligenceLookupStatus: 'available',
         mappedCount: 1,
         renderedAccordCount: 10,
         renderedAccordsSection: true,
@@ -154,6 +156,16 @@ describe('auth-diagnostic', () => {
         source: 'detail-render',
         timestamp: '2026-06-22T00:00:02.000Z',
         trustLabelCount: 1,
+      }, {
+        decision: 'resolver_fetch_intelligence_unavailable',
+        fragranceId: 'timeout-id',
+        intelligenceFetchAttempted: true,
+        intelligenceFetchError: true,
+        intelligenceFetchSuccess: false,
+        intelligenceLookupErrorCode: '57014',
+        intelligenceLookupStatus: 'unavailable',
+        source: 'detail-fetch',
+        timestamp: '2026-06-22T00:00:03.000Z',
       }],
       reloadCrashTrace: [{
         accessMode: 'signed-in',
@@ -260,6 +272,9 @@ describe('auth-diagnostic', () => {
     expect(summary).toContain('fetchStatus=success');
     expect(summary).toContain('intelligenceFetch=yes');
     expect(summary).toContain('intelligenceSuccess=yes');
+    expect(summary).toContain('intelligenceStatus=available');
+    expect(summary).toContain('intelligenceStatus=unavailable');
+    expect(summary).toContain('intelligenceCode=57014');
     expect(summary).toContain('communityRows=1');
     expect(summary).toContain('fragranticaRow=yes');
     expect(summary).toContain('mapped=1');

@@ -336,6 +336,8 @@ export function buildAuthDiagnosticSummary(input: AuthDiagnosticSummaryInput): s
       entry.intelligenceFetchAttempted == null ? null : `intelligenceFetch=${entry.intelligenceFetchAttempted ? 'yes' : 'no'}`,
       entry.intelligenceFetchSuccess == null ? null : `intelligenceSuccess=${entry.intelligenceFetchSuccess ? 'yes' : 'no'}`,
       entry.intelligenceFetchError == null ? null : `intelligenceError=${entry.intelligenceFetchError ? 'yes' : 'no'}`,
+      entry.intelligenceLookupStatus ? `intelligenceStatus=${entry.intelligenceLookupStatus}` : null,
+      entry.intelligenceLookupErrorCode ? `intelligenceCode=${entry.intelligenceLookupErrorCode}` : null,
       entry.resolverCacheVersion ? `resolverVersion=${entry.resolverCacheVersion}` : null,
       entry.resolverDisabled == null ? null : `resolverDisabled=${entry.resolverDisabled ? 'yes' : 'no'}`,
       entry.collectionPreviewChipCount == null ? null : `previewChips=${entry.collectionPreviewChipCount}`,

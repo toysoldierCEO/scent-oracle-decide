@@ -1,6 +1,8 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+import { resolveOptionalIntelligenceLookup } from "./lookup-contract.ts";
+
 type JsonRecord = Record<string, unknown>;
 
 const MAX_FRAGRANCE_IDS = 50;
@@ -293,12 +295,10 @@ serve(async (req) => {
       }),
     ]);
 
-    const rows = error
-      ? []
-      : (Array.isArray(data) ? data : [])
-          .map((row) => sanitizeResolverRow(row as JsonRecord))
-          .filter((row) => row.fragrance_id && row.intelligence_status);
-
+    const intelligenceLookup = resolveOptionalIntelligenceLookup(data, error);
+    const rows = intelligenceLookup.rows
+      .map((row) => sanitizeResolverRow(row as JsonRecord))
+      .filter((row) => row.fragrance_id && row.intelligence_status);
     const metadataRows = metadataError
       ? []
       : (Array.isArray(metadataData) ? metadataData : [])
@@ -324,6 +324,8 @@ serve(async (req) => {
       count: rows.length,
       metadata_count: metadataRows.length,
       community_evidence_count: communityEvidenceRows.length,
+      intelligence_lookup_status: intelligenceLookup.intelligence_lookup_status,
+      intelligence_lookup_error_code: intelligenceLookup.intelligence_lookup_error_code,
     }, 200, corsHeaders);
   } catch {
     return jsonResponse({ error: "Unexpected Vesper intelligence error." }, 500, corsHeaders);
