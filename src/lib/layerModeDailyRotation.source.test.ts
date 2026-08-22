@@ -68,6 +68,23 @@ describe('dated layer mode selection source contract', () => {
     expect(odaraScreen).toContain('writeMoodLaneStack(moodKey, [entry], 0)');
   });
 
+  it('renders dated identity before optional detail enrichment', () => {
+    const moodFetcherStart = odaraScreen.indexOf('const fetchMoodForCard = useCallback');
+    const moodFetcherEnd = odaraScreen.indexOf('const ensureMoodLaneDepth = useCallback');
+    const moodFetcher = odaraScreen.slice(moodFetcherStart, moodFetcherEnd);
+
+    expect(moodFetcher.match(/get_layer_for_card_mode_v2/g)).toHaveLength(1);
+    expect(moodFetcher).not.toContain('await fetchFragranceDetail');
+    expect(moodFetcher).toContain('moodCacheRef.current.set(moodKey, entry)');
+  });
+
+  it('keeps the current layer mounted until an uncached requested mode resolves', () => {
+    expect(odaraScreen).toContain('shouldCommitLayerModeSelection({');
+    expect(odaraScreen).toContain('activeAnchorId: visibleCardIdRef.current');
+    expect(odaraScreen).toContain('hasMoodRequestInFlight: !!priorMoodFetch');
+    expect(odaraScreen).toContain('resolvedCandidateCount: readMoodLaneStack(priorMoodKey).length');
+  });
+
   it('does not write wear, positive memory, or feedback memory', () => {
     expect(migration).not.toContain('insert into public.wear_events');
     expect(migration).not.toContain('insert into public.daily_layer_wear_memory_v1');

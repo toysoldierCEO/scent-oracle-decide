@@ -48,6 +48,10 @@ import {
 import { updateOdaraReloadCrashContext } from "@/lib/page-reload-crash-recorder";
 import { collectSameCardModeCompanionExclusionIds } from "@/lib/layerModeCompanionDiversity";
 import {
+  shouldCommitLayerModeSelection,
+  shouldWaitForPriorLayerModeRequest,
+} from "@/lib/layerModeSwitchOrchestration";
+import {
   buildDailyLayerWearMemoryRpcParams,
   type DailyLayerWearMemoryDisplayInput,
 } from "@/lib/dailyLayerMemory";
@@ -16303,6 +16307,8 @@ const OdaraScreen = ({
   const moodInFlightRef = useRef<Map<string, Promise<BackendModeEntry | null>>>(new Map());
   const moodLaneStackRef = useRef<Map<string, BackendModeEntry[]>>(new Map());
   const moodLaneInFlightRef = useRef<Map<string, Promise<BackendModeEntry[]>>>(new Map());
+  const moodSelectionRequestIdRef = useRef(0);
+  const visibleCardIdRef = useRef<string | null>(null);
   const seededHomeLayerLaneKeysRef = useRef<Set<string>>(new Set());
   const seededHomeLayerRefreshAttemptedRef = useRef<Set<string>>(new Set());
   const layerFeedbackImmediateExclusionsRef = useRef<Array<{
@@ -16330,6 +16336,8 @@ const OdaraScreen = ({
   const scentIntelCacheRef = useRef<Map<string, ScentIntelPayload>>(new Map());
   const scentIntelInFlightRef = useRef<Map<string, Promise<ScentIntelPayload>>>(new Map());
   const [scentIntelSheet, setScentIntelSheet] = useState<ScentIntelSheetState | null>(null);
+
+  visibleCardIdRef.current = visibleCard?.fragrance_id ?? null;
 
   useEffect(() => {
     modeErrorsRef.current = modeErrors;
@@ -18463,6 +18471,12 @@ const OdaraScreen = ({
         const priorMoodKey = buildMoodLaneKey(slotPrefix, fragranceId, priorMood);
         const priorMoodFetch = moodInFlightRef.current.get(priorMoodKey);
         const priorLaneFetch = moodLaneInFlightRef.current.get(priorMoodKey);
+        const shouldWait = shouldWaitForPriorLayerModeRequest({
+          resolvedCandidateCount: readMoodLaneStack(priorMoodKey).length,
+          hasMoodRequestInFlight: !!priorMoodFetch,
+          hasLaneRequestInFlight: !!priorLaneFetch,
+        });
+        if (!shouldWait) continue;
         if (priorMoodFetch) waits.push(priorMoodFetch.catch(() => null));
         if (priorLaneFetch) waits.push(priorLaneFetch.catch(() => []));
       }
@@ -18644,31 +18658,9 @@ const OdaraScreen = ({
           return null;
         }
 
-        if (entry.layer_fragrance_id && !entry.layer_name) {
-          const detail = await fetchFragranceDetail(entry.layer_fragrance_id);
-          if (detail?.name) entry.layer_name = detail.name;
-        }
-        if (
-          entry.layer_fragrance_id &&
-          (
-            !entry.layer_family ||
-            !hasRenderableRailTokens(entry.layer_accords, entry.layer_notes)
-          )
-        ) {
-          const detail = await fetchFragranceDetail(entry.layer_fragrance_id);
-          if (detail) {
-            if (!entry.layer_family) entry.layer_family = detail.family_key ?? '';
-            const preferredRail = pickPreferredRailSource(
-              entry.layer_accords,
-              entry.layer_notes,
-              detail.accords,
-              detail.notes,
-            );
-            entry.layer_notes = preferredRail.notes;
-            entry.layer_accords = preferredRail.accords;
-          }
-        }
-
+        // The dated RPC owns identity. Commit it immediately; the existing
+        // visible-layer detail effect hydrates notes, imagery, and optional
+        // intelligence afterward without delaying the mode switch.
         if (hasSeededHomeLayer) {
           writeMoodLaneStack(moodKey, [entry], 0);
           seededHomeLayerLaneKeysRef.current.delete(moodKey);
@@ -18703,7 +18695,7 @@ const OdaraScreen = ({
 
     moodInFlightRef.current.set(moodKey, fetchPromise);
     return fetchPromise;
-  }, [userId, selectedContext, selectedDate, resolvedTemperature, signedInResolvedOracle, stateKey, isGuestMode, fetchFragranceDetail, readMoodLaneStack, writeMoodLaneStack, collectLayerFeedbackImmediateExclusionIds, isLayerCompanionInCurrentWardrobe]);
+  }, [userId, selectedContext, selectedDate, resolvedTemperature, signedInResolvedOracle, stateKey, isGuestMode, readMoodLaneStack, writeMoodLaneStack, collectLayerFeedbackImmediateExclusionIds, isLayerCompanionInCurrentWardrobe]);
 
   const ensureMoodLaneDepth = useCallback(async (
     fragranceId: string,
@@ -20316,10 +20308,26 @@ const OdaraScreen = ({
       ];
       signedInModeHistoryRef.current = nextHistory;
       setSignedInModeHistory(nextHistory);
-      setSelectedMood(mood);
-      syncMoodLaneSelectedEntry(moodKey, signedInLayerIdxByMood[mood] ?? 0);
       if (currentLaneStack.length === 0) {
-        void ensureMoodLaneDepth(currentCardId, mood, 0, carryoverExclusionIds);
+        const requestId = moodSelectionRequestIdRef.current + 1;
+        moodSelectionRequestIdRef.current = requestId;
+        void ensureMoodLaneDepth(currentCardId, mood, 0, carryoverExclusionIds).then((stack) => {
+          if (!shouldCommitLayerModeSelection({
+            requestId,
+            latestRequestId: moodSelectionRequestIdRef.current,
+            requestedAnchorId: currentCardId,
+            activeAnchorId: visibleCardIdRef.current,
+            resolvedCandidateCount: stack.length,
+          })) {
+            return;
+          }
+          setSelectedMood(mood);
+          syncMoodLaneSelectedEntry(moodKey, signedInLayerIdxByMoodRef.current[mood] ?? 0);
+        });
+      } else {
+        moodSelectionRequestIdRef.current += 1;
+        setSelectedMood(mood);
+        syncMoodLaneSelectedEntry(moodKey, signedInLayerIdxByMood[mood] ?? 0);
       }
       return;
     }
