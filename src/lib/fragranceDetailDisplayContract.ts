@@ -154,6 +154,12 @@ const PROCESSING_OR_STATE_LABEL_KEYS = new Set([
 ]);
 
 const FAMILY_DISPLAY_LABELS: Record<string, string> = {
+  'dark leather': 'Dark Leather',
+  'woody clean': 'Woody Clean',
+  'oud amber': 'Oud Amber',
+  'tobacco boozy': 'Tobacco Boozy',
+  'sweet gourmand': 'Sweet Gourmand',
+  'citrus cologne': 'Citrus Cologne',
   'fresh blue': 'Fresh Aquatic',
   'fresh aquatic': 'Fresh Aquatic',
 };
@@ -277,7 +283,9 @@ export function formatFragranceFamilyDisplayLabel(input: FragranceFamilyDisplayI
   const familyKey = normalizeDisplayKey(input.familyKey);
   const rawFamilyLabel = normalizeText(input.familyLabel);
   const familyLabelKey = normalizeDisplayKey(rawFamilyLabel);
+  // Supporting notes describe a canonical family; they must not replace it.
   if (familyKey && FAMILY_DISPLAY_LABELS[familyKey]) return FAMILY_DISPLAY_LABELS[familyKey];
+  if (familyLabelKey && FAMILY_DISPLAY_LABELS[familyLabelKey]) return FAMILY_DISPLAY_LABELS[familyLabelKey];
   if (familyLabelKey && RAW_FAMILY_LABEL_DISPLAY_MAP[familyLabelKey]) return RAW_FAMILY_LABEL_DISPLAY_MAP[familyLabelKey];
 
   const joinedSource = [

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const source = readFileSync('src/pages/Index.tsx', 'utf8');
 const plannerSource = readFileSync('src/lib/weeklyPlanner.ts', 'utf8');
+const screenSource = readFileSync('src/pages/OdaraScreen.tsx', 'utf8');
 
 describe('Index weekly planner integration', () => {
   it('builds a dated weekly plan instead of rendering one shared Today oracle across the rail', () => {
@@ -21,10 +22,12 @@ describe('Index weekly planner integration', () => {
   });
 
   it('feeds weekly planning from a dated ranked queue instead of only the first-paint oracle payload', () => {
-    expect(source).toContain("odaraSupabase.rpc('get_home_card_queue_v1' as any");
+    expect(source).toContain("odaraSupabase.rpc('get_weekly_planner_candidates_v1' as any");
     expect(source).toContain('p_wear_date: dateKey');
-    expect(source).toContain('p_limit: WEEKLY_PLANNER_CANDIDATE_LIMIT');
-    expect(source).toContain('candidates: queueCandidates');
+    expect(source).not.toContain('queueLimit: WEEKLY_PLANNER_CANDIDATE_LIMIT');
+    expect(source).toContain('fetchWeeklyPlannerDayInputs({');
+    expect(source).toContain('queueInput: queueCandidates');
+    expect(source).toContain('candidateUniverse,');
   });
 
   it('keys planner snapshots by dated payloads and carries planner-only exclusions', () => {
@@ -36,5 +39,11 @@ describe('Index weekly planner integration', () => {
   it('uses only supported layer modes for weekly planning', () => {
     expect(source).toContain('PLANNER_LAYER_MODES[0]');
     expect(plannerSource).toContain("export const PLANNER_LAYER_MODES = ['balance', 'bold', 'smooth']");
+  });
+
+  it('does not replace the authoritative weekly queue with a legacy screen refresh', () => {
+    expect(screenSource.includes('getAuthoritativeWeeklyPlannerQueue(oracle)')).toBe(true);
+    expect(screenSource.includes('if (authoritativeQueue !== null)')).toBe(true);
+    expect(screenSource.includes('return queueRowsToDisplay(authoritativeQueue, excludeId)')).toBe(true);
   });
 });

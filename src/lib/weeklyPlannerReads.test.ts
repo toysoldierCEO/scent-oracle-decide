@@ -1,0 +1,117 @@
+import { describe, expect, it, vi } from 'vitest';
+import { resolveAccessMode } from './access-mode';
+import { buildPlannerSnapshotKey, buildWeeklyPlannerPlan, WEEKLY_PLANNER_VERSION } from './weeklyPlanner';
+import { fetchWeeklyPlannerDayInputs, type WeeklyPlannerReadServices } from './weeklyPlannerReads';
+
+const access = resolveAccessMode({ id: 'fixture-user' }, false);
+const input = { access, context: 'daily', temperature: 60, wearDate: '2026-11-27' };
+
+describe('weekly main-scent request boundary', () => {
+  it('does not reuse the old brand-restricted planner identity', () => {
+    const scope = { userId: 'fixture-user', dateKey: input.wearDate, contextKey: input.context };
+    const key = buildPlannerSnapshotKey(scope);
+    expect(WEEKLY_PLANNER_VERSION).toBe('weekly-planner-v4-authoritative-candidates');
+    expect(key).not.toBe(buildPlannerSnapshotKey({ ...scope, plannerVersion: 'weekly-planner-v3-all-owned-brands' }));
+    expect(key).not.toBe(buildPlannerSnapshotKey({ ...scope, plannerVersion: 'weekly-planner-v2-full-candidate-pool' }));
+    expect(key).toBe(buildPlannerSnapshotKey(scope));
+    expect(key).not.toBe(buildPlannerSnapshotKey({ ...scope, dateKey: '2026-11-28' }));
+  });
+
+  it('rejects guest access before making either request', async () => {
+    const services = { fetchOracle: vi.fn(), fetchQueue: vi.fn() };
+    await expect(fetchWeeklyPlannerDayInputs({ ...input, access: resolveAccessMode(null, true) }, services))
+      .rejects.toThrow('Weekly planning requires a signed-in collection');
+    expect(services.fetchOracle).not.toHaveBeenCalled();
+    expect(services.fetchQueue).not.toHaveBeenCalled();
+  });
+
+  it('keeps Oracle and queue failures visible instead of substituting candidates', async () => {
+    const failure = new Error('Fixture request failed');
+    await expect(fetchWeeklyPlannerDayInputs(input, {
+      fetchOracle: async () => { throw failure; },
+      fetchQueue: async () => ({ data: [], error: null }),
+    })).rejects.toBe(failure);
+    await expect(fetchWeeklyPlannerDayInputs(input, {
+      fetchOracle: async () => ({ data: null }),
+      fetchQueue: async () => ({ data: [], error: failure }),
+    })).rejects.toBe(failure);
+  });
+
+  it('forwards each date, temperature, context, and user unchanged to both reads', async () => {
+    const services = {
+      fetchOracle: vi.fn(async () => ({ data: null })),
+      fetchQueue: vi.fn(async () => ({ data: [], error: null })),
+    };
+    for (let index = 0; index < 7; index++) {
+      const wearDate = `2026-12-0${index + 1}`;
+      const context = index % 2 ? 'work' : 'daily';
+      await fetchWeeklyPlannerDayInputs({ ...input, wearDate, context, temperature: 50 + index }, services);
+      expect(services.fetchOracle).toHaveBeenNthCalledWith(index + 1, {
+        access, context, temperature: 50 + index, wearDate, brand: null,
+      });
+      expect(services.fetchQueue).toHaveBeenNthCalledWith(index + 1, {
+        p_user: access.signedInUserId, p_context: context, p_temperature: 50 + index,
+        p_wear_date: wearDate, p_brand: null,
+      });
+    }
+  });
+
+  it('does not impose a brand on either dated main-scent read', async () => {
+    const services = {
+      fetchOracle: vi.fn(async () => ({ data: null })),
+      fetchQueue: vi.fn(async () => ({ data: [], error: null })),
+    };
+    await fetchWeeklyPlannerDayInputs(input, services);
+    expect(services.fetchOracle).toHaveBeenCalledExactlyOnceWith({
+      access, context: 'daily', temperature: 60, wearDate: '2026-11-27', brand: null,
+    });
+    expect(services.fetchQueue).toHaveBeenCalledExactlyOnceWith({
+      p_user: 'fixture-user', p_context: 'daily', p_temperature: 60,
+      p_wear_date: '2026-11-27', p_brand: null,
+    });
+  });
+
+  it('passes all seven backend-supplied cross-brand identities into dated planning', async () => {
+    // Contract fixture, NOT a substitute for real SQL collection/eligibility proof.
+    const eligibleRows = Array.from({ length: 7 }, (_, index) => ({
+      fragrance_id: `scent-${index}`, name: `Scent ${index}`, queue_rank: index + 1,
+      brand: index < 2 ? 'Alexandria Fragrances' : 'Other Owned House',
+    }));
+    const services: WeeklyPlannerReadServices = {
+      fetchOracle: async (args) => ({ data: {
+        today_pick: eligibleRows.find((row) => !args.brand || row.brand === args.brand), alternates: [],
+      } }),
+      fetchQueue: async (args) => ({
+        data: eligibleRows.filter((row) => !args.p_brand || row.brand === args.p_brand), error: null,
+      }),
+    };
+    const days = await Promise.all(Array.from({ length: 7 }, async (_, index) => {
+      const dateKey = `2026-12-0${index + 1}`;
+      const result = await fetchWeeklyPlannerDayInputs({ ...input, wearDate: dateKey, temperature: 60 + index }, services);
+      return { dateKey, contextKey: input.context, temperatureF: 60 + index,
+        weatherSource: 'forecast' as const, oracle: result.data, queueInput: result.queueCandidates,
+        candidateUniverse: result.candidateUniverse };
+    }));
+    const plan = buildWeeklyPlannerPlan({ userId: access.signedInUserId, days });
+    for (const day of plan.days) {
+      expect(day.candidateIds).toEqual(eligibleRows.map((row) => row.fragrance_id));
+    }
+    expect(new Set(plan.days.map((day) => day.main?.fragranceId)).size).toBe(7);
+  });
+
+  it('carries the authoritative boundary from the read into planning and rejects legacy extras', async () => {
+    for (const rows of [[], [{ fragrance_id: 'eligible', name: 'Eligible', queue_rank: 1 }]]) {
+      const result = await fetchWeeklyPlannerDayInputs(input, {
+        fetchOracle: async () => ({ data: { today_pick: { fragrance_id: 'retired', name: 'Retired' },
+          __v6: { queue: [{ fragrance_id: 'disliked', name: 'Disliked' }] } } }),
+        fetchQueue: async () => ({ data: rows, error: null }),
+      });
+      expect(result.candidateUniverse).toBe('authoritative_queue');
+      const plan = buildWeeklyPlannerPlan({ days: [{ dateKey: input.wearDate, contextKey: input.context,
+        temperatureF: input.temperature, weatherSource: 'fallback', oracle: result.data,
+        queueInput: result.queueCandidates, candidateUniverse: result.candidateUniverse }] });
+      expect(plan.days[0].candidateIds).toEqual(rows.map((row) => row.fragrance_id));
+      expect(plan.days[0].main?.fragranceId ?? null).toBe(rows.length ? 'eligible' : null);
+    }
+  });
+});

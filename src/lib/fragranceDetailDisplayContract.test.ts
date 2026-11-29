@@ -25,6 +25,39 @@ import {
 } from './fragranceDetailDisplayContract';
 
 describe('fragranceDetailDisplayContract', () => {
+  it.each([
+    ['dark-leather', 'Dark Leather'],
+    ['woody-clean', 'Woody Clean'],
+    ['oud-amber', 'Oud Amber'],
+    ['tobacco-boozy', 'Tobacco Boozy'],
+    ['sweet-gourmand', 'Sweet Gourmand'],
+    ['citrus-cologne', 'Citrus Cologne'],
+    ['fresh-blue', 'Fresh Aquatic'],
+  ])('preserves canonical %s across Today and Collection despite supporting fresh notes', (familyKey, expected) => {
+    const identity = { familyKey, familyLabel: expected };
+    const collectionInput = Object.freeze({
+      ...identity,
+      accordLabels: Object.freeze(['fresh', 'aquatic']) as unknown as string[],
+      flatNotes: Object.freeze(['Sea Air', 'Green Tea']) as unknown as string[],
+    });
+    const before = JSON.stringify(collectionInput);
+    expect(formatFragranceFamilyDisplayLabel(identity)).toBe(expected);
+    expect(buildFragranceCardDisplayModel(collectionInput).familyChipLabel).toBe(expected);
+    expect(JSON.stringify(collectionInput)).toBe(before);
+  });
+
+  it('preserves a recognized family label when the family key is missing', () => {
+    expect(formatFragranceFamilyDisplayLabel({
+      familyLabel: 'Dark Leather', accordLabels: ['fresh'], noteLabels: ['Sea Air'],
+    })).toBe('Dark Leather');
+  });
+
+  it('retains descriptive fallback when no canonical family is supplied', () => {
+    expect(formatFragranceFamilyDisplayLabel({ noteLabels: ['Sea Air'] })).toBe('Fresh Aquatic');
+    expect(formatFragranceFamilyDisplayLabel({ accordLabels: ['fresh'] })).toBe('Fresh');
+    expect(formatFragranceFamilyDisplayLabel({})).toBeNull();
+  });
+
   it('formats official note source labels for display without changing stored values', () => {
     expect(formatFragranceNoteDisplayLabel('Lemon Italy')).toBe('Italian Lemon');
     expect(formatFragranceNoteDisplayLabel('Sage France')).toBe('French Sage');

@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback, useEffect, useMemo, useDeferredValue, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { normalizeNotes } from "@/lib/normalizeNotes";
+import { getAuthoritativeWeeklyPlannerQueue } from "@/lib/weeklyPlanner";
 import {
   buildFragranceCardDisplayModel,
   buildFragranceDetailDisplayModel,
@@ -16698,6 +16699,10 @@ const OdaraScreen = ({
       odaraDebugLog('[Odara][Guest] queue fetch skipped (read-only)');
       return [];
     }
+    const authoritativeQueue = getAuthoritativeWeeklyPlannerQueue(oracle);
+    if (authoritativeQueue !== null) {
+      return queueRowsToDisplay(authoritativeQueue, excludeId);
+    }
     const requestKey = `${stateKey}|${excludeId ?? '(none)'}`;
     const inFlight = queueFetchInFlightRef.current.get(requestKey);
     if (inFlight) {
@@ -16749,7 +16754,7 @@ const OdaraScreen = ({
 
     queueFetchInFlightRef.current.set(requestKey, request);
     return request;
-  }, [userId, selectedContext, selectedDate, resolvedTemperature, isGuestMode, stateKey, queueRowsToDisplay, fetchFragranceDetails, commitSignedInQueuedHero]);
+  }, [userId, selectedContext, selectedDate, resolvedTemperature, isGuestMode, stateKey, queueRowsToDisplay, fetchFragranceDetails, commitSignedInQueuedHero, oracle]);
 
   const fetchFragranceDetail = useCallback(async (fragranceId: string) => {
     if (!fragranceId) return null;

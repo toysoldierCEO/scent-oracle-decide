@@ -42,6 +42,7 @@ import type { OracleResult } from './OdaraScreen';
 import { useWeather } from '@/hooks/useWeather';
 import { readGuestOverride, resolveAccessMode, writeGuestOverride } from '@/lib/access-mode';
 import { fetchHomeOracle } from '@/lib/oracle-access';
+import { fetchWeeklyPlannerDayInputs } from '@/lib/weeklyPlannerReads';
 import {
   PLANNER_LAYER_MODES,
   WEEKLY_PLANNER_VERSION,
@@ -49,12 +50,10 @@ import {
   buildForwardPlannerDateKeys,
   buildPlannerLayerPairKey,
   buildWeeklyPlannerPlan,
-  normalizeWeeklyPlannerQueueCandidate,
   type PlannerLayerMode,
   type PlannerWeatherSource,
   type WeeklyPlannerDay,
   type WeeklyPlannerDayInput,
-  type WeeklyPlannerCandidate,
   type WeeklyPlannerLayerCandidate,
 } from '@/lib/weeklyPlanner';
 import { resolveDateAfterLocalDayRollover } from '@/lib/todayDateRollover';
@@ -63,7 +62,6 @@ import { resolveDateAfterLocalDayRollover } from '@/lib/todayDateRollover';
 const ORACLE_FETCH_DEBOUNCE_MS = 200;
 const ORACLE_FETCH_TIMEOUT_MS = 15000;
 const WEEKLY_PLANNER_DAY_COUNT = 7;
-const WEEKLY_PLANNER_CANDIDATE_LIMIT = 48;
 
 function createOracleTimeoutError() {
   return new Error('Odara is taking longer than expected. Please try again.');
@@ -1294,37 +1292,21 @@ const Index = () => {
       return normalizePlannerLayerRow(anchorFragranceId, mode, row, 0);
     };
 
-    const fetchPlannerQueueCandidates = async (dateKey: string): Promise<WeeklyPlannerCandidate[]> => {
-      const { data, error } = await odaraSupabase.rpc('get_home_card_queue_v1' as any, {
-        p_user: access.signedInUserId,
-        p_context: selectedContext,
-        p_temperature: weeklyPlannerTemperaturesByDate[dateKey],
-        p_brand: 'Alexandria Fragrances',
-        p_wear_date: dateKey,
-        p_limit: WEEKLY_PLANNER_CANDIDATE_LIMIT,
-      });
-      if (error) throw error;
-      return ((Array.isArray(data) ? data : []) as any[])
-        .map((row, index) => normalizeWeeklyPlannerQueueCandidate(row, index + 1))
-        .filter((candidate): candidate is WeeklyPlannerCandidate => Boolean(candidate));
-    };
-
     (async () => {
       try {
         const dayInputs: WeeklyPlannerDayInput[] = [];
         const sourceOracleByDate: Record<string, any> = {};
 
         const fetchedDays = await Promise.all(weeklyPlannerDateKeys.map(async (dateKey) => {
-          const [{ data }, queueCandidates] = await Promise.all([
-            fetchHomeOracle({
-              access,
-              temperature: weeklyPlannerTemperaturesByDate[dateKey],
-              context: selectedContext,
-              brand: 'Alexandria Fragrances',
-              wearDate: dateKey,
-            }),
-            fetchPlannerQueueCandidates(dateKey),
-          ]);
+          const { data, queueCandidates, candidateUniverse } = await fetchWeeklyPlannerDayInputs({
+            access,
+            temperature: weeklyPlannerTemperaturesByDate[dateKey],
+            context: selectedContext,
+            wearDate: dateKey,
+          }, {
+            fetchOracle: fetchHomeOracle,
+            fetchQueue: (args) => odaraSupabase.rpc('get_weekly_planner_candidates_v1' as any, args),
+          });
 
           if (cancelled || requestId !== weeklyPlannerRequestIdRef.current) return;
 
@@ -1345,12 +1327,12 @@ const Index = () => {
               }
             : data;
 
-          return { dateKey, tagged, queueCandidates };
+          return { dateKey, tagged, queueCandidates, candidateUniverse };
         }));
 
         if (cancelled || requestId !== weeklyPlannerRequestIdRef.current) return;
 
-        for (const { dateKey, tagged, queueCandidates } of fetchedDays) {
+        for (const { dateKey, tagged, queueCandidates, candidateUniverse } of fetchedDays) {
           sourceOracleByDate[dateKey] = tagged;
           dayInputs.push({
             dateKey,
@@ -1358,7 +1340,8 @@ const Index = () => {
             temperatureF: weeklyPlannerTemperaturesByDate[dateKey],
             weatherSource: weeklyPlannerWeatherSourcesByDate[dateKey] ?? 'fallback',
             oracle: tagged,
-            candidates: queueCandidates,
+            queueInput: queueCandidates,
+            candidateUniverse,
           });
         }
 
