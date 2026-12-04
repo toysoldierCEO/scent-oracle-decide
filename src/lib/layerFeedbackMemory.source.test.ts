@@ -64,7 +64,7 @@ describe('layer feedback memory UI plumbing', () => {
   it('persists feedback before advancing and excludes the rejected pair immediately', () => {
     const submitIndex = odaraScreenSource.indexOf('submit_layer_recommendation_feedback_v1');
     const errorGuardIndex = odaraScreenSource.indexOf('if (error) throw error;', submitIndex);
-    const exclusionIndex = odaraScreenSource.indexOf('layerFeedbackImmediateExclusionsRef.current = [');
+    const exclusionIndex = odaraScreenSource.indexOf('layerFeedbackImmediateExclusionsRef.current = [', submitIndex);
 
     expect(submitIndex).toBeGreaterThan(-1);
     expect(errorGuardIndex).toBeGreaterThan(submitIndex);
@@ -84,22 +84,43 @@ describe('layer feedback memory UI plumbing', () => {
   it('preserves the exhausted-pool fallback across unsuccessful layer retries', () => {
     expect(odaraScreenSource).toContain("const EXHAUSTED_LAYER_POOL_MESSAGE = 'No other layer is ready right now.'");
     expect(odaraScreenSource).toContain("const EXHAUSTED_LAYER_POOL_RETRY_FAILED_MESSAGE = \"No other layer is ready right now. Couldn't refresh. Try again.\"");
-    expect(odaraScreenSource).toContain('const modeErrorsRef = useRef(modeErrors)');
-    expect(odaraScreenSource).toContain('modeErrorsRef.current = modeErrors');
-    expect(odaraScreenSource).toContain('const preserveExhaustedLayerFallback = isRetry');
-    expect(odaraScreenSource).toContain('isExhaustedLayerPoolError(modeErrorsRef.current[mood])');
-    expect(odaraScreenSource).toContain('const restoreExhaustedLayerFallback = (retryFailed = false)');
-    expect(odaraScreenSource).toContain('restoreExhaustedLayerFallback(false)');
-    expect(odaraScreenSource).toContain('restoreExhaustedLayerFallback(true)');
-    expect(odaraScreenSource).toContain('[mood]: EXHAUSTED_LAYER_POOL_MESSAGE');
+    expect(odaraScreenSource).toContain('const priorError = moodRequestStateRef.current.get(moodKey)?.error');
+    expect(odaraScreenSource).toContain('const preserveExhaustedLayerFallback = isRetry && isExhaustedLayerPoolError(priorError)');
+    expect(odaraScreenSource).toContain('preserveExhaustedLayerFallback ? EXHAUSTED_LAYER_POOL_MESSAGE : null');
+    expect(odaraScreenSource).toContain('? EXHAUSTED_LAYER_POOL_RETRY_FAILED_MESSAGE : message');
+    expect(odaraScreenSource).toContain("updateMoodRequestState(buildMoodLaneKey(layerModeScopeKey, anchorId, mood), 'no-match', EXHAUSTED_LAYER_POOL_MESSAGE)");
     expect(odaraScreenSource).not.toContain("[mood]: 'No other layer is ready right now.'");
+  });
+
+  it('guards asynchronous feedback replacements by scope, anchor, and latest intent', () => {
+    const feedback = odaraScreenSource.slice(
+      odaraScreenSource.indexOf('const handleLayerFeedback = useCallback'),
+      odaraScreenSource.indexOf('const openVisibleHeroDetail = useCallback'),
+    );
+    expect(feedback).toContain('layerModeScopeRef.current.key === capturedScope');
+    expect(feedback).toContain('layerModeScopeRef.current.epoch === capturedEpoch');
+    expect(feedback).toContain('visibleCardIdRef.current === input.anchorFragranceId');
+    expect(feedback).toContain('moodSelectionRequestIdRef.current === requestId');
+    expect(feedback).toContain('layerModeViewRef.current.editable');
+    const firstGuard = feedback.indexOf('if (!canRecordFeedback()) return;');
+    expect(firstGuard).toBeGreaterThan(feedback.indexOf('if (error) throw error;'));
+    expect(firstGuard).toBeLessThan(feedback.indexOf('layerFeedbackImmediateExclusionsRef.current = ['));
+    const viewGuard = feedback.indexOf('if (!canApplyFeedback()) {');
+    expect(viewGuard).toBeGreaterThan(feedback.indexOf('layerFeedbackImmediateExclusionsRef.current = ['));
+    expect(viewGuard).toBeGreaterThan(feedback.indexOf('moodLaneInFlightRef.current.delete(key)'));
+    expect(feedback).toContain('const canApplyFeedback = () => canRecordFeedback()');
+    expect(feedback).toContain('pending?.requestId === moodSelectionRequestIdRef.current');
+    expect(feedback).toContain('pending.scope === capturedScope && pending.epoch === capturedEpoch');
+    expect(feedback).toContain('pending.resume()');
+    expect(feedback).toContain('if (!canApplyFeedback()) return null;');
+    expect(feedback).toContain("if (targetMood === 'wild') continue;");
   });
 
   it('screens cached and payload-backed layer companions against current eligible ownership', () => {
     expect(odaraScreenSource).toContain('isLayerEligibleCollectionItem');
     expect(odaraScreenSource).toContain('const signedInLayerEligibleFragranceIds = useMemo');
     expect(odaraScreenSource).toContain('const isLayerCompanionInCurrentWardrobe = useCallback');
-    expect(odaraScreenSource).toContain('isLayerCompanionInCurrentWardrobe(cached.layer_fragrance_id)');
+    expect(odaraScreenSource).toContain('allowed(cached)');
     expect(odaraScreenSource).toContain('isLayerCompanionInCurrentWardrobe(entry.layer_fragrance_id)');
     expect(odaraScreenSource).toContain('isLayerCompanionInCurrentWardrobe(candidateId)');
     expect(odaraScreenSource).toContain('&& isLayerCompanionInCurrentWardrobe(entry.layer_fragrance_id)');

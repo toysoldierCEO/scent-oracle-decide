@@ -362,4 +362,50 @@ describe('LayerCard expanded guidance', () => {
     expect(document.body.textContent).not.toContain('No layer loaded for this mode');
     expect(document.querySelector('[data-layer-retry-error]')?.textContent).toContain("Couldn't refresh. Try again.");
   });
+
+  it('renders a confirmed no-match state without the previous companion and permits retry', () => {
+    const onRetryMood = vi.fn();
+    renderExpandedLayerCard({}, {
+      modeStatuses: { balance: 'no-match' },
+      onRetryMood,
+    });
+
+    expect(document.querySelector('[data-layer-no-match]')?.textContent).toContain('No compatible balance layer right now.');
+    expect(document.body.textContent).not.toContain('Reflection Man');
+    expect(document.body.textContent).not.toContain("Couldn't load");
+    expect(document.querySelector('[data-layer-feedback-button]')).toBeNull();
+
+    const retryButton = Array.from(document.querySelectorAll('button'))
+      .find((button) => button.textContent === 'Try again');
+    act(() => { retryButton?.click(); });
+    expect(onRetryMood).toHaveBeenCalledWith('balance');
+  });
+
+  it('renders a technical mode error as retryable without calling it a no-match', () => {
+    const onRetryMood = vi.fn();
+    renderExpandedLayerCard({}, {
+      visibleLayerMode: null,
+      modeStatuses: { balance: 'error' },
+      onRetryMood,
+    });
+
+    expect(document.body.textContent).toContain("Couldn't load balance layer");
+    expect(document.querySelector('[data-layer-no-match]')).toBeNull();
+    const retryButton = Array.from(document.querySelectorAll('button'))
+      .find((button) => button.textContent === 'Tap to retry');
+    act(() => { retryButton?.click(); });
+    expect(onRetryMood).toHaveBeenCalledWith('balance');
+  });
+
+  it('keeps unavailable states read-only on a locked card', () => {
+    renderExpandedLayerCard({}, {
+      locked: true,
+      modeStatuses: { balance: 'no-match' },
+      onRetryMood: vi.fn(),
+    });
+
+    expect(document.querySelector('[data-layer-no-match]')).not.toBeNull();
+    expect(Array.from(document.querySelectorAll('button')).some((button) => button.textContent === 'Try again')).toBe(false);
+    expect(document.querySelector('[data-mode-chip]')).toBeDisabled();
+  });
 });
