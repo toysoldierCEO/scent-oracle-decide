@@ -1,0 +1,3433 @@
+{
+  "sourceProject": "yysmhqxmnhfugwnojfag",
+  "productionAccess": "metadata SELECT only",
+  "dataHistoriesCopied": false,
+  "authRecordsCopied": false,
+  "functionBodiesUnmodified": true,
+  "functionCount": 559,
+  "tableCount": 190,
+  "viewCount": 113,
+  "sequenceCount": 40,
+  "constraints": 771,
+  "triggers": 67,
+  "policyCount": 86,
+  "functionSecurityScanFlags": [],
+  "functions": [
+    {
+      "schema": "private",
+      "name": "accept_pick_with_layer_v2",
+      "arguments": "p_user uuid, p_fragrance_id uuid, p_layer_fragrance_id uuid, p_context text, p_wear_date text",
+      "sha256": "06ade14dcd49004524d881a8acbd2a4b717e91d88795b1e6e3aa34dd08bd1017"
+    },
+    {
+      "schema": "private",
+      "name": "get_daily_pick_for_date_v2",
+      "arguments": "p_user uuid, p_temperature numeric, p_brand text, p_wear_date text",
+      "sha256": "c45267e9c396dbcc6c7def72415c68421dde4884cc382e76e9c0561298ae3b71"
+    },
+    {
+      "schema": "private",
+      "name": "get_layer_mode_candidate_scores_v1",
+      "arguments": "p_user uuid, p_fragrance_id uuid, p_mode text, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_exclude_fragrance_ids uuid[], p_distinct_from_fragrance_id uuid",
+      "sha256": "7463f06912106ebd619d0a0db3e3dc75b39025f32c45288fa681d3bccb5f18b8"
+    },
+    {
+      "schema": "private",
+      "name": "get_oracle_main_pick_v2",
+      "arguments": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text",
+      "sha256": "cbf2a34914a5d0b688c293a6a03131b2202b13dc394aee0ea5244afad7ad062d"
+    },
+    {
+      "schema": "private",
+      "name": "get_ranked_daily_candidates_v1",
+      "arguments": "p_user uuid, p_temperature numeric, p_brand text, p_wear_date text, p_limit integer",
+      "sha256": "738abe0269fa4fb4e6575f686e32964f851668a9382ae6145e566ed350b817ec"
+    },
+    {
+      "schema": "private",
+      "name": "pick_layer_mode_candidate_by_date_v1",
+      "arguments": "p_user uuid, p_fragrance_id uuid, p_mode text, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_exclude_fragrance_ids uuid[], p_distinct_from_fragrance_id uuid",
+      "sha256": "157965f63e5858ff201e93e6646e0420b81c7fb2d4e4770cc06893c897977dd5"
+    },
+    {
+      "schema": "private",
+      "name": "pick_layer_mode_candidate_v1",
+      "arguments": "p_user uuid, p_fragrance_id uuid, p_mode text, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_exclude_fragrance_ids uuid[], p_distinct_from_fragrance_id uuid",
+      "sha256": "694c7fe55afecf6c913db7d704cbd91367dda50a3bed0f287430d43646273c69"
+    },
+    {
+      "schema": "private",
+      "name": "skip_pick_v2",
+      "arguments": "p_user uuid, p_fragrance_id uuid, p_context text, p_skip_date text",
+      "sha256": "48a68ac7a56e11e408e36766568454d2761611a33ef67f4ffb9d73b883be4485"
+    },
+    {
+      "schema": "private",
+      "name": "summarize_deduplicated_material_evidence_v1",
+      "arguments": "p_fragrance_id uuid, p_signal_model text",
+      "sha256": "fefeff90608298f01d294d5faac98ddc6651156ac35a97148d79da6e8ac4aabb"
+    },
+    {
+      "schema": "public",
+      "name": "__stable_tiebreak",
+      "arguments": "p_user_id uuid, p_fragrance_id uuid",
+      "sha256": "232de604e429f0ef12ed5e73b252ce62eae6ecdc5e083b007d059ddf9d0a65b6"
+    },
+    {
+      "schema": "public",
+      "name": "_anchor_weight",
+      "arguments": "p_user_id uuid, p_anchor_frag_id uuid",
+      "sha256": "830a62f7689e076f6179ae5ced7590631b8cadb829926737d874b9ed3304d309"
+    },
+    {
+      "schema": "public",
+      "name": "_arr_jaccard",
+      "arguments": "a text[], b text[]",
+      "sha256": "fb1577fabacb6051cb666294ecd64993de1c5e548360e4bd2adcfaad1deb4aa3"
+    },
+    {
+      "schema": "public",
+      "name": "_arr_to_vec12",
+      "arguments": "a double precision[]",
+      "sha256": "8e87ba600abedff9b341f30f3ebb0be5cde357ee6e6e59cfe5b560c808c3cf71"
+    },
+    {
+      "schema": "public",
+      "name": "_clamp01",
+      "arguments": "x double precision",
+      "sha256": "9074e820bf01893a7ea2ebd9baae725dce2d3f3745b8b49f3e3788b17e213c34"
+    },
+    {
+      "schema": "public",
+      "name": "_clamp01",
+      "arguments": "x numeric",
+      "sha256": "e3088e7870d8ee23bcaa4296ab02ad82359d1ed33141f2456b85e9848f16f4d9"
+    },
+    {
+      "schema": "public",
+      "name": "_clamp01",
+      "arguments": "x text",
+      "sha256": "ddac3676ba238e79734ce1d60796f0e7aecd50d31d9dc6d941adc8c125955d06"
+    },
+    {
+      "schema": "public",
+      "name": "_col_exists",
+      "arguments": "p_schema text, p_table text, p_col text",
+      "sha256": "d3b79447680f75b1257b9ab0cf5f97aca551ce534933405748d461df2f97cc34"
+    },
+    {
+      "schema": "public",
+      "name": "_family_match",
+      "arguments": "p_candidate uuid, p_anchor uuid",
+      "sha256": "e59e8f393456f90abaea9bec0977759e63bdc0e32c7d1ea8dc754fea59475269"
+    },
+    {
+      "schema": "public",
+      "name": "_family_vec_for_fragrance",
+      "arguments": "p_family_key text, p_fragrance_id uuid",
+      "sha256": "fba9752017c6f5157b7565c3cdc011f2e261f2960eeee1b63352ee0515adffee"
+    },
+    {
+      "schema": "public",
+      "name": "_has_any",
+      "arguments": "arr text[], needles text[]",
+      "sha256": "8601c72170b937adfcd89fb17bf7ab5fe607e05d59fa8e363c83537926e1403e"
+    },
+    {
+      "schema": "public",
+      "name": "_is_admin",
+      "arguments": "",
+      "sha256": "23e0ee3707d54ce6553e4e1de8fb73ac20164fbcb4ef8ce25ff44aa0854df0ac"
+    },
+    {
+      "schema": "public",
+      "name": "_jitter_dim",
+      "arguments": "p_uuid uuid, p_dim integer",
+      "sha256": "fada4e7ff481c595705b416957ab3768572d5cbea0fdcae6bc6164513e886c44"
+    },
+    {
+      "schema": "public",
+      "name": "_note_jaccard",
+      "arguments": "p_a uuid, p_b uuid",
+      "sha256": "5912e1dc9c7238942328855a6c9c48aa4924e07073d807bd8fa0581c74b35ee5"
+    },
+    {
+      "schema": "public",
+      "name": "_stable_tiebreak",
+      "arguments": "p_user_id uuid, p_fragrance_id uuid",
+      "sha256": "29a3025ed53ae049ac6a87ae0a53af24900dedc79e620f49134582a1d7d6cd55"
+    },
+    {
+      "schema": "public",
+      "name": "_table_exists",
+      "arguments": "p_schema text, p_table text",
+      "sha256": "3af2531c7259866e60f6d5892180d94adb963499c8cb163a967f35f4fdc55747"
+    },
+    {
+      "schema": "public",
+      "name": "accept_fragrance_taxonomy_proposals_v1",
+      "arguments": "p_fragrance_ids uuid[], p_actor_label text, p_dry_run boolean, p_min_confidence numeric, p_model_version text",
+      "sha256": "f0381908c58b78ce0dc402b5e89389ed59039ca42e6da9f1046c9b2c1c6db482"
+    },
+    {
+      "schema": "public",
+      "name": "accept_fragrance_taxonomy_proposals_v1_official_notes_only",
+      "arguments": "p_fragrance_ids uuid[], p_actor_label text, p_dry_run boolean, p_model_version text",
+      "sha256": "00a57345fc4942da52e35e2377be145eb9d62d44077ff22974c30cbc0c2ba2e4"
+    },
+    {
+      "schema": "public",
+      "name": "accept_fragrance_taxonomy_proposals_v1_provider_promoted",
+      "arguments": "p_fragrance_ids uuid[], p_actor_label text, p_dry_run boolean, p_model_version text",
+      "sha256": "74627dfcc8b2b778124f28d5c66b5b90c5355f9d44f36e602a8f1667352841cd"
+    },
+    {
+      "schema": "public",
+      "name": "accept_fragrance_taxonomy_proposals_v2",
+      "arguments": "p_fragrance_ids uuid[], p_actor_label text, p_dry_run boolean, p_model_version text",
+      "sha256": "c0f3d2b543316db483758a1e1ca7d49e2ca5732ef8964e9ff354d9a3b8a467f5"
+    },
+    {
+      "schema": "public",
+      "name": "accept_fragrance_taxonomy_proposals_v21_provider_promoted",
+      "arguments": "p_fragrance_ids uuid[], p_actor_label text, p_dry_run boolean, p_model_version text",
+      "sha256": "3b1310194d23619895a6d977c7c9a9ff33343fb36864f95211b458934d2b440d"
+    },
+    {
+      "schema": "public",
+      "name": "accept_fragrance_taxonomy_proposals_v2_provider_promoted",
+      "arguments": "p_fragrance_ids uuid[], p_actor_label text, p_dry_run boolean, p_model_version text",
+      "sha256": "abb001dfabc1478dd7aaed2a7c4262fbea0621ba85271070d4480a56f54f625e"
+    },
+    {
+      "schema": "public",
+      "name": "accept_fragrance_taxonomy_proposals_v4_official_source_queue",
+      "arguments": "p_fragrance_ids uuid[], p_actor_label text, p_dry_run boolean, p_model_version text",
+      "sha256": "3de09fbc7217bdb5bbe934d934bc049cc490c1e52d2e6d2ad5d2cf0518e755a5"
+    },
+    {
+      "schema": "public",
+      "name": "accept_oracle_selection_v1",
+      "arguments": "p_user uuid, p_fragrance_id uuid, p_layer_fragrance_id uuid, p_context text, p_wear_date text",
+      "sha256": "27a44ca06957ceead3f76500ad1394a01846c925c28ec8515dd5e252e0fd75ab"
+    },
+    {
+      "schema": "public",
+      "name": "accept_pick_with_layer_v2",
+      "arguments": "p_user uuid, p_fragrance_id uuid, p_layer_fragrance_id uuid, p_context text, p_wear_date text",
+      "sha256": "d87e6d8d60e7dd0fa5c3088918c31e295198dc1b75bcde5cea05c4010fbd4263"
+    },
+    {
+      "schema": "public",
+      "name": "accept_today_pick_v1",
+      "arguments": "p_user uuid, p_fragrance_id uuid, p_context text",
+      "sha256": "325a103a8eb3c7bbbe66cf4ee43258bb6d987eb66311cfeafcd8263d72d2d488"
+    },
+    {
+      "schema": "public",
+      "name": "accept_today_pick_with_layer_v1",
+      "arguments": "p_user uuid, p_fragrance_id uuid, p_layer_fragrance_id uuid, p_context text, p_wear_date text",
+      "sha256": "860cfea67017166a7eaba3780524cc69fa985126272365b8fe28142f51e9354e"
+    },
+    {
+      "schema": "public",
+      "name": "adapt_guest_recipe_option_to_guest_bundle_v1",
+      "arguments": "p_option jsonb",
+      "sha256": "9373fa3edf1693a01d859b43c61be1a2a88226adbafe9306f444ff6a707e8f7c"
+    },
+    {
+      "schema": "public",
+      "name": "add_culinary_recipe_target_v1",
+      "arguments": "p_user uuid, p_recipe_name text, p_recipe_category text, p_main_name text, p_support_name text, p_accent_name text, p_brand text, p_priority integer, p_notes text",
+      "sha256": "1ddc21edfc4c7b86a7d62a20fe319fcdc5842051c50a58dd3848ca4926604704"
+    },
+    {
+      "schema": "public",
+      "name": "add_to_collection_v1",
+      "arguments": "p_user_id uuid, p_name text, p_brand text, p_release_year integer, p_concentration text, p_status text, p_love_level smallint, p_negative_level smallint",
+      "sha256": "1f1f278e5e1a6f7c98322052ce1ee11980afa6095302b3963fe8450a44b7e280"
+    },
+    {
+      "schema": "public",
+      "name": "add_to_collection_v2",
+      "arguments": "p_user_id uuid, p_name text, p_brand text, p_release_year integer, p_concentration text, p_status text, p_love_level smallint, p_negative_level smallint",
+      "sha256": "5190c52f488f5a05b5b2c488be4f47b48a0f7f1ece114ae98ac9503ed870c084"
+    },
+    {
+      "schema": "public",
+      "name": "add_to_collection_v2",
+      "arguments": "p_user_id uuid, p_name text, p_brand text, p_release_year integer, p_concentration text, p_status text, p_love_level smallint, p_negative_level smallint, p_longevity_feedback smallint, p_projection_feedback smallint",
+      "sha256": "69e07086bda3538581c0c3e88b852d3a704f0566701a4f21747f5bb1cbb791c9"
+    },
+    {
+      "schema": "public",
+      "name": "apply_approved_fragrance_profile_from_evidence_v1",
+      "arguments": "p_fragrance_id uuid, p_evidence_id uuid, p_family_key text, p_actor_label text, p_dry_run boolean",
+      "sha256": "95d541c854a27b1b90b7822936f043613f0635e4785cf7dd102c97f5b5eb7582"
+    },
+    {
+      "schema": "public",
+      "name": "apply_completed_fragrance_official_notes_only_patch_v1",
+      "arguments": "p_fragrance_ids uuid[], p_patch_payloads jsonb, p_actor_label text, p_dry_run boolean",
+      "sha256": "484164956378375fb82830c5873e456499368d3d55dc9e58dc4009f1da409a87"
+    },
+    {
+      "schema": "public",
+      "name": "apply_completed_fragrance_official_source_patch_v1",
+      "arguments": "p_fragrance_ids uuid[], p_patch_payloads jsonb, p_actor_label text, p_dry_run boolean",
+      "sha256": "632942b9a1e92bfa9673a946f0006871d57478d5f0fb06218c290afca5939aa7"
+    },
+    {
+      "schema": "public",
+      "name": "apply_fragrance_official_notes_backfill_v1",
+      "arguments": "p_payload jsonb, p_actor_label text, p_dry_run boolean",
+      "sha256": "f5a60070c37ed75a576941e0b786302cf4df97dfdf8f3d3ba832625a1e0a3848"
+    },
+    {
+      "schema": "public",
+      "name": "apply_fragrance_official_source_backfill_v1",
+      "arguments": "p_payload jsonb, p_actor_label text, p_dry_run boolean",
+      "sha256": "36e8d3e49ed8b65d801dc2ff88b99c2ed69742bdc1a50a91ee4f37216fe83837"
+    },
+    {
+      "schema": "public",
+      "name": "apply_fragrance_taxonomy_corrections_v1",
+      "arguments": "p_plan_ids uuid[], p_actor_label text, p_dry_run boolean, p_allow_full_taxonomy_review boolean",
+      "sha256": "50847f3029808a4e1f47ed3e183fa00cc1da6e979d31bdd721ed63821d710d61"
+    },
+    {
+      "schema": "public",
+      "name": "apply_guest_standard_context_hero_v1",
+      "arguments": "p_payload jsonb, p_style_key text, p_context text, p_wear_date date",
+      "sha256": "416c5f1f81e4db53b7660a421c009866dd121432e0f3f18336732361f8a5639a"
+    },
+    {
+      "schema": "public",
+      "name": "apply_performance_feedback_to_profile",
+      "arguments": "p_user_id uuid",
+      "sha256": "2bc68884fb74a70a0bc66e99abb4453d74293afd91b948d54d9a10ca9696b866"
+    },
+    {
+      "schema": "public",
+      "name": "apply_taste_mode_v1",
+      "arguments": "p_user_id uuid, p_family_key text, p_weirdness_score numeric, p_base_score numeric",
+      "sha256": "52a34a8db73da69f40ed53ddc4a08053e597eb4e46fde45039f7222b15298939"
+    },
+    {
+      "schema": "public",
+      "name": "approve_curated_fragrance",
+      "arguments": "p_candidate_id uuid",
+      "sha256": "a49bdf80b9eee62c7864f44edca06ed23a1c1df973816ad83721d9b9e2ecf244"
+    },
+    {
+      "schema": "public",
+      "name": "approve_fragrance_identity_metadata_evidence_v1",
+      "arguments": "p_evidence_ids uuid[], p_actor_label text, p_dry_run boolean",
+      "sha256": "15a6dfa8bc7eb2b247c6fe9cd84268786458ed136931300f3659b0f329b7bafd"
+    },
+    {
+      "schema": "public",
+      "name": "approve_fragrance_official_source_evidence_for_profile_v1",
+      "arguments": "p_evidence_id uuid, p_actor_label text, p_dry_run boolean",
+      "sha256": "08c3a9ff65a5614fd4bcccc9d5871c95efc0b0ff9ab421d29957a304cd5c2ed2"
+    },
+    {
+      "schema": "public",
+      "name": "approve_fragrance_provider_intelligence_v1",
+      "arguments": "p_intelligence_ids uuid[], p_actor_label text, p_dry_run boolean",
+      "sha256": "9874dd87b5d801afe1e6434bdbbf24c076f14af3807fbe88acfc7932475ae91f"
+    },
+    {
+      "schema": "public",
+      "name": "array_contains_all_text_v1",
+      "arguments": "p_haystack text[], p_needles text[]",
+      "sha256": "af7ccc6b250fe4bed59bcbde701f6e65904fb338ae90a722e01bd3c38c5c8ac3"
+    },
+    {
+      "schema": "public",
+      "name": "array_distinct_text_sorted_v1",
+      "arguments": "p_arr text[]",
+      "sha256": "0eab2da00d533354cbcb87699e2e4485c088f7a5a5a7833dd00c6432b43aa880"
+    },
+    {
+      "schema": "public",
+      "name": "array_overlap_count",
+      "arguments": "haystack text[], needle text[]",
+      "sha256": "25ad83363416618397bddee525dac2ce32c201c25750ca528769f85d57c41c6d"
+    },
+    {
+      "schema": "public",
+      "name": "attach_guest_bundle_spray_patterns_v1",
+      "arguments": "p_bundle jsonb, p_anchor_fragrance_id uuid, p_context text",
+      "sha256": "cfd2a01b1f4098fbc282e1d17604689a244e0abdc0e0147f9c56a476159c3887"
+    },
+    {
+      "schema": "public",
+      "name": "attach_layer_spray_pattern_to_entry_v1",
+      "arguments": "p_layer jsonb, p_anchor_fragrance_id uuid, p_context text, p_mode text",
+      "sha256": "82a05f8274bca4f0954971b3f966d597b917ea8716e665979587128228bfaf41"
+    },
+    {
+      "schema": "public",
+      "name": "audit_card_contract_parity_v1",
+      "arguments": "p_signed_in_user uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_queue_limit integer",
+      "sha256": "5f74d09bf6e7d350bcd165243e6ff0474e150fd8522027176f0c9f7932cb4ad8"
+    },
+    {
+      "schema": "public",
+      "name": "audit_weekly_planner_candidates_v1",
+      "arguments": "p_user uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text",
+      "sha256": "6460d4b33e47181066f11e4b55d4cebad5522d761168e02527eaadd80e268020"
+    },
+    {
+      "schema": "public",
+      "name": "auto_classify_family",
+      "arguments": "",
+      "sha256": "674171bcf49497c4765d8391b7f9884ef1056296fea1679696474c3795d1c0b9"
+    },
+    {
+      "schema": "public",
+      "name": "auto_register_unknown_duplicate_redirects_v1",
+      "arguments": "",
+      "sha256": "5aec277780f8f7981bb650c4af856555735388270e4a9c3ce4f5c504874a1ee9"
+    },
+    {
+      "schema": "public",
+      "name": "auto_select_fragrance_intake_identity_candidate_v1",
+      "arguments": "p_intake_request_id uuid, p_actor text, p_dry_run boolean",
+      "sha256": "543113714bee910199fc7cbb5916fbff1c57250fd28f8ac1695ba66cb733dc8e"
+    },
+    {
+      "schema": "public",
+      "name": "build_fragrance_card_tokens_live_v1",
+      "arguments": "p_fragrance_id uuid, p_limit integer",
+      "sha256": "3285becbe86fe6c849f3b7c101951f79cb1d07bb9613e076e9eaf6f379d70181"
+    },
+    {
+      "schema": "public",
+      "name": "build_guest_alternates_contract_v1",
+      "arguments": "p_alternate_bundles jsonb",
+      "sha256": "cd161102efaa511f99a4c2b0e5bdfa4c75bf714d23c4e01f07464cedf4d4f7fc"
+    },
+    {
+      "schema": "public",
+      "name": "build_guest_alternates_contract_v2",
+      "arguments": "p_alternate_bundles jsonb",
+      "sha256": "3a811122cdd7fcedd1c7947f9244f441225762a1452f0b656c97cc97b11664ce"
+    },
+    {
+      "schema": "public",
+      "name": "build_guest_card_contract_v1",
+      "arguments": "p_guest_payload jsonb, p_context text, p_temperature numeric, p_brand text, p_wear_date text",
+      "sha256": "63d5850d51279edbed476cb070b6c0565ed2140f8e599cc09670a136a2d172a4"
+    },
+    {
+      "schema": "public",
+      "name": "build_guest_card_contract_v2",
+      "arguments": "p_guest_payload jsonb, p_context text, p_temperature numeric, p_brand text, p_wear_date text",
+      "sha256": "815aeef5f5aa41326b3c9da175bfda3153d58c72dae3c4cf2057fdef95bd6ca4"
+    },
+    {
+      "schema": "public",
+      "name": "build_guest_layer_modes_contract_v1",
+      "arguments": "p_main_bundle jsonb",
+      "sha256": "9a67bc6ccb1961e643ac891e43790a8b2c9716f6c89d2d98d68b2668cc356f29"
+    },
+    {
+      "schema": "public",
+      "name": "build_guest_layer_modes_contract_v2",
+      "arguments": "p_main_bundle jsonb",
+      "sha256": "14ee83f70c5642fdeb014a669c239a30e6f715b5204d013005ba69711bd97f62"
+    },
+    {
+      "schema": "public",
+      "name": "build_layer_explanation_v1",
+      "arguments": "base_family text, top_family text",
+      "sha256": "cb552a32871e7b342d621c91045dc44e210a16e07233dacd0e4e4cee25e3c00e"
+    },
+    {
+      "schema": "public",
+      "name": "build_signed_in_alternates_contract_v1",
+      "arguments": "p_alternates jsonb",
+      "sha256": "7d5da828eda24cce35e18dc2bbcd786806f8605cec7d1f672f12a630b11a636f"
+    },
+    {
+      "schema": "public",
+      "name": "build_signed_in_card_contract_v1",
+      "arguments": "p_oracle jsonb, p_queue jsonb, p_context text, p_temperature numeric, p_brand text, p_wear_date text",
+      "sha256": "c07ad45baec16b0297f807a77672e312cda087d20c4414fb9de9338a6816972a"
+    },
+    {
+      "schema": "public",
+      "name": "build_signed_in_card_contract_v2",
+      "arguments": "p_oracle jsonb, p_queue jsonb, p_modes jsonb, p_alternates jsonb, p_context text, p_temperature numeric, p_brand text, p_wear_date text",
+      "sha256": "e08214b38b244e999940d14250be323ddf262bbea38dc6adf417f1b63a89130f"
+    },
+    {
+      "schema": "public",
+      "name": "build_signed_in_card_contract_v3",
+      "arguments": "p_oracle jsonb, p_queue jsonb, p_modes jsonb, p_alternates jsonb, p_context text, p_temperature numeric, p_brand text, p_wear_date text",
+      "sha256": "108bcbce810e10c0877c053d28b426d6426362e66556140a88959397175f4832"
+    },
+    {
+      "schema": "public",
+      "name": "build_signed_in_card_contract_v4",
+      "arguments": "p_oracle jsonb, p_queue jsonb, p_modes jsonb, p_alternates jsonb, p_context text, p_temperature numeric, p_brand text, p_wear_date text",
+      "sha256": "7a2a7d1bfb03caa2b5d955f1153702dd4e630d2d4c066b166e32a67bd07b9395"
+    },
+    {
+      "schema": "public",
+      "name": "build_signed_in_card_contract_v6",
+      "arguments": "p_oracle jsonb, p_queue jsonb, p_mode_stacks jsonb, p_alternates jsonb, p_context text, p_temperature numeric, p_brand text, p_wear_date text",
+      "sha256": "639628a4ce66bf1e30429df679b3801633d705b74824e22c60868fcf39e786e4"
+    },
+    {
+      "schema": "public",
+      "name": "build_signed_in_card_contract_v7",
+      "arguments": "p_oracle jsonb, p_queue jsonb, p_mode_stacks jsonb, p_alternates jsonb, p_context text, p_temperature numeric, p_brand text, p_wear_date text",
+      "sha256": "c57ce3a2dcce19215db7544b64b091953a4f5e402a7fca08b96f044d32f0ced0"
+    },
+    {
+      "schema": "public",
+      "name": "build_signed_in_layer_modes_contract_v1",
+      "arguments": "p_modes jsonb",
+      "sha256": "c695336054a9b60ced400bd0666dd8b72826c2596b599c88559f0530685c0b87"
+    },
+    {
+      "schema": "public",
+      "name": "build_signed_in_layer_modes_contract_v2",
+      "arguments": "p_modes jsonb",
+      "sha256": "2f21955f3d0a27b02832fe6d5b04069395f46d2cc1005a3d7964e48582050738"
+    },
+    {
+      "schema": "public",
+      "name": "build_signed_in_layer_modes_contract_v3",
+      "arguments": "p_modes jsonb",
+      "sha256": "926c2501a05494d819a80b1263a2e7bbe45ef48c7fca4b71adcce34d2ab4dc61"
+    },
+    {
+      "schema": "public",
+      "name": "can_surface_fragrance_for_user_v1",
+      "arguments": "p_user uuid, p_fragrance_id uuid, p_surface text",
+      "sha256": "795dc8264bb69793679b923c8939d4211edec2b38cd096d85001e0534e896994"
+    },
+    {
+      "schema": "public",
+      "name": "card_token_color_v1",
+      "arguments": "p_token_key text",
+      "sha256": "18f884af6b692252227db84e1b157d756587eb25603bbc4117b8d131764ab500"
+    },
+    {
+      "schema": "public",
+      "name": "choose_representative_fragrance_id_v1",
+      "arguments": "p_user uuid, p_norm_brand text, p_norm_name text, p_effective_status_override text",
+      "sha256": "10f537584bbda21536b9402a09e61453753ebd44d93aa792138599975611cca0"
+    },
+    {
+      "schema": "public",
+      "name": "clamp01",
+      "arguments": "x double precision",
+      "sha256": "3e88c9487fb11d2ac29ba6d948669b1d15e178e8098b1212ce88e484856ff226"
+    },
+    {
+      "schema": "public",
+      "name": "clamp01",
+      "arguments": "x numeric",
+      "sha256": "59dae2e42ce0160d0d0794288457bb140f5067bce69c2b7c7a7fadb83161e91a"
+    },
+    {
+      "schema": "public",
+      "name": "clamp_performance_score_v1",
+      "arguments": "p_value numeric",
+      "sha256": "97278d35dcfd1aa3b70585455f29a573a35beabe600fdcd3748ec3b4a6228dd2"
+    },
+    {
+      "schema": "public",
+      "name": "classify_recommendation_role_v1",
+      "arguments": "p_family_key text, p_cluster text",
+      "sha256": "2c43af8927b932fc85a61b6153197d3101fe8a040bd4ef557fa1bfc5a142a2ee"
+    },
+    {
+      "schema": "public",
+      "name": "clean_odara_zone_spray_map_v1",
+      "arguments": "p_zone_map jsonb",
+      "sha256": "c2126766bff3dc21f2ad8b60b912469074025b5132728a96719b8c6a0ff2e54f"
+    },
+    {
+      "schema": "public",
+      "name": "compare_engines_v1",
+      "arguments": "p_user_id uuid",
+      "sha256": "2a257a986ad28a4f10a74a14e262c6ffbeca696038b603125bc59249963b5670"
+    },
+    {
+      "schema": "public",
+      "name": "compute_signature_profile_v1",
+      "arguments": "p_user_id uuid",
+      "sha256": "fbe619beb1a0cf7f5c182ebdf5472eb5282dcefbc8295ec42d8ff63ab3c9abd7"
+    },
+    {
+      "schema": "public",
+      "name": "create_canonical_identity_review_records_v1",
+      "arguments": "p_canonical_identity_keys text[], p_actor_label text, p_dry_run boolean",
+      "sha256": "5d8f51d9c061355c4ff4db1788d95f74b3ca8cf168b9190ed1a20cb67e766f6f"
+    },
+    {
+      "schema": "public",
+      "name": "create_fragrance_canonical_aliases_v1",
+      "arguments": "p_canonical_identity_keys text[], p_actor_label text, p_dry_run boolean",
+      "sha256": "475ed84715514ae2d8e3d742f08a59921c04f1ed6b5bd69dd9933a8b9680a6cd"
+    },
+    {
+      "schema": "public",
+      "name": "create_fragrance_intake_request_v1",
+      "arguments": "p_submitted_name text, p_submitted_brand text, p_submitted_concentration text, p_desired_status text, p_submitted_source_url text",
+      "sha256": "e8d68ce48310cd25878a270b7648f589319456ae6a5aa2ffbbec238807aed64c"
+    },
+    {
+      "schema": "public",
+      "name": "create_fragrance_provenance_review_records_v1",
+      "arguments": "p_fragrance_ids uuid[], p_actor_label text, p_dry_run boolean",
+      "sha256": "8c4c8956f019767f5701faadb0778cf620f82afea0015a0a70e0c592ea7cfef8"
+    },
+    {
+      "schema": "public",
+      "name": "create_fragrance_taxonomy_correction_plans_v1",
+      "arguments": "p_plans jsonb, p_actor_label text, p_dry_run boolean",
+      "sha256": "7424a796b946648af74655c4ad31f42cd05730adf4c9b713d678fea3fa5f0476"
+    },
+    {
+      "schema": "public",
+      "name": "create_recommendation_session_v1",
+      "arguments": "p_user_id uuid, p_engine_name text, p_context text",
+      "sha256": "ff4f8733fb75c873031d761503a0f70578fdfc8fa2f657c4c500c96e26de9a98"
+    },
+    {
+      "schema": "public",
+      "name": "culinary_note_map_normalize_trg",
+      "arguments": "",
+      "sha256": "e2b73a7dcb8c375d984a824d833689176afbf7cac7cf79fd5fc4b0f645b9d111"
+    },
+    {
+      "schema": "public",
+      "name": "culinary_recipe_templates_normalize_trg",
+      "arguments": "",
+      "sha256": "efb449f53d1d1e1c4dfe523c4cfe2c376a384ac8118bb010d27171ed7832432f"
+    },
+    {
+      "schema": "public",
+      "name": "decide_canonical_identity_reviews_v1",
+      "arguments": "p_decisions jsonb, p_actor_label text, p_dry_run boolean",
+      "sha256": "2e0fcbb9f293a8617a659be8f9f742aaf67bbd23eb2ba1e3f4873f2772b6785d"
+    },
+    {
+      "schema": "public",
+      "name": "decide_fragrance_official_notes_reviews_v1",
+      "arguments": "p_decisions jsonb, p_actor_label text, p_dry_run boolean",
+      "sha256": "cd6c735e0017bb999a6f4c84d420493ad8801f38c1b4df9bec752b832b8866b3"
+    },
+    {
+      "schema": "public",
+      "name": "decide_fragrance_provenance_reviews_v1",
+      "arguments": "p_decisions jsonb, p_actor_label text, p_dry_run boolean",
+      "sha256": "140ef2f02c5285a01ba94a2fbc1f70dd3640013c1343ba1e33952897c02c60f4"
+    },
+    {
+      "schema": "public",
+      "name": "derive_family_key_v1",
+      "arguments": "in_notes text[], in_accords text[]",
+      "sha256": "c7fe3d983b1a24bd136b64782cf1250b631ff2baa7109d3b6bdb8938785af19f"
+    },
+    {
+      "schema": "public",
+      "name": "derive_family_key_v1",
+      "arguments": "in_accords text[]",
+      "sha256": "69965369885bdbf7defafa1b49986573c27d6d6dbba0b951d2ddfb0459bfe810"
+    },
+    {
+      "schema": "public",
+      "name": "derive_family_key_v2",
+      "arguments": "in_accords text[]",
+      "sha256": "f78e6800905037faf43614bd5fcde86e9d30f9f7f63d0714ab3be05c97252f3d"
+    },
+    {
+      "schema": "public",
+      "name": "derive_family_key_v2",
+      "arguments": "in_accords text[], in_notes text[]",
+      "sha256": "059a89f0f809472b0b963ba39062be5c7827e2ba64af03f77b555cb024826bda"
+    },
+    {
+      "schema": "public",
+      "name": "dislike_fragrance_v1",
+      "arguments": "p_user uuid, p_fragrance_id uuid",
+      "sha256": "a9a7eb572bd65389a3e3c62d63ea77c2eb52ff041c0cd4d25c7d5e6c5aec36b1"
+    },
+    {
+      "schema": "public",
+      "name": "estimate_bright_dark",
+      "arguments": "accords text[]",
+      "sha256": "277f577a0abe82cbe2597e6c55e8b4e732418447e1e68c22ad31d0f804ed7b31"
+    },
+    {
+      "schema": "public",
+      "name": "estimate_bright_dark_v2",
+      "arguments": "accords text[]",
+      "sha256": "73f3f25d618e0d59ad32507c617903e27ed753364c991861147463e9d8bbf7a4"
+    },
+    {
+      "schema": "public",
+      "name": "estimate_dry_sweet",
+      "arguments": "accords text[]",
+      "sha256": "02a9255cd6ed97ef0d780d68257090ee08f13cf6f47bbdc3d30c28bdadd32d78"
+    },
+    {
+      "schema": "public",
+      "name": "estimate_dry_sweet_v2",
+      "arguments": "accords text[]",
+      "sha256": "44fb039d8e6240ea50cedc4a0c2c41bd945159acfd97928df7cba9f0d01d43f1"
+    },
+    {
+      "schema": "public",
+      "name": "explain_fragrance_fit_v1",
+      "arguments": "p_user_id uuid, p_fragrance_id uuid",
+      "sha256": "7444ddf3bf269d845c3e2df22411510b6efda0d66322e0f5c2be87494531b998"
+    },
+    {
+      "schema": "public",
+      "name": "find_bridge_scents_by_tags",
+      "arguments": "p_fragrance_a uuid, p_fragrance_b uuid, p_limit integer",
+      "sha256": "cf85cabac74291c2775dbbf3361e7204043293a66648667477f8efee6b07c628"
+    },
+    {
+      "schema": "public",
+      "name": "find_similar_by_tags",
+      "arguments": "p_fragrance_id uuid, p_limit integer",
+      "sha256": "8c6c6899338666dfd1a67f42dfeadf98f2bdd39d90dbe79881b21bbaf65abefc"
+    },
+    {
+      "schema": "public",
+      "name": "find_similar_to_user_collection_by_tags",
+      "arguments": "p_user_id uuid, p_limit integer",
+      "sha256": "e308f883b18d9c96dbfa8002947adc13c6176ad3c382b48d9c6d0223e44fbf90"
+    },
+    {
+      "schema": "public",
+      "name": "find_similar_to_user_collection_by_tags_idf",
+      "arguments": "p_user_id uuid, p_limit integer",
+      "sha256": "cd0a8e1b118e350f8b18d6c75c62d158cc371e4958a9942b154b13d79a7ca733"
+    },
+    {
+      "schema": "public",
+      "name": "find_similar_to_user_collection_by_tags_idf_readable",
+      "arguments": "p_user_id uuid, p_limit integer",
+      "sha256": "2ca7851f4298a389d82eea9946d7be7d6154df05bd9960de0e6cf2893f0ca6cc"
+    },
+    {
+      "schema": "public",
+      "name": "find_weird_taste_matches_v1",
+      "arguments": "p_user_id uuid, p_limit integer",
+      "sha256": "628770678add1ef14efc5f619b3c808794f68b836b002970ece2526d156edbd0"
+    },
+    {
+      "schema": "public",
+      "name": "find_weird_taste_matches_v2",
+      "arguments": "p_user_id uuid, p_limit integer",
+      "sha256": "6646604f9544b50b134343581c2f7e885a87bec13bc7a9f2af18441f08c02a12"
+    },
+    {
+      "schema": "public",
+      "name": "format_card_token_label_v1",
+      "arguments": "p_raw text",
+      "sha256": "3d8e1de3c01b05fe03a9bc79cc40c44450d03e6b8eeea0ecc01054d65c2f91bb"
+    },
+    {
+      "schema": "public",
+      "name": "fragrance_feature_refresh_trigger",
+      "arguments": "",
+      "sha256": "92c3a0d7fbe654ddf8f9880f4fa505dce20560040f740097553e0ef301fea9ac"
+    },
+    {
+      "schema": "public",
+      "name": "fragrance_intake_request_audit_trigger_v1",
+      "arguments": "",
+      "sha256": "e2acbdb2a9a43dbb07fe280ecdae18337e1332bc80a74c41bc4b3a34eda66bbe"
+    },
+    {
+      "schema": "public",
+      "name": "fragrances_set_axis_vec_trg",
+      "arguments": "",
+      "sha256": "4b6d1f66ad75d1e681c46f700368348fad748da330b4d4ecc56e8e89d6021997"
+    },
+    {
+      "schema": "public",
+      "name": "fragrances_set_family_key_trg",
+      "arguments": "",
+      "sha256": "2b2cbdf7f636cedcc3af7d6474c8c883d6d898ff5bd040043f67517656fa0689"
+    },
+    {
+      "schema": "public",
+      "name": "generate_recipe_layer_why_v1",
+      "arguments": "p_recipe_key text, p_mode_key text",
+      "sha256": "7423106c0287001e4996d8a3ef44e49d02bbb8f7b436a04fee7dfa239d259106"
+    },
+    {
+      "schema": "public",
+      "name": "generate_scent_bridge_v1",
+      "arguments": "p_fragrance_ids uuid[], p_days integer",
+      "sha256": "ba99b8233451ea129d57badbb06661d633a6991a5170c9ed3ce66953f8ad7c2a"
+    },
+    {
+      "schema": "public",
+      "name": "generate_scent_bridge_v2",
+      "arguments": "p_fragrance_ids uuid[], p_days integer",
+      "sha256": "0c5a69c040e0367e2c8919a096a252e2b8e4bba1d2ee198c2d5be8adaeeedf70"
+    },
+    {
+      "schema": "public",
+      "name": "get_alternates_for_card_v1",
+      "arguments": "p_user uuid, p_fragrance_id uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text",
+      "sha256": "0bbd5ac2d45f46d98d6be6ac85e906a42840ae8f9df8e2ff254b95f2617fc763"
+    },
+    {
+      "schema": "public",
+      "name": "get_anchor_alignment_score",
+      "arguments": "p_user_id uuid, p_candidate_id uuid",
+      "sha256": "6bf713321f86047958a72980dcd0a9e898f0219447d031d0b83ce7589c288e6f"
+    },
+    {
+      "schema": "public",
+      "name": "get_approved_fragrance_identity_metadata_v1",
+      "arguments": "p_fragrance_ids uuid[], p_limit integer",
+      "sha256": "3c6de1628da9c7692b871066b33c831c2ecc70321339837bd87c1854ffa0607b"
+    },
+    {
+      "schema": "public",
+      "name": "get_approved_fragrance_provider_intelligence_v1",
+      "arguments": "p_fragrance_ids uuid[], p_limit integer",
+      "sha256": "7d50500a9d5d44ea66a1bd05ee259fd8d41fbc7bcfa6c91e0d9dae6529929eb7"
+    },
+    {
+      "schema": "public",
+      "name": "get_base_alignment",
+      "arguments": "p_user_id uuid, p_bright_dark numeric, p_dry_sweet numeric, p_natural_synthetic numeric, p_linear_evolutive numeric, p_intimate_projective numeric, p_smooth_textured numeric, p_familiar_avant numeric, p_clean_dirty numeric",
+      "sha256": "dd3127a7808b4332fb39c576d4141564b84a88aef2f8bd8f181622448d69eb1b"
+    },
+    {
+      "schema": "public",
+      "name": "get_base_alignment_v1",
+      "arguments": "p_user_id uuid, p_fragrance_id uuid",
+      "sha256": "43a3e0cdbb2ff0b2d966f390c6a07c0580030d70802ec324d7dc662f235fd674"
+    },
+    {
+      "schema": "public",
+      "name": "get_best_named_culinary_recipes_for_user_v1",
+      "arguments": "p_user uuid, p_context text, p_temperature numeric, p_wear_date date, p_hour integer, p_is_rainy boolean, p_include_review boolean, p_limit integer",
+      "sha256": "1e1ec9236f176c5a33a0363112b4ea5226328d000e31fecdfa4f27fa997bcdc0"
+    },
+    {
+      "schema": "public",
+      "name": "get_best_odara_layer_for_user_v1",
+      "arguments": "p_user_id uuid, p_context text, p_weather text, p_brand text, p_limit integer",
+      "sha256": "4dc05b1ec4b7ef25e34685f5256b6192d8f48bb74343b354aea3b32c4e46b60f"
+    },
+    {
+      "schema": "public",
+      "name": "get_best_odara_single_for_user_v1",
+      "arguments": "p_user_id uuid, p_context text, p_weather text, p_brand text, p_limit integer, p_excluded_bottle_ids uuid[]",
+      "sha256": "e55d2b2f33516a2d9bb9187d6ecf24078195b5821689a53a029bd143b1692b8b"
+    },
+    {
+      "schema": "public",
+      "name": "get_best_odara_wear_for_user_v1",
+      "arguments": "p_user_id uuid, p_context text, p_weather text, p_brand text",
+      "sha256": "aa7dd063e05b1fd2303facc299e5cfdedb5805058b8b5d64574e3ba596d20ecc"
+    },
+    {
+      "schema": "public",
+      "name": "get_brand_mult",
+      "arguments": "p_brand_key text",
+      "sha256": "eb331cd0bd3069ca7da050f78edbbab43521229c2fa00ef647837365fec0c7ad"
+    },
+    {
+      "schema": "public",
+      "name": "get_collection_wardrobe_v1",
+      "arguments": "p_user uuid, p_filter text, p_sort text",
+      "sha256": "a6b48e039e934ff406a498a0c499619812c1b11dff641399fb851e20cee84fe8"
+    },
+    {
+      "schema": "public",
+      "name": "get_culinary_recipe_detail_v1",
+      "arguments": "p_user uuid, p_target_id bigint",
+      "sha256": "4e226a31c131ddad8dcf42ea2ef7d7a61037d642cc05d1ef93ccd78e8082e68a"
+    },
+    {
+      "schema": "public",
+      "name": "get_culinary_recipes_for_user_v1",
+      "arguments": "p_user uuid, p_limit integer",
+      "sha256": "7fccc70c506527b532e175c2510a811c24e658ff5841a5e2cda934bd280445c0"
+    },
+    {
+      "schema": "public",
+      "name": "get_culinary_recipes_for_user_v2",
+      "arguments": "p_user uuid, p_limit integer",
+      "sha256": "74578b9bd8dc234f69ed8f71c0ff6330812c526662a9d4b34ca8c5a7a62850b1"
+    },
+    {
+      "schema": "public",
+      "name": "get_culinary_recipes_for_user_v3",
+      "arguments": "p_user uuid, p_limit integer",
+      "sha256": "0cc77481870e7b2d6eaafdb18b182e6be5a66cf7e577ce760672f76013a810fe"
+    },
+    {
+      "schema": "public",
+      "name": "get_daily_exploration_v1",
+      "arguments": "p_user_id uuid, p_date date",
+      "sha256": "1287161d5d90440901bc6bce6dc21b251cae75e6aa5954e0b3fe1fdb7facef2a"
+    },
+    {
+      "schema": "public",
+      "name": "get_daily_pick_for_date_v1",
+      "arguments": "p_user uuid, p_temperature numeric, p_brand text, p_wear_date text",
+      "sha256": "336c8f65c1bfea0bc5b832af35417ed207378c941937bf8a3e59eca988c6395b"
+    },
+    {
+      "schema": "public",
+      "name": "get_daily_pick_for_date_v2",
+      "arguments": "p_user uuid, p_temperature numeric, p_brand text, p_wear_date text",
+      "sha256": "97823c4c8129b5e68714c1471d19f9371a33cf985e7bec2b5c83ff255037b1ac"
+    },
+    {
+      "schema": "public",
+      "name": "get_daisy_chain_v1",
+      "arguments": "p_user uuid, p_start_a uuid, p_start_b uuid, p_days integer, p_direction text",
+      "sha256": "61ac2b57160abd72016b9b3a99d7a734d49c4f45ceed12b02486d372e80ffffe"
+    },
+    {
+      "schema": "public",
+      "name": "get_daisy_chain_v2",
+      "arguments": "p_user uuid, p_start_a uuid, p_start_b uuid, p_days integer, p_direction text",
+      "sha256": "096d019e06fb618cdd2d78f33d62db60133a96616cf60edb1541c701458aeef1"
+    },
+    {
+      "schema": "public",
+      "name": "get_daisy_chain_v3",
+      "arguments": "p_user uuid, p_start_a uuid, p_start_b uuid, p_days integer, p_direction text",
+      "sha256": "1d0d553e414f16653daec2d02ca72bf98756cc39a979b8613509a32e07ff8818"
+    },
+    {
+      "schema": "public",
+      "name": "get_daisy_chain_v4",
+      "arguments": "p_user uuid, p_start_a uuid, p_start_b uuid, p_days integer, p_direction text",
+      "sha256": "8b3647c9621628fa0612f94077158d7e96ed2fcad3bb35a0565578177788c8d5"
+    },
+    {
+      "schema": "public",
+      "name": "get_daisy_chain_v5",
+      "arguments": "p_user uuid, p_start_a uuid, p_start_b uuid, p_days integer, p_direction text, p_force_include uuid[]",
+      "sha256": "366f5d61f683de5e0c4c99c4bbf5e36a639629238656d4b69f7f0fd3b4041895"
+    },
+    {
+      "schema": "public",
+      "name": "get_discovery_alternates_v1",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text, p_brand text",
+      "sha256": "b6cb04bb5bb2b752c394851767ee3be51f841edc3e1ac4e75c43cdfc9289e7a5"
+    },
+    {
+      "schema": "public",
+      "name": "get_discovery_alternates_v2",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text, p_brand text, p_explore boolean",
+      "sha256": "6a23838ad4cc7919035316ed2d96c3a0912560ed94c73f83bf5ceefbdcc0768c"
+    },
+    {
+      "schema": "public",
+      "name": "get_discovery_alternates_v3",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text, p_brand text, p_explore boolean",
+      "sha256": "7712109643d1dbefbaa7cb86da4bb252b961c9ba5e402dcf6c40b2b242f0bb66"
+    },
+    {
+      "schema": "public",
+      "name": "get_discovery_alternates_v4",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text, p_brand text, p_explore boolean",
+      "sha256": "ac2d2359b14544b654c585aa572eee90c69c246810d71bcd5f1edb2124594063"
+    },
+    {
+      "schema": "public",
+      "name": "get_dislike_penalty_v1",
+      "arguments": "p_user uuid, p_fragrance_id uuid",
+      "sha256": "277561fc56b234dbd4b2bbf6e8b45c113311c461984713eb57fb5dc8b035aa09"
+    },
+    {
+      "schema": "public",
+      "name": "get_effective_status_for_user_fragrance_v1",
+      "arguments": "p_user uuid, p_fragrance_id uuid",
+      "sha256": "c9a7ac25af0206558734813dff6ccfdf84f4f36c1c211f3e1c0ad46275875f7b"
+    },
+    {
+      "schema": "public",
+      "name": "get_effective_status_for_user_fragrance_v2",
+      "arguments": "p_user uuid, p_fragrance_id uuid",
+      "sha256": "4db6bbce0a9f4803e32b2f9965394d9bd66735f800ec96d5cb302b8da79a3a1a"
+    },
+    {
+      "schema": "public",
+      "name": "get_explain_why_bundle_v1",
+      "arguments": "p_user uuid, p_fragrance uuid, p_family text, p_score numeric",
+      "sha256": "7473fc622e65146e09e73da57ce426e14eddea041341d921113208e1d87e1916"
+    },
+    {
+      "schema": "public",
+      "name": "get_exploration_lane_v1",
+      "arguments": "p_similarity numeric",
+      "sha256": "64d9f88d068e896ec64a1a18017f6fa5ee2d2391367d5f8ff6a14db2a7a20893"
+    },
+    {
+      "schema": "public",
+      "name": "get_explore_feed_v1",
+      "arguments": "p_user uuid, p_context text, p_limit integer",
+      "sha256": "7bf052da8986f1ef49ddb497881abba9a615f80b5466bce9990083f22acbffcc"
+    },
+    {
+      "schema": "public",
+      "name": "get_family_caps_v1",
+      "arguments": "p_user_id uuid, p_mode text",
+      "sha256": "ee3fa764564e198d7488d0a63972aff6583b3f04f395cece4b392ace4906585d"
+    },
+    {
+      "schema": "public",
+      "name": "get_family_diversity_penalty",
+      "arguments": "p_rank integer",
+      "sha256": "ebd502c09ca57bd137f2f2cc04258f4cd4ef35216b5bea79900d5d7f33b7bd85"
+    },
+    {
+      "schema": "public",
+      "name": "get_family_outlier_penalty",
+      "arguments": "p_user uuid, p_family text",
+      "sha256": "cff63805536ff0c6201cd7b68333ae6cf516af15d74e1330c38a1ce38f807354"
+    },
+    {
+      "schema": "public",
+      "name": "get_family_penalty_mult",
+      "arguments": "p_user_id uuid, p_family_key text",
+      "sha256": "10d023d8c468904ea450cff9bf09729bc12c8f6e34b343299e9a49db4d58962c"
+    },
+    {
+      "schema": "public",
+      "name": "get_family_penalty_mult_v1",
+      "arguments": "p_user_id uuid, p_family_key text",
+      "sha256": "2efbe89f4ebdc4cdf4ec0b6c98df1fbfb852eb38098c381db0c5c677731cdcdd"
+    },
+    {
+      "schema": "public",
+      "name": "get_fragrance_card_tokens_v1",
+      "arguments": "p_fragrance_id uuid, p_limit integer",
+      "sha256": "f999950f59a551166f31f06219a68782de8882214b98f22c1de1e6cf8d964b20"
+    },
+    {
+      "schema": "public",
+      "name": "get_fragrance_card_tokens_v2",
+      "arguments": "p_fragrance_id uuid, p_limit integer",
+      "sha256": "801782542e40ba598f4eef196fd7cb12f8f73fc5c063d43da3cac6bf22263368"
+    },
+    {
+      "schema": "public",
+      "name": "get_fragrance_identity_metadata_resolver_v1",
+      "arguments": "p_fragrance_ids uuid[], p_limit integer",
+      "sha256": "5b356436fb0fea112b0c6d450d570508611e95a390db92721e2a1949b4230098"
+    },
+    {
+      "schema": "public",
+      "name": "get_fragrance_info_v1",
+      "arguments": "p_user uuid, p_fragrance_id uuid",
+      "sha256": "df7ecce7e27a93135be0452aead152751289207186b31263016f9d39520ab41e"
+    },
+    {
+      "schema": "public",
+      "name": "get_fragrance_profile_card_v1",
+      "arguments": "p_user uuid, p_fragrance_id uuid",
+      "sha256": "4346849ead91553688f143ce8b32b32d49b54aa5a094adfb584e79071f13eb40"
+    },
+    {
+      "schema": "public",
+      "name": "get_fragrance_profile_v1",
+      "arguments": "p_user uuid, p_fragrance_id uuid",
+      "sha256": "a3cbe03e05e57df31432e5163d3db1fc3df6d566bde14cf27f189e2f16f1ae4a"
+    },
+    {
+      "schema": "public",
+      "name": "get_fragrance_strength_v1",
+      "arguments": "p_fragrance_id uuid",
+      "sha256": "e97f09f4daa223070e46af4a2e9fbc69ab92d064f73de1724073a284db01b740"
+    },
+    {
+      "schema": "public",
+      "name": "get_fragrance_taxonomy_profile_v1",
+      "arguments": "p_fragrance_id uuid",
+      "sha256": "8a12201f08ca297019fe20097f00d985a5a606d110833de1fdcde0d51f39b83f"
+    },
+    {
+      "schema": "public",
+      "name": "get_fragrance_vesper_intelligence_v1",
+      "arguments": "p_fragrance_ids uuid[], p_limit integer",
+      "sha256": "3bf23bce648e323136c8c1a70b0b48de7a5afe3c142fc0698127ff1b864a624f"
+    },
+    {
+      "schema": "public",
+      "name": "get_fragrance_weirdness_score_v1",
+      "arguments": "p_fragrance_id uuid",
+      "sha256": "68ac8e4278b396e253dfd1a35b1038f868ea54e3d4c17c5a6ae4c8f89fe60212"
+    },
+    {
+      "schema": "public",
+      "name": "get_guest_card_contract_v1",
+      "arguments": "p_temperature numeric, p_context text, p_brand text, p_wear_date text",
+      "sha256": "199836c85e1a371cc87ab2a4a3108a44cd4cb443c5fe37a270c6633a2c7e99bf"
+    },
+    {
+      "schema": "public",
+      "name": "get_guest_card_contract_v2",
+      "arguments": "p_temperature numeric, p_context text, p_brand text, p_wear_date text",
+      "sha256": "5b4db2e0b141dcae71375cc1e22b3bb6b35e7cd96fd6266a06650a00d7b0855f"
+    },
+    {
+      "schema": "public",
+      "name": "get_guest_collection_preview_v1",
+      "arguments": "",
+      "sha256": "5e2a6aa378853776a18ac44a220e0fd1f9dbf7b03159f668465e8fad33f43c8c"
+    },
+    {
+      "schema": "public",
+      "name": "get_guest_mode_layers_audit_v1",
+      "arguments": "",
+      "sha256": "cd435ddbf2fbc0dea096e10be9eb042420c79a405acb97f43835dafc06bef764"
+    },
+    {
+      "schema": "public",
+      "name": "get_guest_oracle_home_v1",
+      "arguments": "p_temperature numeric, p_context text, p_brand text, p_wear_date text",
+      "sha256": "6a6c3d126f070ae1b66d549e78199c06b239c52a9899d09bedf33415494c7bb9"
+    },
+    {
+      "schema": "public",
+      "name": "get_guest_oracle_home_v2",
+      "arguments": "p_temperature numeric, p_context text, p_brand text, p_wear_date text",
+      "sha256": "543be1ead3504d49af885ec8ba7300733ab7c71014dd2c0d704f2cd41ef1b383"
+    },
+    {
+      "schema": "public",
+      "name": "get_guest_oracle_home_v3",
+      "arguments": "p_temperature numeric, p_context text, p_brand text, p_wear_date text",
+      "sha256": "01eef5ad9d87c3707b67b87206acc96dea054a205e42faf10bd64623469fa919"
+    },
+    {
+      "schema": "public",
+      "name": "get_guest_oracle_home_v5",
+      "arguments": "p_temperature numeric, p_context text, p_brand text, p_wear_date text",
+      "sha256": "f421a73e3c5a56684e0b13950375fd213f232f1333d7c62c2c92d5a850c9d114"
+    },
+    {
+      "schema": "public",
+      "name": "get_guest_oracle_home_v6",
+      "arguments": "p_temperature numeric, p_context text, p_brand text, p_wear_date text",
+      "sha256": "7dc09b7a77e177d4603e6c88eab3178bf435284c05378f29e0b43615c8c609b8"
+    },
+    {
+      "schema": "public",
+      "name": "get_guest_oracle_home_v6_base_before_hero_rotation",
+      "arguments": "p_temperature numeric, p_context text, p_brand text, p_wear_date text",
+      "sha256": "16dfed9d63355de7b137988c3e1904d8663f33ac5117f5e16c74598925507f5d"
+    },
+    {
+      "schema": "public",
+      "name": "get_guest_oracle_week_contract_audit_v1",
+      "arguments": "p_start_date text",
+      "sha256": "9ece82cb2960df2a4852c6066a87c698711af6bfc3089e5e7fffcf501c4cafb8"
+    },
+    {
+      "schema": "public",
+      "name": "get_guest_recipe_occasion_queue_v1",
+      "arguments": "p_context text, p_limit integer",
+      "sha256": "084e2c0d29cbfec73d341c572d54858dbbede465d6e97320fe3030dd13520bb1"
+    },
+    {
+      "schema": "public",
+      "name": "get_guest_recipe_occasion_queue_v2",
+      "arguments": "p_context text, p_limit integer",
+      "sha256": "2d6646d8bad3216229b97a39d6944de9cd2893b27c65e994fc1dd94452eab188"
+    },
+    {
+      "schema": "public",
+      "name": "get_guest_recipe_occasion_queue_v3",
+      "arguments": "p_context text, p_wear_date date, p_limit integer",
+      "sha256": "57c86f472ecb876d35b313de2eb34878bbf3d95739095259dec08842f09f4f6c"
+    },
+    {
+      "schema": "public",
+      "name": "get_guest_skip_queue_v1",
+      "arguments": "p_temperature numeric, p_context text, p_brand text, p_wear_date text",
+      "sha256": "945ee931a7a984bec9787a59cfa743ce34242f7a9aab92c7b5ac811b2f1f2b38"
+    },
+    {
+      "schema": "public",
+      "name": "get_guest_standard_context_hero_v1",
+      "arguments": "p_style_key text, p_context text, p_wear_date date",
+      "sha256": "a6e8612230eaf668bab9d170cc2cd88ce479761cab662779454dd96634060a05"
+    },
+    {
+      "schema": "public",
+      "name": "get_guest_style_card_v1",
+      "arguments": "p_style_key text, p_context text",
+      "sha256": "d3241ac66754cf399ad9ae79139a209772f39470aa91141daf038d0bd6ffdf65"
+    },
+    {
+      "schema": "public",
+      "name": "get_guest_style_card_v2",
+      "arguments": "p_style_key text, p_context text",
+      "sha256": "b4f59c8e5683b9ce926019f21769c4b27e78dcce3e5bec31092573a713329f5b"
+    },
+    {
+      "schema": "public",
+      "name": "get_guest_style_card_v3",
+      "arguments": "p_style_key text, p_context text",
+      "sha256": "beeaa63952c529ed090a422f083b658cf2011fd5158758200ac0aad9aaaed4c2"
+    },
+    {
+      "schema": "public",
+      "name": "get_guest_style_card_v5",
+      "arguments": "p_style_key text, p_context text",
+      "sha256": "4b9602d3a4330a541959e5f10b5238d4d186b9a703edc5183678cbfa35a58509"
+    },
+    {
+      "schema": "public",
+      "name": "get_guest_style_key_for_date_v1",
+      "arguments": "p_wear_date text",
+      "sha256": "da2c0b4870eff9d0c9324aa186bdd55c0bc974e0a2d901b8dd5133fc07431875"
+    },
+    {
+      "schema": "public",
+      "name": "get_guest_style_overlap_report_v1",
+      "arguments": "",
+      "sha256": "75114553999a0b6ae63282139c4df39d1c1e315572b242f0d22afc78f175cab9"
+    },
+    {
+      "schema": "public",
+      "name": "get_guest_style_week_v1",
+      "arguments": "",
+      "sha256": "8c8b0d13d3d5f6090b2f6a5188b152aa0137a6e86590501211fed4c8fd570530"
+    },
+    {
+      "schema": "public",
+      "name": "get_home_card_queue_v1",
+      "arguments": "p_user uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_limit integer",
+      "sha256": "2564481e6b9cd2adc9a7542c2363a30a6806f042ec668c93afbc943de10dbfe8"
+    },
+    {
+      "schema": "public",
+      "name": "get_home_payload_v1",
+      "arguments": "p_user uuid, p_context text, p_temperature numeric, p_wear_date text, p_brand text, p_hour integer, p_is_rainy boolean",
+      "sha256": "78747108b2958163256d3d72fa85e2660164b91aaffc13bb33e7fed1f8c9a2ba"
+    },
+    {
+      "schema": "public",
+      "name": "get_identity_bias_multiplier",
+      "arguments": "p_user uuid, p_family text",
+      "sha256": "58a0e9fee8de4aecc1d6d6632e46ecef82406201b92601a8047a5607fa0410f3"
+    },
+    {
+      "schema": "public",
+      "name": "get_identity_card_v1",
+      "arguments": "p_user_id uuid",
+      "sha256": "b71bfa663954ad81f6d1b027af635d52d910b895670435a37e0682313bd422f1"
+    },
+    {
+      "schema": "public",
+      "name": "get_identity_card_v2",
+      "arguments": "p_user_id uuid",
+      "sha256": "4bc66ebb3cd577b28781cac1c872f785ca57f9101e77a9bbb814bf57f4e49472"
+    },
+    {
+      "schema": "public",
+      "name": "get_layer_baseline_choice_for_context_day_v1",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text",
+      "sha256": "ba2765df66976597867fa494c6b603615076b3a145c3178c825f6dd522ed086a"
+    },
+    {
+      "schema": "public",
+      "name": "get_layer_candidate_pool_v1",
+      "arguments": "p_user uuid, p_pick_fragrance_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_limit integer",
+      "sha256": "01b5dfc9af3a133fb0a54bbf35ded654940d0c2fe47d004cf35a1524ae53c569"
+    },
+    {
+      "schema": "public",
+      "name": "get_layer_card_modes_v1",
+      "arguments": "p_user uuid, p_fragrance_id uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text",
+      "sha256": "275ff50292dfe1b3be7e77ad15a231dfd3f9e581a86e8eef8724ca142d57194e"
+    },
+    {
+      "schema": "public",
+      "name": "get_layer_choice_for_context_day_v1",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text",
+      "sha256": "af8d4bd0a7306d898e3507ce7bb4b87ec4b4d96dc379f940012a62da647a9eab"
+    },
+    {
+      "schema": "public",
+      "name": "get_layer_choice_for_context_day_v2",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_target_pick_fragrance_id uuid",
+      "sha256": "bd619134712a07f9bd029d7ed51bd474387252bdd89015f6b5e86bff3f463629"
+    },
+    {
+      "schema": "public",
+      "name": "get_layer_explanation_v2",
+      "arguments": "p_anchor uuid, p_layer uuid",
+      "sha256": "31431820633ccc590482abf14dc5f872aa70e9e837928abed6564355fbfab0fa"
+    },
+    {
+      "schema": "public",
+      "name": "get_layer_for_card_mode_v1",
+      "arguments": "p_user uuid, p_fragrance_id uuid, p_mode text, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_exclude_fragrance_ids uuid[]",
+      "sha256": "90019a53f73e2dce069fb84be9aa83d7dd013f03326539bcc07656a8ceac4fd3"
+    },
+    {
+      "schema": "public",
+      "name": "get_layer_for_card_mode_v2",
+      "arguments": "p_user uuid, p_fragrance_id uuid, p_mode text, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_exclude_fragrance_ids uuid[]",
+      "sha256": "5e8127c37492ebea245485a9f71ee3c97a5fb1624c0de7f66461b480a6176743"
+    },
+    {
+      "schema": "public",
+      "name": "get_layer_for_card_v1",
+      "arguments": "p_user uuid, p_fragrance_id uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text",
+      "sha256": "bb072bead47226b67cbc3256341d0ae102d16ece606cff956c1596ba92ec095a"
+    },
+    {
+      "schema": "public",
+      "name": "get_layer_for_pick_v1",
+      "arguments": "p_user_id uuid, p_anchor_fragrance_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text",
+      "sha256": "88035bd9212760da8e809d4b7d97cda40e6af7c555739b41b428e5c3db522cd5"
+    },
+    {
+      "schema": "public",
+      "name": "get_layer_for_pick_v2",
+      "arguments": "p_user uuid, p_pick_fragrance_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text",
+      "sha256": "0e38c1c8d833b1b495b80245e80216f31bc096c20fa26b7e65e345554d4862f7"
+    },
+    {
+      "schema": "public",
+      "name": "get_layer_instructions_v1",
+      "arguments": "p_anchor_fragrance_id uuid, p_layer_fragrance_id uuid, p_mode text",
+      "sha256": "715d0aecbca4676086d4e9cbeb1fe8d0925652418a48dc43a7c161507bfad05b"
+    },
+    {
+      "schema": "public",
+      "name": "get_layer_lab_candidates_v1",
+      "arguments": "p_user_id uuid, p_limit integer",
+      "sha256": "7636bd2812ac99edfeacfc6d34bf6e2c595cede42cdac310fc7af83c547f87f1"
+    },
+    {
+      "schema": "public",
+      "name": "get_layer_notes_v1",
+      "arguments": "p_base_fragrance_id uuid, p_top_fragrance_id uuid",
+      "sha256": "ff4146e6639628ee05a0451903ca47475abd38e8489938cf8b94649ef0d06873"
+    },
+    {
+      "schema": "public",
+      "name": "get_layer_pair_intelligence_v1",
+      "arguments": "p_anchor_fragrance_id uuid, p_layer_fragrance_id uuid, p_mode text",
+      "sha256": "dc9a01fe958b8393893932d51e32a7c5d2c3c612df2b073792d55fb0ca63e553"
+    },
+    {
+      "schema": "public",
+      "name": "get_layer_repeat_penalty_v1",
+      "arguments": "p_user uuid, p_anchor_fragrance_id uuid, p_layer_fragrance_id uuid, p_context text, p_wear_date text",
+      "sha256": "160f355ee69ad40d0bdc5734053e16e238a7831fa18cde754c1d563d605b8a30"
+    },
+    {
+      "schema": "public",
+      "name": "get_main_pick_repeat_penalty_v1",
+      "arguments": "p_user uuid, p_fragrance_id uuid, p_context text, p_wear_date text",
+      "sha256": "bb74b35b56840aefe57cbbdc30246855d88242a83bbeaea32009ec191b9a448a"
+    },
+    {
+      "schema": "public",
+      "name": "get_main_reason_chip_v1",
+      "arguments": "p_user_id uuid, p_fragrance_id uuid, p_context text, p_temperature numeric, p_wear_date text, p_identity_similarity numeric, p_weather_fit numeric, p_rotation_fit numeric, p_performance_fit numeric",
+      "sha256": "e0f38052b049e3700ac2a0d735547c5425d3e3253894f45082aa0275de0a81a7"
+    },
+    {
+      "schema": "public",
+      "name": "get_my_fragrance_intake_identity_candidates_v1",
+      "arguments": "p_intake_request_id uuid",
+      "sha256": "d5688dc2f4dd3ff5b61c469fcdabfcefb41b957b815f067f9387361ceb5f5d98"
+    },
+    {
+      "schema": "public",
+      "name": "get_my_fragrance_intake_requests_v1",
+      "arguments": "p_include_resolved boolean, p_limit integer",
+      "sha256": "01a5474f9975f37510a61a413542d4ca0e057e222d5cb46f3df4f058f599afcd"
+    },
+    {
+      "schema": "public",
+      "name": "get_named_culinary_recipes_for_user_v1",
+      "arguments": "p_user uuid, p_include_review boolean, p_include_blocked boolean, p_limit integer",
+      "sha256": "36629bda8b9bdb608bd3f74ec97f5b84bb2b8493b533c4387eb19020ffb58dc0"
+    },
+    {
+      "schema": "public",
+      "name": "get_odara_profile_dossier_v1",
+      "arguments": "p_user_id uuid, p_surface text",
+      "sha256": "247080249294ae81091cada7ff2dc905aca0c4d5b7365a5b6afe7a1fdf2bd8d3"
+    },
+    {
+      "schema": "public",
+      "name": "get_odara_profile_saved_items_v1",
+      "arguments": "p_user_id uuid",
+      "sha256": "5c85564791424549f80261352d4e99828622b2ad65a82436388a0fa6e7423d39"
+    },
+    {
+      "schema": "public",
+      "name": "get_odara_week_plan_v1",
+      "arguments": "p_user_id uuid, p_start_date date, p_day_contexts text[], p_day_temperatures numeric[], p_brand text, p_days integer",
+      "sha256": "a98e680e5b602e933e1e199a8bb5f5c8ab5facb89c90998f35e17f258ab66a47"
+    },
+    {
+      "schema": "public",
+      "name": "get_odara_week_plan_v2",
+      "arguments": "p_user_id uuid, p_start_date date, p_day_contexts text[], p_day_temperatures numeric[], p_brand text, p_days integer",
+      "sha256": "2559052a7d380d59b1d96071c0199692fb54dc37bd806f2524e18eefce544ee2"
+    },
+    {
+      "schema": "public",
+      "name": "get_odara_week_plan_v3",
+      "arguments": "p_user_id uuid, p_start_date date, p_day_contexts text[], p_day_temperatures numeric[], p_brand text, p_days integer",
+      "sha256": "d301ae8120776d31afd193898935f3c5b09ee6984c051742e53ad8eb916d0589"
+    },
+    {
+      "schema": "public",
+      "name": "get_odara_week_plan_v4",
+      "arguments": "p_user_id uuid, p_start_date date, p_day_contexts text[], p_day_temperatures numeric[], p_brand text, p_days integer",
+      "sha256": "88ace4ab3ee555bc17415ee56e579e03a5bfe4b04ec1fb20584a5dbae99aae15"
+    },
+    {
+      "schema": "public",
+      "name": "get_oracle_alternate_reason_v1",
+      "arguments": "p_slot text, p_context text, p_main_family text, p_alt_family text, p_same_family boolean",
+      "sha256": "b8059401d3a94848e4b4c7358b5e8f0efede07b2dafabefa24e76df55e2af310"
+    },
+    {
+      "schema": "public",
+      "name": "get_oracle_for_day_v1",
+      "arguments": "p_user_id uuid, p_wear_date date, p_temperature numeric, p_context text, p_brand text",
+      "sha256": "3aa6b429f585e3d941daa31eaf0da6a711ca6eafb64d67b00e0ccb09c4add100"
+    },
+    {
+      "schema": "public",
+      "name": "get_oracle_for_pick_v1",
+      "arguments": "p_user uuid, p_pick_fragrance_id uuid, p_temperature numeric, p_context text, p_brand text",
+      "sha256": "8f9020cae3477c94a85c5903326f1556c4a05b2d301553378be0592a7e248458"
+    },
+    {
+      "schema": "public",
+      "name": "get_oracle_main_pick_v1",
+      "arguments": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text",
+      "sha256": "f5bb4be47978f38f701233225ae10c6444505c8b40d89005b88290be9865221c"
+    },
+    {
+      "schema": "public",
+      "name": "get_oracle_main_pick_v2",
+      "arguments": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text",
+      "sha256": "eeb12a81f7dc359681e561dfabfb182e83785cf818358c7500c09e1b9bebbaf4"
+    },
+    {
+      "schema": "public",
+      "name": "get_perf_complaint_penalty_mult",
+      "arguments": "p_user_id uuid, p_longevity_score numeric, p_projection_score numeric",
+      "sha256": "b8ee2717f2822ec2953887b58c6b083b2e23519bba71478b3f42d3b97b87b21a"
+    },
+    {
+      "schema": "public",
+      "name": "get_perf_mismatch_penalty_mult",
+      "arguments": "p_user_id uuid, p_longevity_score numeric, p_projection_score numeric",
+      "sha256": "2e8bad0a05cc9523473e1f5adf6569fb338c9a0f03d1259c07114a034bb3a54e"
+    },
+    {
+      "schema": "public",
+      "name": "get_performance_adjustment_v1",
+      "arguments": "p_user_id uuid, p_fragrance_id uuid",
+      "sha256": "45273946edeb8e13cc4365e3f122d8003818e2556b70de19d2c7585d4fd3462d"
+    },
+    {
+      "schema": "public",
+      "name": "get_performance_multiplier",
+      "arguments": "p_user_id uuid, p_longevity numeric, p_projection numeric",
+      "sha256": "24bbe7208753a30f1ab93cfcb1e0c5f1a2b0dfab950db29f159c5a97b74818d4"
+    },
+    {
+      "schema": "public",
+      "name": "get_performance_multiplier",
+      "arguments": "p_user uuid, p_lon double precision, p_proj double precision",
+      "sha256": "ee9f57228a6c3106bbf97a8c7647db80633a38484d74761bb12e0f7e67dc2c89"
+    },
+    {
+      "schema": "public",
+      "name": "get_perfumer_affinity_mult",
+      "arguments": "p_user_id uuid, p_fragrance_id uuid",
+      "sha256": "d69488b9d21918667e8f079d5a22c24b50eff0ce3f8a80a2f2fde7a694293423"
+    },
+    {
+      "schema": "public",
+      "name": "get_perfumer_relevance_reason",
+      "arguments": "p_user_id uuid, p_fragrance_id uuid",
+      "sha256": "5f15e84ec8e4d3833cd415b71a53d68d4634a50a4f737e60a75673e0817486e5"
+    },
+    {
+      "schema": "public",
+      "name": "get_psychology_multiplier",
+      "arguments": "p_context text, p_family text",
+      "sha256": "5050285ce6881ba1f0ca4af2718955109359b672e618a53c03f8f8ea898390e2"
+    },
+    {
+      "schema": "public",
+      "name": "get_psychology_multiplier_v2",
+      "arguments": "p_context text, p_family_key text",
+      "sha256": "831655f1ac651ac7a1ccbcef3d974ee25b24ae7fa83ca495c385c8627a42b8ae"
+    },
+    {
+      "schema": "public",
+      "name": "get_ranked_daily_candidates_v1",
+      "arguments": "p_user uuid, p_temperature numeric, p_brand text, p_wear_date text, p_limit integer",
+      "sha256": "5e95f366402fb15bcc1a26684779fe33e5283f409d49fe5f1ebd8e2858a8faad"
+    },
+    {
+      "schema": "public",
+      "name": "get_recipe_layers_for_user_alexandria_v1",
+      "arguments": "p_user_id uuid, p_limit integer",
+      "sha256": "a230f4c8bbc7161c8aeaf75637a663e6be6094733695d87a8c122fd3c2e09721"
+    },
+    {
+      "schema": "public",
+      "name": "get_recipe_layers_for_user_ordered_v1",
+      "arguments": "p_user_id uuid, p_limit integer",
+      "sha256": "8f2341ec44be5d92633a235677633aa601a62a214cb7b2f757ae7c00a98fb65b"
+    },
+    {
+      "schema": "public",
+      "name": "get_recipe_layers_for_user_real_collection_v1",
+      "arguments": "p_user_id uuid, p_limit integer",
+      "sha256": "fc8bfe651e81dd406dcec815e1b32f72e3a55ef45529b816b970e921368fe585"
+    },
+    {
+      "schema": "public",
+      "name": "get_recipe_layers_for_user_v1",
+      "arguments": "p_user_id uuid, p_limit integer",
+      "sha256": "cd1e04fc20d23eb0c7ad9ca87156e9d372fe785a35f311ee35f40b0805163434"
+    },
+    {
+      "schema": "public",
+      "name": "get_recipe_resolver_version_v1",
+      "arguments": "",
+      "sha256": "2054a334d06db9ed523073199b5474410aab11af8566c8be328fe3b1bee859b9"
+    },
+    {
+      "schema": "public",
+      "name": "get_recipe_source_column_v1",
+      "arguments": "p_table_candidates text[], p_column_candidates text[]",
+      "sha256": "99495ac91fb3d3ff6b55ef4c3f0baca4834c945675a90c63c86ba07337ed0817"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendation_explanation_card_v1",
+      "arguments": "p_user_id uuid, p_fragrance_id uuid",
+      "sha256": "08ec9915ae9f558e105b252e13e51f7685871a959454df7f1c25d4d4c493e122"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendation_reason_v1",
+      "arguments": "p_family_key text, p_score numeric",
+      "sha256": "a58523c86b5e45bf075235c9392aa9d715342ed306cad1c55b39f9be343bd454"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendation_reason_v2",
+      "arguments": "p_user_id uuid, p_fragrance_id uuid",
+      "sha256": "afbb5e1d58402a7ceb0a20015ad63edf4cdb835f8b57f4b9df5ca09a70ace3ce"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_explained_v1",
+      "arguments": "p_user uuid, p_context text, p_limit integer",
+      "sha256": "b0289e42932bb17680a0efd5523c75111553f4f763d1ee2a1a1255f316b6629d"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_explained_v2",
+      "arguments": "p_user uuid, p_context text, p_limit integer",
+      "sha256": "d4d5155fbad695d4c18f4cc628f6b9de3b97e9ce4d9db4cc23c867dc7d3a5e0d"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_explained_v3",
+      "arguments": "p_user uuid, p_limit integer, p_max_per_family integer",
+      "sha256": "1e8f41e3f23debfdac15b7fb80e5c39016cb62088f6c2713d886b525814b6167"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_exploration_v1",
+      "arguments": "p_user_id uuid, p_limit integer",
+      "sha256": "addfedcb06edb6f7df6763670e509d8716464ed67dc5b7a6d9227200541cdd88"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_master_v1",
+      "arguments": "p_user_id uuid, p_situation text, p_limit integer",
+      "sha256": "eb8fb07f46966b0ba19e742e56039a3f4e82ca52859476df726b04c64eef6215"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_master_v1_explained",
+      "arguments": "p_user_id uuid, p_situation text, p_limit integer",
+      "sha256": "ceab0d011aa75bf3298f7fc121eb86fbea568941e19befdae9ba55ee634d4d04"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_orchestrated_v1",
+      "arguments": "p_user_id uuid, p_limit integer",
+      "sha256": "52f9cb021913d306fb0d7a36ce9159937edd61cb169e93e67ef9586a6e50898d"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_orchestrated_v2",
+      "arguments": "p_user_id uuid, p_limit integer",
+      "sha256": "619a67d35306bdeb8c64273f37e8494990990dc3c01c244ad169df6dd77b0474"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_prod_v1",
+      "arguments": "p_user_id uuid, p_context text, p_override_mode text, p_limit integer",
+      "sha256": "daf33f6633ba56fcdcc9c84805d45ff0bd488b01864e593a5aa8e8a7e420d33f"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v4",
+      "arguments": "p_user_id uuid, p_context text, p_override_mode text, p_limit integer",
+      "sha256": "4e4b94ca5dba1a6d9a8982849a2d9b947d9afc7b968de5d9cabc8bcb1e65c496"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v4_alexandria_smoke",
+      "arguments": "p_user_id uuid, p_context text, p_override_mode text, p_limit integer",
+      "sha256": "1d639a22de67ae2eb2ec2bcdee9edd8fe226a34369994975ae656c6adf06e8aa"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v4_auth",
+      "arguments": "p_context text, p_override_mode text, p_limit integer",
+      "sha256": "6146e8382b9dcda88d8d4ac5a473a265a494c4e1c8cc367e6701642630a7d647"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v4_base",
+      "arguments": "p_user_id uuid, p_context text, p_override_mode text, p_limit smallint",
+      "sha256": "2fd72f1ffca9da3b5b421539432a2aa38051ca1d8d01b07857dad67e3dfbeb46"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v4_base",
+      "arguments": "p_user_id uuid, p_context text, p_override_mode text, p_limit integer",
+      "sha256": "32338ac2aaed28a3cc1d92ad3656ad5c1f8b19bb20372c03be78139ced0a2b1f"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v4_brand",
+      "arguments": "p_user_id uuid, p_context text, p_override_mode text, p_limit_n integer",
+      "sha256": "27c83a37dc9ceb722f11ba7d9f19b5418152ade2b9e2798b2f25074b4714444c"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v4_core",
+      "arguments": "p_user_id uuid, p_context text, p_override_mode text, p_limit integer",
+      "sha256": "71077a2c6ccfd1e6fc866aa195d985a111dac36e2e29d9615dbb8b08fccb0e6a"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v4_core",
+      "arguments": "p_user_id uuid, p_context text, p_override_mode text, p_limit smallint",
+      "sha256": "5ae01d4fb50badd00493a4faf8b10e64de0a3ca935de115093bf764ed0fa5c6c"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v4_core_impl",
+      "arguments": "p_user_id uuid, p_context text, p_override_mode text, p_limit integer",
+      "sha256": "384a4c41d898ebc2161c4347ba7991998c409c36b863b449c40dc35411ae3dfb"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v4_debug",
+      "arguments": "p_user_id uuid, p_context text, p_override_mode text, p_limit_n integer",
+      "sha256": "1e26d2b5752689f054d275886bfa2ae3f7731a9295c79f005fe3f7cddeccfcad"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v4_diverse",
+      "arguments": "p_user_id uuid, p_context text, p_override_mode text, p_limit integer",
+      "sha256": "a011ca1e7dbe8f61611d0be7d68c96ae21a38beaa3e88d04417d9af85aec360e"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v4_diverse_param",
+      "arguments": "p_user_id uuid, p_context text, p_override_mode text, p_limit integer, p_max_per_family integer",
+      "sha256": "421c00f959aded0907376489c86f9eca004ac6240d6387bc5ba9f9f763e849bd"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v4_diverse_unseen",
+      "arguments": "p_user_id uuid, p_context text, p_override_mode text, p_limit integer",
+      "sha256": "84581fff133104808bc8927a4c91f7a012ec6e9757ade6e763433c2fc3cb7963"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v4_diverse_unseen_identity",
+      "arguments": "p_user_id uuid, p_context text, p_override_mode text, p_limit integer",
+      "sha256": "cd4a51eee96c7a7ae3c68c4d5350e2adfd6c99a7f317f64ff1babbfa13947f1c"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v4_explain",
+      "arguments": "p_user_id uuid, p_context text, p_override_mode text, p_limit integer",
+      "sha256": "cbc811bed97a16dee5c049d852d95c17c60453fb2986a061cb206a175080e1b5"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v4_explain_auth",
+      "arguments": "p_context text, p_override_mode text, p_limit integer",
+      "sha256": "4d48c4ade1a5ebbe4e081eb0074edacd57e7260ebbf7ed5960ffd869f077fd06"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v4_explained",
+      "arguments": "p_user_id uuid, p_context text, p_override_mode text, p_limit integer",
+      "sha256": "a5654b5f4d902d0893753ebb30927b3d553d2f88610b210d6d2106dcd542de89"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v4_impl",
+      "arguments": "p_user_id uuid, p_context text, p_override_mode text, p_limit_n integer",
+      "sha256": "7010cf935da3e2ba4b0f47aee2f6462c6c98141a3a71f344d37512f073f0346a"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v4_scored",
+      "arguments": "p_user_id uuid, p_context text, p_override_mode text, p_limit smallint",
+      "sha256": "c81fbe9af47ffc32a8a756c359c4cbc4faead28468afafb982a454fed838b092"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v4_simple",
+      "arguments": "p_user_id uuid, p_limit smallint",
+      "sha256": "42626731bf96e9d524f19f36b50da13cd1ba9846a7dae46db7e432ab2f9becd4"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v4_simple",
+      "arguments": "p_user_id uuid, p_limit integer",
+      "sha256": "ce623ddee45e7314020c0a76e761ac099fdfc988064f12b2482b63e3f9f228c7"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v4_smoke",
+      "arguments": "p_user_id uuid, p_context text, p_override_mode text, p_limit integer",
+      "sha256": "b895e612d02fbeb6719a6d8e1fa5a8b8ca97aa6a09d67f7c0993fb8b0c5d0e7c"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v4_typed",
+      "arguments": "p_user_id uuid, p_context text, p_override_mode text, p_limit integer",
+      "sha256": "12c7b1530c3bcce4247a64f896b3c18ec3b443eee1370b391e20b8893c89ccee"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v5",
+      "arguments": "p_user_id uuid, p_context text, p_override_mode text, p_limit integer",
+      "sha256": "03abac7edd2ce421322d22626a2b7283733d3537016ac374f71409f3be8f0397"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v5_1_canonical",
+      "arguments": "p_user_id uuid, p_limit integer, p_max_per_family integer",
+      "sha256": "5216a15c5fafd90307866ae3e0f90d8eeda178d4ba2242634c077a43288280d5"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v5_1_stable_diverse",
+      "arguments": "p_user_id uuid, p_limit integer, p_max_per_family integer",
+      "sha256": "bf1f357838789bed594b5227c09a1a0cc566e96f2d0047924814738eb01036d7"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v5_2_weird_taste",
+      "arguments": "p_user_id uuid, p_limit integer, p_max_per_family integer",
+      "sha256": "4cff770442e5422b0ccb97192ebf1dbec8228ac26f235c336b6ab9c913be3444"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v5_3_semantic",
+      "arguments": "p_user_id uuid, p_limit integer, p_max_per_family integer",
+      "sha256": "a6cd8f739927cfd602e2605e364ff0b49f029766df8a8d51a107e288b0d9c6d2"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v5_axis",
+      "arguments": "p_user_id uuid, p_context text, p_mode text, p_limit integer",
+      "sha256": "d6e81be0eb74cfc4ad9542b3d58198f815c86d3e09eda3a35d10af4fddf28d34"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v5_stable_diverse",
+      "arguments": "p_user_id uuid, p_limit integer, p_max_per_family integer",
+      "sha256": "0d75542c84fdfe4b571b17b6bcf434e7c3727e7aa223745921f5f4f8aede1bc1"
+    },
+    {
+      "schema": "public",
+      "name": "get_recommendations_v6_constellation",
+      "arguments": "p_user_id uuid, p_limit integer",
+      "sha256": "79d76e014cecd0551ca0fd563f1a23c81b3135f413491ce128070174b0efa862"
+    },
+    {
+      "schema": "public",
+      "name": "get_rotation_multiplier",
+      "arguments": "p_user uuid, p_fragrance uuid",
+      "sha256": "5d3cd1aa2b6a050234465308f14fa50c141e4dcb1a05e9ef7b74e42c4117a007"
+    },
+    {
+      "schema": "public",
+      "name": "get_rotation_multiplier_v3",
+      "arguments": "p_user_id uuid, p_fragrance_id uuid",
+      "sha256": "b8b2e3c82b0de7a2792beb5958be3ddb089831d0ba734abcb81f8cb559ee0c7a"
+    },
+    {
+      "schema": "public",
+      "name": "get_saved_layer_combos_v1",
+      "arguments": "p_user_id uuid",
+      "sha256": "a9fcbc514a7a8eb65e432e6eeb1fee41394c533faae0098199925b30e98c7e99"
+    },
+    {
+      "schema": "public",
+      "name": "get_saved_recipe_week_v1",
+      "arguments": "p_user_id uuid, p_start_date date, p_end_date date",
+      "sha256": "22f414914e27d419a31bfd9f3c9527286ee298c2f2037d64a0945ba16e97b059"
+    },
+    {
+      "schema": "public",
+      "name": "get_scent_term_dossier_v1",
+      "arguments": "p_user uuid, p_term_slug text, p_term_label text, p_fragrance_id uuid, p_position text",
+      "sha256": "da92c80b2e9a80426b23d0f845407c49c384d53086095a40470a4a5ebba50b0f"
+    },
+    {
+      "schema": "public",
+      "name": "get_semantic_reason_v1",
+      "arguments": "p_user uuid, p_fragrance uuid",
+      "sha256": "54ce0ad27f0f11a50866563405796f90500db05382c005820b144c6973fe602b"
+    },
+    {
+      "schema": "public",
+      "name": "get_signed_in_card_contract_v1",
+      "arguments": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_queue_limit integer",
+      "sha256": "512462e8f2fc4e09d9fd8bb6d7e77c157808edaf692245cc4292f73a01a701b4"
+    },
+    {
+      "schema": "public",
+      "name": "get_signed_in_card_contract_v2",
+      "arguments": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_queue_limit integer",
+      "sha256": "819f8e33560f46682f91451117db47eaef42b46b13bfc9c50f286a90ec789322"
+    },
+    {
+      "schema": "public",
+      "name": "get_signed_in_card_contract_v3",
+      "arguments": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_queue_limit integer",
+      "sha256": "ffaa023e13f931774a19948ea1b6d459d2298a87a00a93c2362a39f191285ba3"
+    },
+    {
+      "schema": "public",
+      "name": "get_signed_in_card_contract_v4",
+      "arguments": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_queue_limit integer",
+      "sha256": "a40e9f6b03a16f433e1d9e0c1de647fe993984c914c1a03e02abc0f0c7929247"
+    },
+    {
+      "schema": "public",
+      "name": "get_signed_in_card_contract_v6",
+      "arguments": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_queue_limit integer",
+      "sha256": "4dc5e6c9ce3ea4838ef95968a622fb5d7cbb1368b0ceff4ff463faa73d997803"
+    },
+    {
+      "schema": "public",
+      "name": "get_signed_in_card_contract_v7",
+      "arguments": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_queue_limit integer",
+      "sha256": "d94179af76bf375c327ad038bb494d7355365304854477a2e0585841238d7fe7"
+    },
+    {
+      "schema": "public",
+      "name": "get_signed_in_layer_mode_stacks_v1",
+      "arguments": "p_user_id uuid, p_fragrance_id uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_depth integer",
+      "sha256": "4be9e6b088058c106aa76146b30c3d9dac17f8f61cedb75e46a0f3377b29fe72"
+    },
+    {
+      "schema": "public",
+      "name": "get_signed_in_layer_mode_stacks_v2",
+      "arguments": "p_user_id uuid, p_fragrance_id uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_depth integer",
+      "sha256": "f56f7dbf0d3f9de15e4d0c11181127a8e32a4dc9d7ddb5ee44f2f6a3f657f14d"
+    },
+    {
+      "schema": "public",
+      "name": "get_signed_in_queue_json_v1",
+      "arguments": "p_user_id uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_queue_limit integer",
+      "sha256": "9ca8adaea13c7ccc76bc46a0845621b9c27df0e4b48764daee9a4716df06f546"
+    },
+    {
+      "schema": "public",
+      "name": "get_signed_in_recent_layer_rotation_exclusions_v1",
+      "arguments": "p_user_id uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_lookback_days integer",
+      "sha256": "adf640d2e1044bae903d58dc32b41f6a17f3cdc5e71a7239e884d4baf4e0f786"
+    },
+    {
+      "schema": "public",
+      "name": "get_signed_in_recent_layer_rotation_exclusions_v2",
+      "arguments": "p_user_id uuid, p_anchor_fragrance_id uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_lookback_days integer",
+      "sha256": "ba5c225b92b5275b7d03fb0c9233a7520e5755653f0b533537f887d8a5c68196"
+    },
+    {
+      "schema": "public",
+      "name": "get_similarity_reason_v1",
+      "arguments": "p_family_key text, p_score numeric",
+      "sha256": "51995bb8b500138a6398950fb84e72c6e0a753fa2a84a228a95e02a4624cfab7"
+    },
+    {
+      "schema": "public",
+      "name": "get_taste_mode_multiplier_v1",
+      "arguments": "p_taste_mode text, p_family_key text, p_weirdness_score numeric",
+      "sha256": "f2a6e685174a05e074526ee0eec55ff5e7f9f7d4ea5838dc78dfb8bff8ea9026"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_culinary_recipe_v1",
+      "arguments": "p_user uuid, p_context text, p_temperature numeric, p_wear_date date, p_hour integer, p_is_rainy boolean",
+      "sha256": "3f920e38b6238cf80c7616d663cfe66deaeaae4ec4d3ff5514163a28b0c10616"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_layer_pick_v1",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text, p_brand text",
+      "sha256": "8dc5b15df8b4297b9dab3e08605d29bd7c164404a21657b365ad8fa6616727c0"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_odara_decision_v1",
+      "arguments": "p_user_id uuid, p_context text, p_temperature numeric, p_brand text",
+      "sha256": "2cc39c0058e26dc061f9d4d3c2f6cdde9d6097e6323c3bdcfabf30fa3d66bedf"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_odara_decision_v2",
+      "arguments": "p_user_id uuid, p_context text, p_temperature numeric, p_brand text",
+      "sha256": "e57929476297825d2d77035bcbdb8a98347c3bfb2cc46e07342b95c9f20c7c2c"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_oracle_home_v1",
+      "arguments": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text",
+      "sha256": "0dae6c060453bf4742775653c011da692bbe0ebf4c2fe80545538dbf0240abd6"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_oracle_v1",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text, p_brand text",
+      "sha256": "21305227d8504f07343c63c2d8f36f7e746b3c3796ac42920e29ad78b16f8f8b"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_oracle_v2",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text, p_brand text",
+      "sha256": "52f1faac61b9d4a6f525c60c394e72df1d9224714a56a9a87d65e2e49069f07a"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_oracle_v3",
+      "arguments": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text",
+      "sha256": "d96de7ae42458bfa7776c6043eaaa082b5335ccb39612785f475ef4d86e53554"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_oracle_v3_broken_backup",
+      "arguments": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text",
+      "sha256": "b071ba73df82601851d1870b55bc89423ed2fdbe9f0ff834adfc329434de5263"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_oracle_v4_spread",
+      "arguments": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text",
+      "sha256": "b420822f5771f3393697bc458586c5357b92d831d4bf4105c39bdac537858f79"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_pick_owned_alexandria_v1",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text",
+      "sha256": "739b085f47fb4b39dde302acc20518dd06ddfa5b6426823c25b36a767bd695b4"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_pick_owned_v1",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text",
+      "sha256": "12a49ac66216309f67f823ed5b78975cbc74cfb33e2da51bc1efd70f2e926a84"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_pick_v1",
+      "arguments": "p_user_id uuid",
+      "sha256": "25c483866e59898ceac1b46e03ea875199ed07b7421d61f02f9a56e9be7c0db2"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_pick_v1",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text",
+      "sha256": "6c830c4752b774e7f8deb4a23ae5bb51df0f0dee9ff3076dd65d73da5759e8f0"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_pick_v2",
+      "arguments": "p_user_id uuid",
+      "sha256": "ce81e68db00accbdbe4e62526534c48d17d22c35dbcf5f8e97321b12a3a7fe5e"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_pick_v2",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text",
+      "sha256": "84350d85e512acdd38018dc1421f6751f7ff4b7e98751783a8346a3768ddccb1"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_pick_v3",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text, p_brand text",
+      "sha256": "709c20e349d4b65f569b928a19cce7b97a07b74b8f347a1f00570536874242f7"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_pick_weather_v1",
+      "arguments": "p_user_id uuid, p_temp_f numeric",
+      "sha256": "19c6cae653b8c5cfad9c4558c911e952ca19fcaf621a11367ee89e019088171c"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_pick_with_alternates_v1",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text",
+      "sha256": "da5b19df2fbec14cc9313f579f6feaa6f2b172c67768991730dda1c949032183"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_pick_with_alternates_v10",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text, p_brand text, p_limit integer",
+      "sha256": "3227c12bd51a97ff43f359d3889da6cdb01ce5394f0cd55cc1bed89a289e7270"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_pick_with_alternates_v11",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text, p_brand text, p_limit integer",
+      "sha256": "70f1b07d962ef77bed553b599a270cb027d2b0b8442b42904eadb5289e6671e7"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_pick_with_alternates_v12",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text, p_brand text, p_limit integer, p_wear_date text",
+      "sha256": "4b9391dffe8073a11587f7f2644bc39f3f56c3dc141997555017ba4c14c647b6"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_pick_with_alternates_v2",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text",
+      "sha256": "e5850ebe56221b2ac624add4e747bd4c083f5865729d2fd99812fc2f13b6e9b6"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_pick_with_alternates_v3",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text",
+      "sha256": "5d295f194ca58796c70d6310f75b38027f90a346005456960aa41b674f22550e"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_pick_with_alternates_v4",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text",
+      "sha256": "d974a3e16570b4aad0f4b78c5ce62994d524712600ddf21155eb09c5092dfb4c"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_pick_with_alternates_v5",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text",
+      "sha256": "6b0f784e64ac53bd24fe28f9ef375cd3b7bfe3fd4e34c9c935c75aa607ac1739"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_pick_with_alternates_v6",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text",
+      "sha256": "7aa5b70b8e1365f775ffc7c5b0313fac5b7d09aa001d2d57c3462bc6ddce8fd3"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_pick_with_alternates_v7",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text",
+      "sha256": "2cee7a3773aa26534731de42b2e3bc933611805c8d84749865efc55fef3e168a"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_pick_with_alternates_v8",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text",
+      "sha256": "e2b484ba81f5bb0607f834ea591c7a6101a2c8d5cd958127c678ca4d4a4ec85a"
+    },
+    {
+      "schema": "public",
+      "name": "get_todays_pick_with_alternates_v9",
+      "arguments": "p_user uuid, p_temperature numeric, p_context text, p_brand text, p_limit integer",
+      "sha256": "ff92cb66a48a8d6d2970b8d9140c5639352dd97d31ab5f7f956b5fcf2d4527c8"
+    },
+    {
+      "schema": "public",
+      "name": "get_user_collection_preferences_v1",
+      "arguments": "p_user_id uuid",
+      "sha256": "99c4d2a1156b5626cc4d1be960e47ea91ed624821ca51897d9c505c28876d5ac"
+    },
+    {
+      "schema": "public",
+      "name": "get_user_collection_taxonomy_v1",
+      "arguments": "p_user uuid",
+      "sha256": "c0ee1f5dee9d6bb0fdb3e3daaec42e98e6638928d2cf9e4a463171f9db38e031"
+    },
+    {
+      "schema": "public",
+      "name": "get_user_collection_wishlist_signals_v1",
+      "arguments": "p_user_id uuid",
+      "sha256": "2aac5a36b6164e27ed513d27853a3d5cd30744ed9ab9f9f811b55a78b0562e60"
+    },
+    {
+      "schema": "public",
+      "name": "get_user_dossier_taxonomy_v1",
+      "arguments": "p_user uuid",
+      "sha256": "fa6ee34894141e8ce52ccd677a2abbb8ca580e76d0df5713ad5fb72f9baa6c59"
+    },
+    {
+      "schema": "public",
+      "name": "get_user_experience_mode_v1",
+      "arguments": "p_user uuid",
+      "sha256": "078da5d8671caa735de3c4479e1a43a3c12e96df21d8a41e92f5b5899bb986d5"
+    },
+    {
+      "schema": "public",
+      "name": "get_user_fragrance_preference_signals_v1",
+      "arguments": "p_user_id uuid",
+      "sha256": "f349a96f1e047f991d6acae319ec1844f274248a9bae02ef300ffbda5ddf7931"
+    },
+    {
+      "schema": "public",
+      "name": "get_user_performance_profile",
+      "arguments": "p_user_id uuid",
+      "sha256": "6bbef3a8501378698f1cc68d12719998770e531785cf938a3117f265945cd2b1"
+    },
+    {
+      "schema": "public",
+      "name": "get_user_taste_constellation_v1",
+      "arguments": "p_user_id uuid",
+      "sha256": "4ee39fb240b29db65c0ad8bface6e739a65aea9613fc4f804f8047f3fb391c5a"
+    },
+    {
+      "schema": "public",
+      "name": "get_user_taste_mode_v1",
+      "arguments": "p_user_id uuid",
+      "sha256": "a013855abcf478ef8af2b516c1e102ae4f32b2851f00f3fc828267af61c902b5"
+    },
+    {
+      "schema": "public",
+      "name": "get_user_top_clusters_v1",
+      "arguments": "p_user_id uuid, p_limit integer",
+      "sha256": "5140ee4051b413c79f52a43fd66f59a951d95588afadcd803efed6fad4d93807"
+    },
+    {
+      "schema": "public",
+      "name": "get_user_top_clusters_v2",
+      "arguments": "p_user_id uuid, p_limit integer",
+      "sha256": "48187663735b2193c6285b5205c3d54295f7b06acbd7be9e1907a7eabbd7754a"
+    },
+    {
+      "schema": "public",
+      "name": "get_user_top_clusters_v3",
+      "arguments": "p_user_id uuid, p_limit integer",
+      "sha256": "652df08f28fc641a7fb5c75e2e3475c36b329d69618a5d12549c2e6e42ce5225"
+    },
+    {
+      "schema": "public",
+      "name": "get_verified_notes_v1",
+      "arguments": "p_fragrance_id uuid",
+      "sha256": "b2fa3dea3f880a6109537993e48fef5af708c09e57d9ca10e8a069dd306611db"
+    },
+    {
+      "schema": "public",
+      "name": "get_weather_multiplier",
+      "arguments": "p_temperature numeric, p_family text",
+      "sha256": "ded9b46b8a1b5cffcaa04f0c81db5f61f3c393a44b5cbc5b839db2ac01a151fe"
+    },
+    {
+      "schema": "public",
+      "name": "get_weather_multiplier_v2",
+      "arguments": "p_temperature numeric, p_family_key text",
+      "sha256": "c326cf9bb91e06038a37079e8f24b6ff1560abc9d42aef36d043be5ba35c18d4"
+    },
+    {
+      "schema": "public",
+      "name": "get_wed_sat_plan_v1",
+      "arguments": "p_user uuid, p_wed_date text, p_wed_temp numeric, p_thu_date text, p_thu_temp numeric, p_fri_date text, p_fri_temp numeric, p_sat_date text, p_sat_temp numeric, p_context text, p_wed_pick_name text, p_wed_layer_name text, p_anchor_1_name text, p_anchor_2_name text",
+      "sha256": "990b87b0f32cc113b786bcc98782c9666e92f215752e44b9ecd4d41095926c74"
+    },
+    {
+      "schema": "public",
+      "name": "get_week_plan_with_anchors_v1",
+      "arguments": "p_user uuid, p_wed_temp numeric, p_thu_temp numeric, p_fri_temp numeric, p_sat_temp numeric, p_wed_pick_name text, p_wed_layer_name text, p_anchor_1_name text, p_anchor_2_name text",
+      "sha256": "609fe9573faada7a359ac81a70c8be96fbe156a9f5cb93c5875457e632a04c1b"
+    },
+    {
+      "schema": "public",
+      "name": "get_weekly_planner_candidates_v1",
+      "arguments": "p_user uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text",
+      "sha256": "524e79345c8784a489e2eca18402d42dc326a30c8f3d343e8016cc645db2f960"
+    },
+    {
+      "schema": "public",
+      "name": "handle_auth_user_created",
+      "arguments": "",
+      "sha256": "671429bb4cf360ca2228b4f3fd9507b930cf9a870518d52cfb0ec8b6ee601d37"
+    },
+    {
+      "schema": "public",
+      "name": "handle_new_auth_user",
+      "arguments": "",
+      "sha256": "03dc6fd16337f356e99143024371a65c15fbfab2853a66d31a35901fdfdaad72"
+    },
+    {
+      "schema": "public",
+      "name": "ingest_curated_fragrances_batch",
+      "arguments": "p_rows jsonb",
+      "sha256": "c3f0635209c948f8a8b0d9141788cb2fc682cdac0470ec1fccb794ff1bb0a52b"
+    },
+    {
+      "schema": "public",
+      "name": "is_display_card_token_v1",
+      "arguments": "p_token_key text, p_token_label text",
+      "sha256": "5e81baf111cbbc0a7bab51d6f3293b0a3b1d4ae5170c0e69c047d03c2b41c1d9"
+    },
+    {
+      "schema": "public",
+      "name": "layer_blend_v1",
+      "arguments": "fragrance_a uuid, fragrance_b uuid, ratio_a numeric, ratio_b numeric",
+      "sha256": "1eefafd60942d8ef9ecd9a261a718e8af4e76aa67e12892d27d6e0f3d4c86de8"
+    },
+    {
+      "schema": "public",
+      "name": "layer_card_v1",
+      "arguments": "fragrance_a uuid, fragrance_b uuid, ratio_a numeric, ratio_b numeric",
+      "sha256": "9ff8386584d604f63e1a70111fb7cc527bd36f2ca32e86b3236ed5fadbe976f4"
+    },
+    {
+      "schema": "public",
+      "name": "layer_spray_pattern_from_resolved_fields_v1",
+      "arguments": "p_mode_entry jsonb",
+      "sha256": "d95b510d4f726dac9d532f073edaf8b8d430f5485ed5ef5ec1b01f9861a897c9"
+    },
+    {
+      "schema": "public",
+      "name": "link_perfumer_to_fragrance",
+      "arguments": "p_fragrance_id uuid, p_perfumer_name text, p_role text",
+      "sha256": "533d4ddccae6906d076b011caf778c4cd3d14eb859a74bb83cfd5f5a75cae31a"
+    },
+    {
+      "schema": "public",
+      "name": "list_numeric_metrics_v1",
+      "arguments": "p_schema text, p_table text",
+      "sha256": "aa73a467d58b41767ed7cc1ea613d8ae03c419976efee50eac7eb2d5141cbd6d"
+    },
+    {
+      "schema": "public",
+      "name": "log_fragrance_rating_reason_v1",
+      "arguments": "p_fragrance_id uuid, p_rating integer, p_reason_key text, p_rating_source text, p_rating_context text",
+      "sha256": "032a02abac863d682a7f08541380dae5542db465f5782697a4e22881972ec93e"
+    },
+    {
+      "schema": "public",
+      "name": "log_fragrance_rating_v1",
+      "arguments": "p_fragrance_id uuid, p_rating integer, p_rating_source text, p_rating_context text",
+      "sha256": "3ddce25a53f36837598a4010532cbd4cbcad7232bb068e78568a04413ecfd1c0"
+    },
+    {
+      "schema": "public",
+      "name": "log_layer_wear_event_v1",
+      "arguments": "p_user uuid, p_anchor_fragrance_id uuid, p_layer_fragrance_id uuid, p_context text, p_wear_date text",
+      "sha256": "43783d21904b2e997a75e205f94ed6e23f20608a21438932b697accad6c95fb8"
+    },
+    {
+      "schema": "public",
+      "name": "log_recommendation_set_v1",
+      "arguments": "p_session_id bigint, p_user_id uuid",
+      "sha256": "457519c406d184ee1910155f16a03ac1af48da405dbc303459019cbb1737f2c6"
+    },
+    {
+      "schema": "public",
+      "name": "log_scent_lock_v1",
+      "arguments": "p_user uuid, p_primary_fragrance_id uuid, p_secondary_fragrance_id uuid, p_context text, p_wear_date text, p_active_mood text, p_active_mode text, p_selection_type text, p_placement_setting text, p_spray_plan jsonb, p_event_source text, p_surface_type text, p_idempotency_key text, p_metadata jsonb",
+      "sha256": "2bac1b9af5707b2a1ae91334fd792015f42088176bfe64dc9cf50fbaaae93ec5"
+    },
+    {
+      "schema": "public",
+      "name": "log_scent_mood_event_v1",
+      "arguments": "p_user uuid, p_primary_fragrance_id uuid, p_secondary_fragrance_id uuid, p_context text, p_wear_date text, p_active_mood text, p_active_mode text, p_selection_type text, p_placement_setting text, p_spray_plan jsonb, p_event_source text, p_surface_type text, p_idempotency_key text, p_metadata jsonb, p_is_cycle boolean",
+      "sha256": "35e6009422240744a8f70857506e71152528b99ea662b86dc9ceee8da2fea5a3"
+    },
+    {
+      "schema": "public",
+      "name": "log_scent_save_v1",
+      "arguments": "p_user uuid, p_primary_fragrance_id uuid, p_secondary_fragrance_id uuid, p_context text, p_wear_date text, p_active_mood text, p_active_mode text, p_selection_type text, p_placement_setting text, p_spray_plan jsonb, p_event_source text, p_surface_type text, p_idempotency_key text, p_metadata jsonb",
+      "sha256": "4b387e59f3c8bd32a621b12c1ad8bf6794c9b977b8e7c51b4ab734862812b45d"
+    },
+    {
+      "schema": "public",
+      "name": "log_scent_skip_v1",
+      "arguments": "p_user uuid, p_primary_fragrance_id uuid, p_secondary_fragrance_id uuid, p_context text, p_wear_date text, p_active_mood text, p_active_mode text, p_selection_type text, p_placement_setting text, p_spray_plan jsonb, p_event_source text, p_surface_type text, p_idempotency_key text, p_metadata jsonb",
+      "sha256": "c85ee6ae9596b6202c28be1021415110eaacab2eaec1e1014cd477a5fe06d61b"
+    },
+    {
+      "schema": "public",
+      "name": "log_user_scent_decision_v1",
+      "arguments": "p_user uuid, p_action_type text, p_primary_fragrance_id uuid, p_secondary_fragrance_id uuid, p_context text, p_wear_date text, p_active_mood text, p_active_mode text, p_selection_type text, p_placement_setting text, p_spray_plan jsonb, p_event_source text, p_surface_type text, p_idempotency_key text, p_metadata jsonb",
+      "sha256": "3a80f7d4c701468295d582dc0f97c6faf8a270654cdc5186dbc3c85c530d8cb9"
+    },
+    {
+      "schema": "public",
+      "name": "log_user_wear_trial_v1",
+      "arguments": "p_user uuid, p_primary_fragrance_id uuid, p_secondary_fragrance_id uuid, p_decision_event_id uuid, p_context text, p_wear_date text, p_active_mood text, p_active_mode text, p_selection_type text, p_placement_setting text, p_wear_surface text, p_ratio_used jsonb, p_spray_plan jsonb, p_dominant_at_opening text, p_dominant_at_drydown text, p_masking_outcome text, p_perceived_coherence smallint, p_longevity_result_hours numeric, p_overall_reaction text, p_notes text, p_weather_at_test jsonb, p_metadata jsonb, p_event_source text, p_surface_type text, p_idempotency_key text",
+      "sha256": "3b1ef56631d1e15309b5fbcddd2cb3591da8ff3b95cf7feee26c6fa034eb5491"
+    },
+    {
+      "schema": "public",
+      "name": "make_match_key",
+      "arguments": "p_brand text, p_name text, p_release_year integer, p_concentration text",
+      "sha256": "6d8b0909c1280edbcce9c22d80f23da9f9eaecf3497dd05f411483342ea19ae1"
+    },
+    {
+      "schema": "public",
+      "name": "make_text_array_signature_v1",
+      "arguments": "p_values text[]",
+      "sha256": "3e60be5b7e8d994b2d5fe1eb618f614e3ca4f2d6e8c37cd73de2ce16c7416de8"
+    },
+    {
+      "schema": "public",
+      "name": "map_density",
+      "arguments": "t text",
+      "sha256": "82463d355fe1fb35bbde63e5de8d0781999dce5f52e918d79b3151104168f301"
+    },
+    {
+      "schema": "public",
+      "name": "map_diffusion_style",
+      "arguments": "t text",
+      "sha256": "465b6f09a6d16e6ee2bf707c1de784eba7c622891d742f0a39f3c02d8d182ff0"
+    },
+    {
+      "schema": "public",
+      "name": "map_primary_class",
+      "arguments": "t text",
+      "sha256": "c6577c1c5f1b91d823efdae3c2f1665e23832abaaa849e7c8b6e31cc39d3ce9e"
+    },
+    {
+      "schema": "public",
+      "name": "map_sweetness_type",
+      "arguments": "t text",
+      "sha256": "6e46fd5b47ffc852847b5bc6db75c2b3700e6e2ef32d97955db8fbc6355f53d9"
+    },
+    {
+      "schema": "public",
+      "name": "mark_current_recommendations_as_meh",
+      "arguments": "p_user_id uuid, p_limit integer",
+      "sha256": "c453dda313647438d1f6247220b64141fb204c50a479c2f396f02bd9d14ab300"
+    },
+    {
+      "schema": "public",
+      "name": "mark_recommendation_seen_v1",
+      "arguments": "p_user_id uuid, p_fragrance_id uuid",
+      "sha256": "b4b1c0e879b63bf55663dc3da97a2023f88e4d3c847325526fae01ee9f24bb5e"
+    },
+    {
+      "schema": "public",
+      "name": "mark_recommendations_as_meh",
+      "arguments": "p_user_id uuid, p_fragrance_ids uuid[]",
+      "sha256": "11b27995c96082ab3fc5a5186cd776b0d788dd3540baddc021243272d0bb1693"
+    },
+    {
+      "schema": "public",
+      "name": "match_recipes_for_layer_ordered_v1",
+      "arguments": "p_fragrance_a uuid, p_fragrance_b uuid",
+      "sha256": "69e50680232ed4b0983479f418e6ef99c1aed12bd3b547659583c412b0681d59"
+    },
+    {
+      "schema": "public",
+      "name": "match_recipes_for_layer_v1",
+      "arguments": "p_base_fragrance_id uuid, p_top_fragrance_id uuid",
+      "sha256": "1235e62c4ac40f648bf11b36a86ca646ab77568c9a6b25f61f75e21ba602934c"
+    },
+    {
+      "schema": "public",
+      "name": "match_recipes_for_single_v1",
+      "arguments": "p_fragrance_id uuid",
+      "sha256": "2b4f5f203516d1d97252ee75add1c0dc53d2bac2bccf25e4c378126802db1019"
+    },
+    {
+      "schema": "public",
+      "name": "match_recipes_from_notes",
+      "arguments": "p_notes text[]",
+      "sha256": "aa0d42a41bf1f333a9337e37991ca6b2f052b1563db5cdebe5b147f7e34ef3c7"
+    },
+    {
+      "schema": "public",
+      "name": "norm_identity_brand_v1",
+      "arguments": "p_brand text",
+      "sha256": "d0143769942b0bb159735c84e1f05e5f240965243c4e0ea465540ab2e68fd5f8"
+    },
+    {
+      "schema": "public",
+      "name": "norm_identity_concentration_v1",
+      "arguments": "p_concentration text",
+      "sha256": "42ba31013cf5a60cb6ae42867ff23b83d2e8df7953c55f8c61d7aa859c2ab7a6"
+    },
+    {
+      "schema": "public",
+      "name": "norm_identity_name_v1",
+      "arguments": "p_name text",
+      "sha256": "87195aa4b11c6392de964ee81f64ca4c6cb1a0c343b0d290ddbcb4b714966838"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_card_token_key_v1",
+      "arguments": "p_raw text",
+      "sha256": "4bd3b6158a09a30f5675f875123290e4ff1eb230f7f349e2840f091268c21409"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_concentration",
+      "arguments": "",
+      "sha256": "b7c2b6a5d1a548ec8153dbe4f5d89d4189dfc981c2b017c18e8017682e8e064a"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_concentration",
+      "arguments": "raw text",
+      "sha256": "a342b17f9e8c5ff0e99375992101c59f5f7903148d346eb97d3b148e3ed33fcf"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_culinary_template_key",
+      "arguments": "p_text text",
+      "sha256": "87e1601c457c7070b2233b84e13db0c80f360a25a195e5706e3962f165ae2808"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_culinary_term",
+      "arguments": "p_text text",
+      "sha256": "8eba535fafc794ae3e4dc08c06855ce4b83b810248604c56a88d9a12693f8231"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_fragrance_concentration",
+      "arguments": "",
+      "sha256": "79c5628c2872519a557dce6262e6c234b5005cb22bcaa802086a64cc8ddec180"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_fragrance_family_key",
+      "arguments": "",
+      "sha256": "d8ab7d0abe4f146f50a424a07f8240d67af8091287a78b223e40467d8fb2691b"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_fragrance_identity_text_v1",
+      "arguments": "p_text text",
+      "sha256": "623b37d0dafbf55764e38fff1dd7f0e3a3e433b5bea1b3504575824b251a03fa"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_fragrance_name",
+      "arguments": "txt text",
+      "sha256": "7c314e20c94b3964acd5da1e32939089a93076e9aff8cec21b782978d30bdeb2"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_fragrance_profile_display_note_label_v1",
+      "arguments": "p_note text",
+      "sha256": "0a7b636a33a9bf30709a883945609eb73a659c7036a6597f5073abddcb306b02"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_guest_alternate_bundle_v1",
+      "arguments": "p_alt jsonb",
+      "sha256": "2aebd420ff881317ce0531c7261164c347a401cb5b024b4f592f1a5da8dbb9ce"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_guest_alternate_bundle_v2",
+      "arguments": "p_alt jsonb",
+      "sha256": "e872e87626e8d8b5a1b16fecfebafd122f2d79d29b96fbebacea40300ec61f3c"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_guest_compare_key_v1",
+      "arguments": "p_text text",
+      "sha256": "1dea9b2f331696c03d0754a1afb9b9bdc72d1787217d11713e4d47e9cb85e212"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_guest_layer_entry_v1",
+      "arguments": "p_layer jsonb",
+      "sha256": "8d962719b9c95e6908a5178dd5152790e8688c2c49ac4825bcd8e705f79c28fa"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_guest_layer_entry_v2",
+      "arguments": "p_layer jsonb",
+      "sha256": "c38b15a74cf319bcbf403bc8551a96785bda71c38baeb2549640ffca5d345a52"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_guest_mode_stack_v1",
+      "arguments": "p_mode jsonb, p_mode_key text",
+      "sha256": "bbfd112c1106d2953457664f1a719ccb9037715456d55ff8218e3abe3ebf8144"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_guest_mode_stack_v2",
+      "arguments": "p_mode jsonb, p_mode_key text",
+      "sha256": "5f8c55cc045dc012e9fe9c318904de831c9167981bb486c587f5f65c030d5a83"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_note_key_v1",
+      "arguments": "p_text text",
+      "sha256": "538cc9e3a8166dba36875bf8b6e941dbb2845c1fbaf3b2fa7349d9c1e82fb0ec"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_performance_term_v1",
+      "arguments": "p_value text",
+      "sha256": "cec60f5d92ca7ddf4ab97778ec6dc506eeadc663252e26fbd2068cc79dc9d315"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_scent_text_v1",
+      "arguments": "p_text text",
+      "sha256": "6a5c2993840e5dc7417ac2757f2f1087b1b2adcb5c47b0aabfed213303462b31"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_signed_in_alternate_row_v1",
+      "arguments": "p_alt jsonb",
+      "sha256": "9337fe934029859e01e8a7f7f43ce8c9db4ee2155b9b7f9fb258240af9c110cb"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_signed_in_layer_mode_entry_v1",
+      "arguments": "p_mode_entry jsonb",
+      "sha256": "81b6591ad23076040e6f75b08b45ebf3ea0decb1a5e6855e28bd71db29bc8dad"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_signed_in_layer_mode_entry_v2",
+      "arguments": "p_mode_entry jsonb",
+      "sha256": "dfe207df965b7eb562cb716bdae4eb5b82948d49060f64133c680e5a6b59c8b8"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_signed_in_layer_mode_entry_v3",
+      "arguments": "p_mode_entry jsonb",
+      "sha256": "0d40ccb542a5a452fd53b75b23b302429e19f9eda44ada71c487313a19dfb252"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_signed_in_oracle_layer_entry_v1",
+      "arguments": "p_layer jsonb",
+      "sha256": "6836c757147d0878ebfadfea7206dc5d561e08209fad5d6a7643bc0ec395de1d"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_signed_in_oracle_layer_entry_v2",
+      "arguments": "p_layer jsonb",
+      "sha256": "c20700fdd44551803075e9af5ac8a7ab4395cab6e02a0f9d6ec17dbe34b73002"
+    },
+    {
+      "schema": "public",
+      "name": "normalize_text_array",
+      "arguments": "p_arr text[]",
+      "sha256": "1cc81fdc526890a7aa6e28d40df5f3adaaabfd9f98538992728d175520e632fe"
+    },
+    {
+      "schema": "public",
+      "name": "note_weight_score_v1",
+      "arguments": "p_notes text[], p_targets text[], p_weight numeric",
+      "sha256": "6b3ed7b82255d256cd590f99d5c0653555fd679e241063a1494dd586c0e2ef90"
+    },
+    {
+      "schema": "public",
+      "name": "odara_recipe_resolve_best_public_v1",
+      "arguments": "p_note_keys_a text[], p_note_keys_b text[]",
+      "sha256": "11c700dcefc730de6992059b9479042f68b7799a819740593572aa412dd4f994"
+    },
+    {
+      "schema": "public",
+      "name": "odara_recipe_resolve_best_public_v2",
+      "arguments": "p_note_keys_a text[], p_note_keys_b text[]",
+      "sha256": "f213b40650cdf0fe83ffb9ea51e00fe70051a4356eee91d572903ceb15837067"
+    },
+    {
+      "schema": "public",
+      "name": "odara_recipe_resolve_for_fragrance_public_v1",
+      "arguments": "p_fragrance_id uuid",
+      "sha256": "adff5fcbb99cfa33393516dcc90ba74084681b16c45c88ad7e05fa1dccc12ad0"
+    },
+    {
+      "schema": "public",
+      "name": "odara_recipe_resolve_for_fragrance_public_v2",
+      "arguments": "p_fragrance_id uuid",
+      "sha256": "f4386bb923e0fbafab60145ed8fb5b804c02857e4ef09a33e4225cada4ba8551"
+    },
+    {
+      "schema": "public",
+      "name": "odara_recipe_resolve_for_fragrance_public_v3",
+      "arguments": "p_fragrance_id uuid",
+      "sha256": "df441d79c13a91286b8de1b182b1115d12b84d9da63ade49015d230a0c5c6ecf"
+    },
+    {
+      "schema": "public",
+      "name": "odara_recipe_resolve_for_pair_public_v1",
+      "arguments": "p_fragrance_id_a uuid, p_fragrance_id_b uuid",
+      "sha256": "3b7b82959ea082975bef92d38244b7239cea27ce7d4bfcae311b0030fa2f9772"
+    },
+    {
+      "schema": "public",
+      "name": "odara_recipe_resolve_for_pair_public_v2",
+      "arguments": "p_fragrance_id_a uuid, p_fragrance_id_b uuid",
+      "sha256": "cd439521869c6adb5cea162b57c8046fa3e42e5fa7d59a6d38e35015f455b598"
+    },
+    {
+      "schema": "public",
+      "name": "odara_recipe_resolve_for_pair_public_v3",
+      "arguments": "p_fragrance_id_a uuid, p_fragrance_id_b uuid",
+      "sha256": "82d327be26bd1aa3681390a3b32b341483277408435ac2e9fb41b2e74c1fb277"
+    },
+    {
+      "schema": "public",
+      "name": "odara_touch_updated_at",
+      "arguments": "",
+      "sha256": "9481164a9010c7d8f4842045782b812810510a4a2c5874720f79ef9973504e52"
+    },
+    {
+      "schema": "public",
+      "name": "parse_accords_v1",
+      "arguments": "p_csv text",
+      "sha256": "75255e6564656b896cdb99258bfb7bca9f693fa8b133048fa640b14ef190ac99"
+    },
+    {
+      "schema": "public",
+      "name": "performance_feature_refresh_runs_v1_stamp_metadata",
+      "arguments": "",
+      "sha256": "2eafbfc6307b3c535d6bbc37146def3c621e846a84478f576717cbce6d379168"
+    },
+    {
+      "schema": "public",
+      "name": "pick_canonical_fragrance_v1",
+      "arguments": "p_name_norm text, p_brand_norm text",
+      "sha256": "50ccd13d8889b218fa7240c1bd968fa7abf9948d59ab14ebb0406b92d6d7ff1b"
+    },
+    {
+      "schema": "public",
+      "name": "preference_status_rank_v1",
+      "arguments": "p_status text",
+      "sha256": "71ae21a44118fd17dc1d3387c9fa47e685aa9d0b53dc3095041e2977e1b13211"
+    },
+    {
+      "schema": "public",
+      "name": "promote_fragrance_official_concentration_v1",
+      "arguments": "p_payloads jsonb, p_actor_label text, p_dry_run boolean",
+      "sha256": "d75b36f64878f0caa221be522c1a03ecee03d2e35c8361360bf5b0787e4c4daf"
+    },
+    {
+      "schema": "public",
+      "name": "promote_fragrance_text_enrichment_notes_only_v1",
+      "arguments": "p_fragrance_ids text[], p_actor_label text, p_reason text, p_dry_run boolean, p_refresh_after_promotion boolean",
+      "sha256": "2ce60557b9a42cc89873a30e8c614766f77bbdb883f618be8c6892d2e10797f0"
+    },
+    {
+      "schema": "public",
+      "name": "promote_fragrance_text_enrichment_v1",
+      "arguments": "p_fragrance_ids text[], p_actor text, p_dry_run boolean, p_allow_overwrite boolean, p_run_performance_refresh boolean",
+      "sha256": "8a756d6e4a9677155a9928f9849e8c4d2bbbd3a100ed6a8807bf38e1bc420625"
+    },
+    {
+      "schema": "public",
+      "name": "promote_recipe_import_batch_v1",
+      "arguments": "p_batch_id bigint, p_promoted_by text, p_dry_run boolean",
+      "sha256": "f27d4d48410c7c02f92bcf4fd51d52866179ca74a65fcdd1a0cc827c81728b00"
+    },
+    {
+      "schema": "public",
+      "name": "promote_recipe_import_stage_v1",
+      "arguments": "p_stage_recipe_id bigint, p_promoted_by text",
+      "sha256": "c9c665fa6e0d6bb0fc7828dfc45bc38707095839fa251d3b87435b78e9e8e65c"
+    },
+    {
+      "schema": "public",
+      "name": "propose_fragrance_taxonomy_v1",
+      "arguments": "p_fragrance_ids uuid[], p_actor_label text, p_dry_run boolean",
+      "sha256": "7f7fd1569832553701c3c7dff3bbc262a4c883dd353767a92dbc0867982514ee"
+    },
+    {
+      "schema": "public",
+      "name": "propose_fragrance_taxonomy_v1_official_notes_only",
+      "arguments": "p_fragrance_ids uuid[], p_actor_label text, p_dry_run boolean",
+      "sha256": "3bd6c5feeb417078a962712ef70637c7e28ff77297e80290dce21686aac4c16d"
+    },
+    {
+      "schema": "public",
+      "name": "propose_fragrance_taxonomy_v1_provider_promoted",
+      "arguments": "p_fragrance_ids uuid[], p_actor_label text, p_dry_run boolean",
+      "sha256": "f48ea1ad91b226f0a3b6104957123ae50cd004bebcb48c308cec6252661e2057"
+    },
+    {
+      "schema": "public",
+      "name": "propose_fragrance_taxonomy_v2",
+      "arguments": "p_fragrance_ids uuid[], p_actor_label text, p_dry_run boolean",
+      "sha256": "ab0178f248cfc75bbe3f54c8eb9bf857d55bf82068bdfb8b377d57de02b12c3f"
+    },
+    {
+      "schema": "public",
+      "name": "propose_fragrance_taxonomy_v21_provider_promoted",
+      "arguments": "p_fragrance_ids uuid[], p_actor_label text, p_dry_run boolean",
+      "sha256": "41c166a3ac1177fefb8f9f834ae7f850c4330d760ea441debab276d01435cc88"
+    },
+    {
+      "schema": "public",
+      "name": "propose_fragrance_taxonomy_v2_provider_promoted",
+      "arguments": "p_fragrance_ids uuid[], p_actor_label text, p_dry_run boolean",
+      "sha256": "f6818970f91151a35df234b16037bb2f00788370b96cfc504b4955cbcdb93f94"
+    },
+    {
+      "schema": "public",
+      "name": "propose_fragrance_taxonomy_v3_official_source_backfill",
+      "arguments": "p_fragrance_ids uuid[], p_actor_label text, p_dry_run boolean",
+      "sha256": "a12d1b71a875337354255f6ec31926dcdd0b1adebfacd21aeb130f1a7d02a659"
+    },
+    {
+      "schema": "public",
+      "name": "propose_fragrance_taxonomy_v4_official_source_queue",
+      "arguments": "p_fragrance_ids uuid[], p_actor_label text, p_dry_run boolean",
+      "sha256": "8561c2b61b485b23041a0887f23330e264fc3d782867cca519d67722e3ff87db"
+    },
+    {
+      "schema": "public",
+      "name": "recipe_copy_descriptor_phrase_v1",
+      "arguments": "p_descriptor_key text",
+      "sha256": "f767f899214509da6239ce8b6b0b72d24140a65a1a562176db31941a2b9ebec4"
+    },
+    {
+      "schema": "public",
+      "name": "recipe_copy_humanize_key_v1",
+      "arguments": "p_key text",
+      "sha256": "6e63a52c840469f13d624c815b1a42c42ef742e2da7ad2dea63b18a14b28fcbe"
+    },
+    {
+      "schema": "public",
+      "name": "recipe_copy_mode_effect_phrase_v1",
+      "arguments": "p_mode_key text",
+      "sha256": "eed1d64cfbb7ddfdb1b5a095f5f2e276c177294ed7c16bcc5fbd3176de6c5ba0"
+    },
+    {
+      "schema": "public",
+      "name": "recipe_copy_terms_from_text_v1",
+      "arguments": "p_text text",
+      "sha256": "504f7f5cec61b48f5af5ac02f5f61247fecbe8c8b8418d94cd78bef4c4e1dcd1"
+    },
+    {
+      "schema": "public",
+      "name": "recipe_copy_terms_from_tokens_v1",
+      "arguments": "p_tokens jsonb",
+      "sha256": "efc2425a8897924c50a4f8981843addf948481c745e3122f05d35075fe704fcd"
+    },
+    {
+      "schema": "public",
+      "name": "recipe_layer_mode_to_guest_mode_v1",
+      "arguments": "p_mode jsonb",
+      "sha256": "a8b4c4a225c1046ce425d0b6dccd43129ec7f396c67ad38be402a814e0b068e8"
+    },
+    {
+      "schema": "public",
+      "name": "recompute_user_axis_profile",
+      "arguments": "p_user_id uuid",
+      "sha256": "2d8fa1a4045eb19d4b1af9c7cea5ae5b4490ed33a40a0b93068ccb7691077014"
+    },
+    {
+      "schema": "public",
+      "name": "recompute_user_collection_truth_cache_all_v1",
+      "arguments": "",
+      "sha256": "251fc804f9bdf20d017b2bd60c09a319c5abc4e5659f8aa19215ae29e940d623"
+    },
+    {
+      "schema": "public",
+      "name": "recompute_user_collection_truth_key_v1",
+      "arguments": "p_user uuid, p_norm_brand text, p_norm_name text",
+      "sha256": "d427e6be2857d976dde68fe5f1f72cad5a75d88c2c50fcdb2d62b63752270dba"
+    },
+    {
+      "schema": "public",
+      "name": "recompute_user_profile",
+      "arguments": "p_user_id uuid",
+      "sha256": "06d98bdd86ed93af4aac200fa1b6aef0f8f8cf50ee789787fe857eaff4e6bce1"
+    },
+    {
+      "schema": "public",
+      "name": "recompute_user_taste_profile_v1",
+      "arguments": "p_user_id uuid",
+      "sha256": "a95ff077687be015ff98ac7fdd19e26f23a40db861bd303adba2e4fb49de617f"
+    },
+    {
+      "schema": "public",
+      "name": "record_fragrance_identity_metadata_evidence_v1",
+      "arguments": "p_payloads jsonb, p_actor_label text, p_dry_run boolean",
+      "sha256": "4852c618450d5723b10f41807d33c649a340e580fc16815ea97a72514f04e148"
+    },
+    {
+      "schema": "public",
+      "name": "record_fragrance_intake_identity_candidates_v1",
+      "arguments": "p_intake_request_id uuid, p_candidates jsonb, p_actor text, p_dry_run boolean",
+      "sha256": "f3f922a0b9c86410f029053153f998a3a815d7f007379928227be31a10b73435"
+    },
+    {
+      "schema": "public",
+      "name": "record_fragrance_official_source_evidence_v1",
+      "arguments": "p_evidence_payloads jsonb, p_actor_label text, p_dry_run boolean",
+      "sha256": "66cf892048b1a9e9dd07a76a5e35bdad5f922e23e17f83bf28882798f68487ff"
+    },
+    {
+      "schema": "public",
+      "name": "record_fragrance_provider_intelligence_v1",
+      "arguments": "p_payloads jsonb, p_actor_label text, p_dry_run boolean",
+      "sha256": "23141ff99275e465bd8d1e0e71fa524298cd6ed9173a769e057795c5cac1c043"
+    },
+    {
+      "schema": "public",
+      "name": "refresh_all_fragrance_features",
+      "arguments": "",
+      "sha256": "c15ecde4ff28feab8e953f024e7f7794d35e0e5e7116a16a4514e4a915074fcd"
+    },
+    {
+      "schema": "public",
+      "name": "refresh_fragrance_card_token_cache_all_v1",
+      "arguments": "p_limit integer",
+      "sha256": "aed65ac9d97da2a79ccee7f708e7ed1b299396c4c8ea622f61f2289c191c550d"
+    },
+    {
+      "schema": "public",
+      "name": "refresh_fragrance_card_token_cache_v1",
+      "arguments": "p_fragrance_id uuid, p_limit integer",
+      "sha256": "4af59cc4fb0e08df0c00a6ac8c04d4df3336687ec55d3c7705921418c90d81bf"
+    },
+    {
+      "schema": "public",
+      "name": "refresh_fragrance_feature_row",
+      "arguments": "p_fragrance_id uuid",
+      "sha256": "77a7a653ec190403e91a20e77870ac1b7d7e3670159ac1605edbf9b1519e04ce"
+    },
+    {
+      "schema": "public",
+      "name": "refresh_fragrance_performance_features_v1",
+      "arguments": "p_fragrance_id uuid",
+      "sha256": "e4797306f5100cb878bbb1bdf812bc422789420f697a5cedc9ed287ca1c4a0c3"
+    },
+    {
+      "schema": "public",
+      "name": "refresh_fragrance_recipe_mapped_cache_v2",
+      "arguments": "p_fragrance_id uuid",
+      "sha256": "2e8c65c451a418a6536bd6329c515e53427b16c9f872b894064c50769e3a7bca"
+    },
+    {
+      "schema": "public",
+      "name": "refresh_fragrance_recipe_term_cache_v1",
+      "arguments": "p_fragrance_id uuid",
+      "sha256": "322be9c576a506330179acf4733ac7bae59417e3ae2c7fb0a11043a57cb1d841"
+    },
+    {
+      "schema": "public",
+      "name": "refresh_taxonomy_operationalization_queue_current_v1",
+      "arguments": "p_actor_label text, p_reason text, p_refresh_scope text, p_fragrance_ids uuid[]",
+      "sha256": "5090f08cb0d4fc19ca53e1c04460ab3d1e7ac2e606815b9ac66b754424476a76"
+    },
+    {
+      "schema": "public",
+      "name": "refresh_user_daily_exploration_v1",
+      "arguments": "p_user_id uuid, p_date date",
+      "sha256": "cf41d108fba6df93475cac05a1f8a20979885fc5d8169b48e45ae3ef710c1a14"
+    },
+    {
+      "schema": "public",
+      "name": "register_fragrance_redirect_v1",
+      "arguments": "p_duplicate_fragrance_id uuid, p_canonical_fragrance_id uuid, p_reason text",
+      "sha256": "e58e7236e8bf3fb2f7fd16dd153d85248703bb21904dccb1cc651347d49f540d"
+    },
+    {
+      "schema": "public",
+      "name": "remap_user_collection_to_canonical_v1",
+      "arguments": "",
+      "sha256": "c2ffa1875873e2c757f7cbbcb50862be45cbc2668de2e176bb740894ace26ab8"
+    },
+    {
+      "schema": "public",
+      "name": "resolve_best_recipe_cached_internal_v1",
+      "arguments": "p_note_keys_a text[], p_note_keys_b text[]",
+      "sha256": "73a6064cb8d8a59443eff877dcdad76e827f71aa06036ce36cf00a8cca522357"
+    },
+    {
+      "schema": "public",
+      "name": "resolve_best_recipe_from_note_keys_v1",
+      "arguments": "p_note_keys_a text[], p_note_keys_b text[]",
+      "sha256": "a471dcc2665b14da44186c117a5986bcce3cc2e6f9736c39320c78b2cb3177a7"
+    },
+    {
+      "schema": "public",
+      "name": "resolve_best_recipe_with_gap_fill_v1",
+      "arguments": "p_note_keys_a text[], p_note_keys_b text[]",
+      "sha256": "c97c36547a9c815d72d7a7fad717120008ce6c92b20be6e397b5c1371206870c"
+    },
+    {
+      "schema": "public",
+      "name": "resolve_culinary_output_v1",
+      "arguments": "p_signals text[], p_top_category text, p_edible_realism numeric, p_abstraction_penalty numeric, p_harsh_penalty numeric",
+      "sha256": "c498ec5e107027885a9a2bddc3b06520559b4c51fb1e204fd6d11a4091647829"
+    },
+    {
+      "schema": "public",
+      "name": "resolve_fragrance_intake_request_v1",
+      "arguments": "p_request_id uuid, p_canonical_fragrance_id uuid, p_actor_label text, p_dry_run boolean",
+      "sha256": "2266185279e13ebaec99db02a557d8b819f7f23b8342620abd293b9705651943"
+    },
+    {
+      "schema": "public",
+      "name": "resolve_fragrance_name_best_v1",
+      "arguments": "p_input text",
+      "sha256": "1705b519c6e14ae0b9363eba76db0e4b5706bcfe5930fc3b43eb0bb9560e0b13"
+    },
+    {
+      "schema": "public",
+      "name": "resolve_fragrance_name_v1",
+      "arguments": "p_input text",
+      "sha256": "923d4c6d94274f899c4251ca14168e2b1793cd276c138f63beb6cd619f369785"
+    },
+    {
+      "schema": "public",
+      "name": "resolve_guest_standard_style_for_context_v1",
+      "arguments": "p_base_style_key text, p_context text",
+      "sha256": "bcfe952f44906800392a77524c1dc3d8bb2be71a1d5ac66f29d729bbab180f00"
+    },
+    {
+      "schema": "public",
+      "name": "resolve_layer_spray_pattern_v1",
+      "arguments": "p_anchor_fragrance_id uuid, p_layer_fragrance_id uuid, p_context text, p_mode text",
+      "sha256": "89574104934c02d2bdbdeb8006ee461560847e5572e9f4fe122e902996e46a68"
+    },
+    {
+      "schema": "public",
+      "name": "resolve_note_key_v1",
+      "arguments": "p_text text",
+      "sha256": "245362e5570370d6a6efe99669dc8fa40be7216ee359ca5696fd75f675d936d2"
+    },
+    {
+      "schema": "public",
+      "name": "resolve_odara_layer_spray_plan_v1",
+      "arguments": "p_bottle_a uuid, p_bottle_b uuid, p_context text, p_weather text, p_requested_spray_band text",
+      "sha256": "e4d1a48557a38e0a80d04a30695fa064123643add0b915a3e61ce4c13125bedf"
+    },
+    {
+      "schema": "public",
+      "name": "resolve_odara_mode_v1",
+      "arguments": "p_fragrance_id uuid, p_context text, p_weather text, p_requested_mode text",
+      "sha256": "acefcc25334aaddf00a5011069fc94011b6cd79c36d2ab7217e5f8491b466de2"
+    },
+    {
+      "schema": "public",
+      "name": "resolve_odara_pair_v1",
+      "arguments": "p_bottle_a uuid, p_bottle_b uuid, p_context text, p_weather text",
+      "sha256": "e0f4d80d08c511e561eeb55f491a4c5bc9c01fa5f035ca1d73af10ae96e78378"
+    },
+    {
+      "schema": "public",
+      "name": "resolve_odara_placement_recipe_v1",
+      "arguments": "p_fragrance_id uuid, p_context text, p_weather text, p_requested_mode text",
+      "sha256": "9869e0be8d798c759135e173afaf479c95c1d7f841bd809e524f9f4ad393e191"
+    },
+    {
+      "schema": "public",
+      "name": "resolve_odara_spray_plan_v1",
+      "arguments": "p_fragrance_id uuid, p_context text, p_weather text, p_requested_mode text, p_requested_spray_band text",
+      "sha256": "bf12d3a8b9c13f1686610b11e8a750fe6c4f69fd8f85ac76f48c75eba5ceed56"
+    },
+    {
+      "schema": "public",
+      "name": "resolve_odara_weather_band_v1",
+      "arguments": "p_temperature numeric",
+      "sha256": "50d618f591f927de82165a59849b9d9637fb48c4de83d57f1cbb22ccf91814b6"
+    },
+    {
+      "schema": "public",
+      "name": "resolve_recipe_for_fragrance_cached_internal_v1",
+      "arguments": "p_fragrance_id uuid",
+      "sha256": "c97785fed3b114c28c63d5c39288718dfdd38e3c57acd635d3f9aa031c8b8ded"
+    },
+    {
+      "schema": "public",
+      "name": "resolve_recipe_for_pair_cached_internal_v1",
+      "arguments": "p_fragrance_id_a uuid, p_fragrance_id_b uuid",
+      "sha256": "a9615b5bc27f56d27e7d9643833ac98445aeb028a7bb91e95066bdbef71251a2"
+    },
+    {
+      "schema": "public",
+      "name": "resolve_recipe_from_note_keys_v1",
+      "arguments": "p_note_keys_a text[], p_note_keys_b text[], p_top_n integer",
+      "sha256": "29d8e2002bbedf7c8cec68cfa3716af9f1c3fe7c38c499b22fb8ddf22169a12d"
+    },
+    {
+      "schema": "public",
+      "name": "resolve_wardrobe_role_v1",
+      "arguments": "p_scent_role text, p_family_key text, p_accords text[], p_notes text[], p_projection_score numeric, p_longevity_score numeric",
+      "sha256": "10d5bd2fa141d2ecefc8e2ff41e9e39d83a8f97778c3124b83e09fc94a2efc50"
+    },
+    {
+      "schema": "public",
+      "name": "revert_fragrance_text_enrichment_promotion_v1",
+      "arguments": "p_fragrance_ids text[], p_actor_label text, p_reason text, p_dry_run boolean, p_refresh_after_revert boolean",
+      "sha256": "76b62efe4512e41b6037c98cdd34074991cf807083a405d7eabcd483e52903ed"
+    },
+    {
+      "schema": "public",
+      "name": "rls_auto_enable",
+      "arguments": "",
+      "sha256": "dd9ce3fd3905d621611cf0ea2e7591bada6d61f827445cfa2afe27e69b03f271"
+    },
+    {
+      "schema": "public",
+      "name": "safe_cosine_similarity",
+      "arguments": "v1 vector, v2 vector",
+      "sha256": "2fac7c7ff6978ad7f32c93a709de094254f27e3188973d7a3a3e4b897893e613"
+    },
+    {
+      "schema": "public",
+      "name": "safe_insert_fragrance_v1",
+      "arguments": "p_name text, p_brand text, p_family_key text, p_concentration text",
+      "sha256": "d1dee9d78b109db42b1dd2417f51e84aa57b4397a33b1bbab0c334071cf25286"
+    },
+    {
+      "schema": "public",
+      "name": "save_layer_combo_v1",
+      "arguments": "p_user_id uuid, p_fragrance_a uuid, p_fragrance_b uuid, p_ratio_a numeric, p_ratio_b numeric, p_combo_title text",
+      "sha256": "360d27a16aaf658e0bfad1376675fc396ecbd81db2fedf9afe39da78ec6ba72e"
+    },
+    {
+      "schema": "public",
+      "name": "save_layer_combo_v2",
+      "arguments": "p_user_id uuid, p_fragrance_a uuid, p_fragrance_b uuid, p_ratio_a numeric, p_ratio_b numeric, p_combo_title text",
+      "sha256": "1f7909c7dc6a602b46fad9a6aeb7832ba46b4a244ff6db116243a9a9c953ec3d"
+    },
+    {
+      "schema": "public",
+      "name": "save_recipe_for_day_v1",
+      "arguments": "p_user_id uuid, p_wear_date date, p_context text, p_payload jsonb",
+      "sha256": "5c4cdb6769665f6eecc0fd192030492063a6a5758ae3492ba7b67489cfaa4195"
+    },
+    {
+      "schema": "public",
+      "name": "scent_term_slugify_v1",
+      "arguments": "p_label text",
+      "sha256": "300c477a76278d90447deb018b52782f912960041edfd7c1b11b958436983a7c"
+    },
+    {
+      "schema": "public",
+      "name": "search_odara_v1",
+      "arguments": "p_user uuid, p_query text, p_in_collection_only boolean, p_limit_per_section integer",
+      "sha256": "a8c4c8827266a5614e7145edfa1be95d602ad4781d78710d645402e32fd99313"
+    },
+    {
+      "schema": "public",
+      "name": "search_odara_v2",
+      "arguments": "p_user uuid, p_query text, p_in_collection_only boolean, p_limit_per_section integer",
+      "sha256": "196005b58181b6e0b2fff37dc71638e1063bff6c6ba78ab6e0552732e7c09646"
+    },
+    {
+      "schema": "public",
+      "name": "search_odara_v3",
+      "arguments": "p_user uuid, p_query text, p_in_collection_only boolean, p_limit_per_section integer",
+      "sha256": "e44814a6c2d0c966526c6b32972cf7f99a8584eae87bae5eccbe29ccb6a746f6"
+    },
+    {
+      "schema": "public",
+      "name": "seed_hero_layer_modes_v1",
+      "arguments": "p_payload jsonb",
+      "sha256": "04104c632df6fabe42686ce41f16a737f10ffa3c4e481d005c5dfaf15c5f403e"
+    },
+    {
+      "schema": "public",
+      "name": "select_my_fragrance_intake_identity_candidate_v1",
+      "arguments": "p_candidate_id uuid",
+      "sha256": "36ed014fb9e800966f640e48351c1d0ecaa3168914829f805240f4f84f9c9c5f"
+    },
+    {
+      "schema": "public",
+      "name": "semantic_overlap_score_v1",
+      "arguments": "p_user uuid, p_fragrance uuid",
+      "sha256": "ea8f8552e7ac189fd7c05df0578ba4ad9dc14db16366a1e872b77978e10f08ca"
+    },
+    {
+      "schema": "public",
+      "name": "set_updated_at",
+      "arguments": "",
+      "sha256": "f997b8d1324bf2112ffa7829fdc5f0ee799caf56a1cbef9a9d34fcc09ffb764c"
+    },
+    {
+      "schema": "public",
+      "name": "set_updated_at_fragrance_verified_notes",
+      "arguments": "",
+      "sha256": "e059f44499819edb4afbde6ca4a480f6d87daa033d7874895513359b17486a88"
+    },
+    {
+      "schema": "public",
+      "name": "set_updated_at_recipes",
+      "arguments": "",
+      "sha256": "680046c61a27d5a394b7779ddeb4b35f421c8fb5080c86c57f151f368ee2976f"
+    },
+    {
+      "schema": "public",
+      "name": "set_updated_at_saved_recipes_v1",
+      "arguments": "",
+      "sha256": "444c235470ec1141c93c0f1560ad4948f0f1601a730085a67626e893da3492cd"
+    },
+    {
+      "schema": "public",
+      "name": "set_updated_at_v1",
+      "arguments": "",
+      "sha256": "dd8d10dfcfbd9a18249f63fd2bbbd6ba6a90a49b506df3376b9936906234cc1f"
+    },
+    {
+      "schema": "public",
+      "name": "set_user_collection_updated_at",
+      "arguments": "",
+      "sha256": "54440f7498635797fd97267ec3f2f0e6c788c41a7098c22608240ee29d9c8adf"
+    },
+    {
+      "schema": "public",
+      "name": "set_user_collection_wishlist_v1",
+      "arguments": "p_fragrance_id uuid, p_next_active boolean, p_source text",
+      "sha256": "5ac01241c7a3082b42bc650e8aa7cd3ccf19932e7baf7c7d95cd1ad4a63496ab"
+    },
+    {
+      "schema": "public",
+      "name": "set_user_fragrance_favorite_v1",
+      "arguments": "p_fragrance_id uuid, p_favorite boolean, p_source text",
+      "sha256": "db5020025b3902e92be6803df619286f7510a14cb99afcdcc094442017f6e213"
+    },
+    {
+      "schema": "public",
+      "name": "set_user_fragrance_preference_v1",
+      "arguments": "p_fragrance_id uuid, p_next_state text, p_source text",
+      "sha256": "45c07c22d73205fa09f7d8a5055c51cd7f3108b3b20e42cdab54bd952a2575a2"
+    },
+    {
+      "schema": "public",
+      "name": "set_user_fragrance_retired_v1",
+      "arguments": "p_fragrance_id uuid, p_retired boolean, p_source text",
+      "sha256": "4dcc19ee0d3b44039657c5e9f7e99bd4cc118de154c0b4831cc2525b2d173cac"
+    },
+    {
+      "schema": "public",
+      "name": "set_user_fragrance_wear_more_v1",
+      "arguments": "p_fragrance_id uuid, p_wear_more boolean, p_source text",
+      "sha256": "9a23547c52dfd70a5dc216cb2d2e352a52be0533d28bee7d8f44841a5b7172c3"
+    },
+    {
+      "schema": "public",
+      "name": "set_user_taste_mode_v1",
+      "arguments": "p_user_id uuid, p_taste_mode text",
+      "sha256": "a073bc9cc5df5dfacb19bf51fb6a66943a5295e1a43ac0f31ff5f90d64b5bd33"
+    },
+    {
+      "schema": "public",
+      "name": "should_insert_new_fragrance_v1",
+      "arguments": "p_input text",
+      "sha256": "c2ac5702285084bb0d5c5b8968901d7491ba969da4f2b3188f578fbaeab6e9c6"
+    },
+    {
+      "schema": "public",
+      "name": "skip_oracle_selection_v1",
+      "arguments": "p_user uuid, p_fragrance_id uuid, p_context text, p_skip_date text",
+      "sha256": "4aa16434214b7c0793a8f911b348c8f73bd29e917508500c11b86667db393349"
+    },
+    {
+      "schema": "public",
+      "name": "skip_pick_v2",
+      "arguments": "p_user uuid, p_fragrance_id uuid, p_context text, p_skip_date text",
+      "sha256": "4406c146591105e582cb5c0396675e194f922ac8fa10e92a3501e5158206dffe"
+    },
+    {
+      "schema": "public",
+      "name": "skip_today_pick_v1",
+      "arguments": "p_user uuid, p_fragrance_id uuid, p_context text",
+      "sha256": "5e8abb53e557409dbdfbcdb4d2266f7a12591228a9c069d698b7c32419679dea"
+    },
+    {
+      "schema": "public",
+      "name": "stable_jitter",
+      "arguments": "p_id uuid, p_seed text",
+      "sha256": "d54c2fe655e8125eb95fdac2f2f7a2515088db24d353cacdd81640f16975fe29"
+    },
+    {
+      "schema": "public",
+      "name": "stage_recipe_import_payload_v1",
+      "arguments": "p_payload jsonb, p_batch_label text, p_source_type text, p_source_note text",
+      "sha256": "f2a4d0953cbe7bf271c527531ad5e2c53e292a704eb8d919f2736b57f81ed21d"
+    },
+    {
+      "schema": "public",
+      "name": "submit_daily_layer_wear_memory_v1",
+      "arguments": "p_user uuid, p_wear_date text, p_anchor_fragrance_id uuid, p_companion_fragrance_id uuid, p_lead_fragrance_id uuid, p_accent_fragrance_id uuid, p_layer_mode text, p_ratio_label text, p_anchor_sprays integer, p_companion_sprays integer, p_placement jsonb, p_context text, p_temperature numeric, p_recommendation_identity text, p_presentation_payload jsonb, p_acceptance_source text, p_idempotency_key uuid",
+      "sha256": "298e876b8ec623f2235dba7fa041d853b61348c72187106b0124735a4aad3aa3"
+    },
+    {
+      "schema": "public",
+      "name": "submit_layer_recommendation_feedback_v1",
+      "arguments": "p_user uuid, p_feedback_type text, p_anchor_fragrance_id uuid, p_companion_fragrance_id uuid, p_recommendation_identity text, p_layer_mode text, p_lead_role text, p_companion_role text, p_ratio_label text, p_anchor_sprays integer, p_companion_sprays integer, p_context text, p_temperature numeric, p_wear_date text, p_presentation_payload jsonb, p_idempotency_key uuid",
+      "sha256": "58d08274b179e7f84a24dbcde0b530a5450b391698da440b353596d5c6659420"
+    },
+    {
+      "schema": "public",
+      "name": "suggest_family_key_v1",
+      "arguments": "in_accords text[]",
+      "sha256": "31b314e7b9063ffb67903f7065ce4569e33e664662e640474f489f86a5914117"
+    },
+    {
+      "schema": "public",
+      "name": "suggest_family_key_v1",
+      "arguments": "in_accords text[], in_notes text[]",
+      "sha256": "b454d2ae4be33ac1f5d13d5b76cd37412f310feac4729c1a51b2c3fdba4a4dcb"
+    },
+    {
+      "schema": "public",
+      "name": "sync_fragrance_norm_fields_v1",
+      "arguments": "",
+      "sha256": "425daacc9201d4fb1569e8a1dfcc424d849966b02a5efae2289e9273c110fd2b"
+    },
+    {
+      "schema": "public",
+      "name": "sync_fragrances_natural_synth",
+      "arguments": "",
+      "sha256": "e415078f0fd14000001064be7de05923852eeca06ea683e905e04b642f83b3ac"
+    },
+    {
+      "schema": "public",
+      "name": "sync_pick_skip_dates_v1",
+      "arguments": "",
+      "sha256": "530d463371f37a13a1ae1775ee97da14abb28f6f2190bd39389d077d3aa4fc82"
+    },
+    {
+      "schema": "public",
+      "name": "sync_user_collection_truth_cache_from_fragrance_v1",
+      "arguments": "",
+      "sha256": "51d75cad0c7a33c0c34f3c15cd22b28dc331c2ee9c592cbb413d791a16df1956"
+    },
+    {
+      "schema": "public",
+      "name": "sync_user_collection_truth_cache_v1",
+      "arguments": "",
+      "sha256": "87ff05bab9ebd24784dedf0759d87dea868a50aba9cca58ac158c24ba8ae8421"
+    },
+    {
+      "schema": "public",
+      "name": "sync_user_profiles_natural_synth",
+      "arguments": "",
+      "sha256": "b5347717787fa17a173be7b02cc1ba968366b67105344e4dd673e1523c7da863"
+    },
+    {
+      "schema": "public",
+      "name": "sync_wear_event_dates_v1",
+      "arguments": "",
+      "sha256": "c7cf2e92812309790c9930831dc22579a7eacacca535f83b4b448996922772e0"
+    },
+    {
+      "schema": "public",
+      "name": "taxonomy_decision_event_counts_v1",
+      "arguments": "",
+      "sha256": "a165403ccd339e5d5a25171996ade957db1f3b8a16e1a0dcc1188381288078b8"
+    },
+    {
+      "schema": "public",
+      "name": "taxonomy_norm_text_v1",
+      "arguments": "p_text text",
+      "sha256": "36e5ffd62b7bc36a76bf1d55ad83a5607c23cd71c901824ffed2b86936b00b59"
+    },
+    {
+      "schema": "public",
+      "name": "taxonomy_relation_has_column_v1",
+      "arguments": "p_schema text, p_table text, p_column text",
+      "sha256": "157bd0dc571be0145dff7e663d4908eba1aec93975719d1b329d621aefe31e30"
+    },
+    {
+      "schema": "public",
+      "name": "taxonomy_user_wear_trial_counts_v1",
+      "arguments": "",
+      "sha256": "7aacd760f6761432f26b26a97b8d707d50dbec1f1516c40e93c060a268565ae4"
+    },
+    {
+      "schema": "public",
+      "name": "touch_recipe_copy_descriptor_rules_v1",
+      "arguments": "",
+      "sha256": "537d64be6b901297a4babfc904e568c72db12c5fbd133077985c4fb6a6bd5ca7"
+    },
+    {
+      "schema": "public",
+      "name": "touch_recipe_copy_gold_examples_v1",
+      "arguments": "",
+      "sha256": "40939b776e1dcfc1582781f99fa54796ca45a6057ad527bf7ac34e3d6ff41f27"
+    },
+    {
+      "schema": "public",
+      "name": "touch_recipe_layer_copy_cache_v1",
+      "arguments": "",
+      "sha256": "7923351e74a19a02a4c6ff5474397e4f5e8525368874c19102265530e41c7e86"
+    },
+    {
+      "schema": "public",
+      "name": "touch_updated_at",
+      "arguments": "",
+      "sha256": "f5e4c4fbdb433e5e08c763615167420b4e89e56073bd620e4431eda71a725b3f"
+    },
+    {
+      "schema": "public",
+      "name": "touch_updated_at_culinary_rules_v1",
+      "arguments": "",
+      "sha256": "f2b8b522f5a156feeba473155294144dea0eccf5dd9a2427b081ac61eb7470a0"
+    },
+    {
+      "schema": "public",
+      "name": "trg_user_collection_recompute_profile",
+      "arguments": "",
+      "sha256": "ab3a52e8b384001ffe99163683b487a43a3740299665d6fa0160ae4c53d5fdad"
+    },
+    {
+      "schema": "public",
+      "name": "upsert_culinary_recipe_name_stage_v1",
+      "arguments": "p_user uuid, p_recipe_name text, p_recipe_category text, p_desired_main_name text, p_desired_support_name text, p_desired_accent_name text, p_brand text, p_status text, p_notes text",
+      "sha256": "5be3c684ee921ab1a695e35d556913103cbd12baef0de8d0402f6086c8ef4129"
+    },
+    {
+      "schema": "public",
+      "name": "upsert_fragrance_simple",
+      "arguments": "p_name text, p_brand text, p_release_year integer, p_concentration text",
+      "sha256": "b3242eb45316b764a712c67364e3d2f89c25829c902f65fad11b65e7abeddae4"
+    },
+    {
+      "schema": "public",
+      "name": "upsert_fragrance_v1",
+      "arguments": "p_name text, p_brand text, p_release_year integer, p_concentration text",
+      "sha256": "5c4a24a995ad98b116aee7825d6ec4564307ba155df5c7c0d4ea99077e353c86"
+    },
+    {
+      "schema": "public",
+      "name": "upsert_fragrance_with_genome",
+      "arguments": "p_name text, p_brand text, p_release_year integer, p_concentration text, p_family_key text, p_bright_dark numeric, p_dry_sweet numeric, p_clean_dirty numeric, p_airy_dense numeric, p_fresh_warm numeric, p_smooth_textured numeric, p_natural_synthetic numeric, p_linear_evolutive numeric, p_intimate_projective numeric, p_familiar_avant numeric, p_crisp_creamy numeric, p_soft_sharp numeric, p_longevity numeric, p_projection numeric",
+      "sha256": "79b1636ff68f29a8a41cb50d000f9bb6aa4017c0ca7e2ce7ef6d7b94a922e334"
+    },
+    {
+      "schema": "public",
+      "name": "upsert_perfumer",
+      "arguments": "p_name text",
+      "sha256": "368a65d9484b66e9947c3030b4c9fd6c82003afb97657376616c11af953d211a"
+    },
+    {
+      "schema": "public",
+      "name": "upsert_perfumer_v1",
+      "arguments": "p_name text",
+      "sha256": "d81e07c8a32b534ed8fa2f227b20f8f782864374109c5da1a70b9511568f62cd"
+    },
+    {
+      "schema": "public",
+      "name": "validate_recipe_layer_copy_v1",
+      "arguments": "p_recipe_key text, p_mode_key text, p_copy_text text",
+      "sha256": "33db7c6a624124bbbdfb19d15aec71ab93ee3144a54a32abe87168857b0a3699"
+    },
+    {
+      "schema": "public",
+      "name": "weather_match_score_v1",
+      "arguments": "p_family_key text, p_temp_f numeric",
+      "sha256": "e1d8c1e1e7387cb0c8a9ff6f50abf4da4fda1edb30271197b9d28f84be22f168"
+    }
+  ],
+  "sqlFiles": {
+    "00-prelude.sql": {
+      "bytes": 822,
+      "sha256": "ca5d5ea6d2be4a0f4edd5868c7e1a359cc6d4fb8ef606e2bd59bcbf1027ecfd7"
+    },
+    "01-sequences.sql": {
+      "bytes": 2294,
+      "sha256": "babb84cd351108fc9af096ef3a798eec903510adad0675d5a0ba2d00f9acd436"
+    },
+    "02-tables.sql": {
+      "bytes": 103270,
+      "sha256": "df8bbb96f3ab2b5b827a65044f2b3fe329d95a3d7d0acdf305f3188b735189cf"
+    },
+    "03-functions.sql": {
+      "bytes": 2499853,
+      "sha256": "f6a8eda3203f0d360905d6d89b6d6706d749cf389e6f082e275703f4eb7f3742"
+    },
+    "04-constraints.sql": {
+      "bytes": 146026,
+      "sha256": "da115fce77cd64b7662b22c84ed4e0cf23343a8b7e0b157341c868669d239226"
+    },
+    "05-views.sql": {
+      "bytes": 381545,
+      "sha256": "576bd865207e158f5d8641b4a1dd0d1f5be43c1b9be2f16a3559ea5e968c1a56"
+    },
+    "06-indexes.sql": {
+      "bytes": 53419,
+      "sha256": "3e778bf4f1df40c98fdbe89ca8b81cfb4ffa74356ee623dec9c7bfc6531455ab"
+    },
+    "07-triggers.sql": {
+      "bytes": 11378,
+      "sha256": "8b126d5e41be7677694da2c9ae951ba07cec5af78eb415f4048995781dce539d"
+    },
+    "08-row-security.sql": {
+      "bytes": 29861,
+      "sha256": "04441cd5ba277226e6e568fe2a2d2140210858deeefa5c02d50fc94a745acf08"
+    },
+    "09-grants.sql": {
+      "bytes": 1067795,
+      "sha256": "fba8ac3dbbba6eda1fb801d1459177517a128d14d627573d90fcfd0a8fd87983"
+    },
+    "10-default-grants.sql": {
+      "bytes": 10463,
+      "sha256": "22056d0f2a08e451e18b09def07b63ad1e481c9022127ba59d26177143528b7b"
+    },
+    "12-reference-data.sql": {
+      "bytes": 2563212,
+      "sha256": "5b78fa5b13df4c7e7d4f0005e8bdb65d7315793ea6606fc99715ed38781773a7"
+    },
+    "bootstrap.sql": {
+      "bytes": 319,
+      "sha256": "71f368dffe91d22086a26dea4b6d95d5508e624cbf40b926d7d3157b6d9ac0e9"
+    },
+    "reference-data.sql": {
+      "bytes": 4557,
+      "sha256": "b63da70e87c65faf74b3d934399b20da1c38fe6c40c28c98ab9217dac86e2134"
+    },
+    "schema.sql": {
+      "bytes": 292,
+      "sha256": "b4eff72f167d001882ec0b6d4f3a439ba28c1abae083fe57af5ad82b4a169d46"
+    }
+  }
+}

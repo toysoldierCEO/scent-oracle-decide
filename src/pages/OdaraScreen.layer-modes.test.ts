@@ -75,6 +75,16 @@ function harness() {
     getBetaSafeLayerMood: (mood: Mood | null) => mood && mood !== 'wild' ? mood : 'balance',
     signedInIsReadOnlyHistoryCard: false,
     layerFeedbackImmediateExclusionsRef: { current: [] },
+    layerFeedbackHydrationRef: { current: { userId: 'account-a', status: 'ready', promise: null, error: null } },
+    readAcknowledgedLayerFeedbackActions: vi.fn(async () => []),
+    prepareLayerFeedbackAction: vi.fn(async (userId, input) => ({ userId, params: buildLayerFeedbackRpcParams(
+      userId, input, '00000000-0000-8000-8000-000000000001',
+    ) })),
+    submitPreparedObservationAction: vi.fn(async (action, send) => {
+      await send(action.params);
+      return { status: 'acknowledged', idempotencyKey: action.params.p_idempotency_key };
+    }),
+    buildCurrentWearAcceptanceRef: { current: () => null },
     setLayerExpanded: vi.fn(),
     moodCacheRef: { current: new Map<string, Entry>() },
     moodLaneStackRef: { current: new Map<string, Entry[]>() },
@@ -96,6 +106,7 @@ function harness() {
     isLayerCompanionInCurrentWardrobe: vi.fn((id: string) => id !== 'not-owned'),
     // Row normalization and identity matching have separate contract tests.
     modeValueToBackendModeEntry: (row: Entry | null, mood: Mood) => row ? { ...row, mode: mood } : null,
+    isSameBackendModeEntryIdentity: (a: Entry | null, b: Entry | null) => !!a && !!b && a.layer_fragrance_id === b.layer_fragrance_id,
     appendUniqueBackendModeEntries: (old: Entry[], next: Array<Entry | null>) => {
       const combined = [...old];
       for (const candidate of next) {
@@ -126,11 +137,19 @@ function harness() {
       selectedDate: scope.date, selectedContext: scope.context, resolvedTemperature: scope.temperature,
       layerModeScopeKey: buildLayerModeScopeKey(scope), visibleCard: { fragrance_id: state.anchorId },
       betaSafeSignedInMood: state.selectedMood, signedInLayerIdxByMood: state.indices,
+      layerFeedbackExclusionsReady: scope.isGuestMode || (bindings.layerFeedbackHydrationRef.current.userId === scope.userId
+        && bindings.layerFeedbackHydrationRef.current.status === 'ready'),
     });
     for (const name of [
       'readMoodLaneStack', 'writeMoodLaneStack', 'syncMoodLaneSelectedEntry', 'getResolvedMoodLaneEntry',
-      'updateMoodRequestState', 'fetchMoodForCard', 'ensureMoodLaneDepth', 'handleMoodSelect', 'handleLayerFeedback',
+      'updateMoodRequestState', 'ensureLayerFeedbackExclusionsReady', 'fetchMoodForCard', 'ensureMoodLaneDepth', 'handleMoodSelect', 'handleLayerFeedback',
     ]) bindings[name] = bindProductionCallback(name, bindings);
+    bindings.buildCurrentWearAcceptanceRef.current = () => {
+      const current = bindings.getResolvedMoodLaneEntry(state.anchorId, state.selectedMood);
+      return current ? { userId: scope.userId, wearMode: 'layered', fragranceId: state.anchorId,
+        layerFragranceId: current.layer_fragrance_id, layerMode: state.selectedMood,
+        wearDate: scope.date, context: scope.context, ratioLabel: '2:1' } : null;
+    };
     return { ...bindings };
   };
   const key = (mood: Mood, anchor = state.anchorId) => `${buildLayerModeScopeKey(scope)}|${anchor}|${mood}`;
@@ -147,9 +166,17 @@ function harness() {
       render().ensureMoodLaneDepth(state.anchorId, mood, index, exclusions, retry) as Promise<Entry[]>,
     select: (mood: Mood, retry = false) => render().handleMoodSelect(mood, retry),
     resolved: (mood: Mood) => render().getResolvedMoodLaneEntry(state.anchorId, mood) as Entry | null,
-    feedback: (input: LayerFeedbackDisplayInput) => render().handleLayerFeedback(input) as Promise<void>,
+    feedback: (input: LayerFeedbackDisplayInput) => render().handleLayerFeedback({ ...input,
+      layerMode: input.layerMode ?? state.selectedMood, wearDate: input.wearDate ?? scope.date,
+      context: input.context ?? scope.context, ratioLabel: input.ratioLabel ?? '2:1',
+    }) as Promise<void>,
     changeScope(update: Partial<typeof scope>) {
       scope = { ...scope, ...update };
+      const feedbackOwner = scope.isGuestMode ? null : scope.userId;
+      if (bindings.layerFeedbackHydrationRef.current.userId !== feedbackOwner) {
+        bindings.layerFeedbackHydrationRef.current = { userId: feedbackOwner, status: 'unloaded', promise: null, error: null };
+        bindings.layerFeedbackImmediateExclusionsRef.current = [];
+      }
       bindings.layerModeScopeRef.current = {
         key: buildLayerModeScopeKey(scope), epoch: bindings.layerModeScopeRef.current.epoch + 1,
       };
@@ -711,6 +738,91 @@ describe('OdaraScreen layer mode request integration', () => {
     expect(h.bindings.readMoodLaneStack(h.key('balance')).map((item: Entry) => item.layer_fragrance_id)).toEqual([
       'dated-c', 'dated-d',
     ]);
+  });
+
+  it('hydrates saved exclusions once before exposing caches or launching parallel mode reads', async () => {
+    const h = harness();
+    h.seed('balance', ['rejected-companion']);
+    const saved = deferred<any[]>();
+    h.bindings.layerFeedbackHydrationRef.current.status = 'unloaded';
+    h.bindings.readAcknowledgedLayerFeedbackActions.mockReturnValue(saved.promise);
+    h.rpc.mockImplementation(async (_name, args: any) => result(`${args.p_mode}-fresh`));
+    const balance = h.fetch('balance');
+    const bold = h.ensure('bold', 0);
+    await flushPromises();
+    expect(h.rpc).not.toHaveBeenCalled();
+    expect(h.resolved('balance')).toBeNull();
+    expect(h.bindings.readAcknowledgedLayerFeedbackActions).toHaveBeenCalledTimes(1);
+    saved.resolve([{ p_anchor_fragrance_id: 'anchor-a', p_companion_fragrance_id: 'rejected-companion', p_feedback_type: 'too_weak' }]);
+    expect((await balance)?.layer_fragrance_id).toBe('balance-fresh');
+    expect((await bold)[0].layer_fragrance_id).toBe('bold-fresh');
+    expect(h.rpc).toHaveBeenCalledTimes(2);
+    expect(h.rpc.mock.calls.every(([, args]: any) => args.p_exclude_fragrance_ids.includes('rejected-companion'))).toBe(true);
+    expect(h.resolved('balance')?.layer_fragrance_id).toBe('balance-fresh');
+  });
+
+  it('merges acknowledged and newly recorded exclusions instead of losing either set', async () => {
+    const h = harness();
+    h.bindings.layerFeedbackHydrationRef.current.status = 'unloaded';
+    h.bindings.layerFeedbackImmediateExclusionsRef.current = [
+      { anchorId: 'anchor-a', companionId: 'current-correction', feedbackType: 'too_strong' },
+    ];
+    h.bindings.readAcknowledgedLayerFeedbackActions.mockResolvedValue([
+      { p_anchor_fragrance_id: 'anchor-a', p_companion_fragrance_id: 'saved-correction', p_feedback_type: 'too_weak' },
+    ]);
+    await h.render().ensureLayerFeedbackExclusionsReady();
+    expect(h.bindings.collectLayerFeedbackImmediateExclusionIds('anchor-a')).toEqual([
+      'saved-correction', 'current-correction',
+    ]);
+  });
+
+  it('preserves established correction direction and scope after reload, date, and context changes', async () => {
+    const h = harness();
+    h.bindings.layerFeedbackHydrationRef.current.status = 'unloaded';
+    h.bindings.readAcknowledgedLayerFeedbackActions.mockResolvedValue([
+      { p_anchor_fragrance_id: 'anchor-a', p_companion_fragrance_id: 'forward-weak', p_feedback_type: 'too_weak' },
+      { p_anchor_fragrance_id: 'reverse-rejected', p_companion_fragrance_id: 'anchor-a', p_feedback_type: 'doesnt_work' },
+      { p_anchor_fragrance_id: 'reverse-strong', p_companion_fragrance_id: 'anchor-a', p_feedback_type: 'too_strong' },
+    ]);
+    await h.render().ensureLayerFeedbackExclusionsReady();
+    expect(h.bindings.collectLayerFeedbackImmediateExclusionIds('anchor-a')).toEqual(['forward-weak', 'reverse-rejected']);
+    h.changeScope({ date: '2026-12-05', context: 'work' });
+    expect(h.bindings.collectLayerFeedbackImmediateExclusionIds('anchor-a')).toEqual(['forward-weak', 'reverse-rejected']);
+    expect(h.bindings.readAcknowledgedLayerFeedbackActions).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails closed on saved-receipt errors and allows an explicit hydration retry', async () => {
+    const h = harness();
+    h.seed('balance', ['cached-layer']);
+    h.bindings.layerFeedbackHydrationRef.current.status = 'unloaded';
+    h.bindings.readAcknowledgedLayerFeedbackActions.mockRejectedValueOnce(new Error('Corrupt saved receipt'));
+    expect(await h.fetch('balance')).toBeNull();
+    expect(h.rpc).not.toHaveBeenCalled();
+    expect(h.resolved('balance')).toBeNull();
+    expect(h.status('balance')?.status).toBe('error');
+    h.bindings.readAcknowledgedLayerFeedbackActions.mockResolvedValue([]);
+    h.rpc.mockResolvedValue(result('retried-layer'));
+    expect((await h.fetch('balance', true))?.layer_fragrance_id).toBe('retried-layer');
+    expect(h.bindings.layerFeedbackHydrationRef.current.status).toBe('ready');
+  });
+
+  it('ignores an old account hydration result after an account switch', async () => {
+    const h = harness();
+    const accountA = deferred<any[]>();
+    h.bindings.layerFeedbackHydrationRef.current.status = 'unloaded';
+    h.bindings.readAcknowledgedLayerFeedbackActions.mockImplementation((userId: string) => userId === 'account-a'
+      ? accountA.promise : Promise.resolve([
+        { p_anchor_fragrance_id: 'anchor-a', p_companion_fragrance_id: 'account-b-correction', p_feedback_type: 'too_weak' },
+      ]));
+    const stale = h.fetch('balance');
+    await flushPromises();
+    h.changeScope({ userId: 'account-b' });
+    h.rpc.mockResolvedValue(result('account-b-layer'));
+    expect((await h.fetch('balance'))?.layer_fragrance_id).toBe('account-b-layer');
+    accountA.resolve([{ p_anchor_fragrance_id: 'anchor-a', p_companion_fragrance_id: 'account-a-correction', p_feedback_type: 'too_strong' }]);
+    expect(await stale).toBeNull();
+    expect(h.bindings.collectLayerFeedbackImmediateExclusionIds('anchor-a')).toEqual(['account-b-correction']);
+    expect(h.bindings.layerFeedbackHydrationRef.current.userId).toBe('account-b');
   });
 
   it('uses only the dated read RPC during selection and cycling', async () => {

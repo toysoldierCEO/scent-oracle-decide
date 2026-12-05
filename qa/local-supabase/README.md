@@ -1,0 +1,92 @@
+# Isolated Vesper QA
+
+This harness runs the real Vesper database contract in a separate local Supabase environment. It imports a sanitized schema and static catalog evidence, then creates synthetic local ownership and observations. It does not replay production migrations or import production accounts, collections, preferences, wear events or feedback.
+
+The verified setup uses Supabase CLI **2.101.0**, Colima **0.10.3** and Docker CLI **29.6.1** on Apple silicon. Colima has a dedicated `vesper-qa` profile with **2 CPUs, 3 GiB RAM and a 30 GiB disk**. Only the harness state directory is shared with the VM. These are local tools; no hosted project or paid infrastructure is created.
+
+## Isolation
+
+The dedicated Docker context is `colima-vesper-qa`. The database, Auth, PostgREST and API gateway attach only to the internal `vesper-qa-internal` bridge. Their network has no external egress. Host access uses SSH forwards bound only to `127.0.0.1:55421` and `127.0.0.1:55422`.
+
+`runtime.mjs` rejects an external network, privileged/host-network containers, production endpoint variables and mounts of credentials or the Docker socket. `verify-isolation.mjs` also checks that outbound TCP to a public address and the production hostname fails. Run that check before creating accounts or recording observations.
+
+The QA frontend uses the explicit local backend and a restrictive CSP. It serves on `http://127.0.0.1:4190`. Its browser connection policy permits the local API only. Catalog images and source URLs are evidence fields; external image requests are blocked. Never use this harness to send a production write.
+
+## Start a fresh environment
+
+Install the free local prerequisites once (Homebrew may request system permission):
+
+```sh
+HOMEBREW_NO_AUTO_UPDATE=1 brew install colima docker
+```
+
+Use an installed Supabase CLI compatible with the pinned configuration (verified
+with 2.101.0). Start the dedicated VM without changing the default Docker context
+or sharing your home directory:
+
+```sh
+mkdir -p /private/tmp/vesper-isolated-qa
+colima start vesper-qa --cpus 2 --memory 3 --disk 30 --vm-type vz \
+  --mount /private/tmp/vesper-isolated-qa:w --activate=false --ssh-config=false \
+  --network-host-addresses
+```
+
+From the repository root:
+
+```sh
+node qa/local-supabase/start.mjs
+node qa/local-supabase/verify-isolation.mjs
+node qa/local-supabase/init-bootstrap.mjs --check
+node qa/local-supabase/init-bootstrap.mjs
+node qa/local-supabase/create-fixtures.mjs
+node qa/local-supabase/serve.mjs
+```
+
+For regression runs after initialization, reuse the environment and skip
+`init-bootstrap.mjs`. The fixture script reuses completed accounts. Run these
+from another terminal while the QA frontend is serving:
+
+```sh
+node qa/local-supabase/api-regression.mjs
+node qa/local-supabase/browser-regression.mjs --run
+node qa/local-supabase/cold-bootstrap-regression.mjs
+```
+
+The API test refuses occupied test dates. For another run, select a fresh date
+with `VESPER_QA_API_DATE=YYYY-MM-DD`; the next date is reserved too. It never
+cleans existing observations. The browser run records and clears only the two
+registered synthetic accounts' current-day Daily fixtures before starting. It
+preserves earlier run evidence and all other dates. Never point either script
+at a hosted backend.
+
+The cold-bootstrap regression creates a separate temporary local database, copies only local Auth schema definitions, verifies every application function and reference count, and removes the temporary database. The active QA database and accounts remain intact.
+
+The runtime keeps local keys, account passwords and evidence under `VESPER_QA_STATE`, defaulting to `/private/tmp/vesper-isolated-qa`. Keep that directory outside the repository. Do not commit `status.private.json`, `accounts.private.json`, browser storage or credentials.
+
+`init-bootstrap.mjs --check` verifies artifact hashes, checks isolation and reports whether application objects, the QA schema or Auth users already exist. It performs no writes. Initialization refuses an existing environment and has no reset option. An interrupted schema import rolls back as one transaction; it never drops an existing database.
+
+## Bootstrap snapshot
+
+`bootstrap/bootstrap.sql.gz` contains the schema captured through read-only metadata inspection plus 3,936 catalog/reference rows. It includes 190 public tables, 559 unchanged application functions, 113 public/private views, constraints, indexes, triggers, RLS and grants. Supabase supplies the local Auth, Storage and system schemas.
+
+The snapshot has 52 catalog fragrances: 42 synthetic inventory candidates, including the twelve named QA anchors, plus catalog support for guest demos and references. The inventory was selected directly from catalog data; no person's collection was read or copied. Existing missing optional evidence remains missing. No sensory scores or qualification thresholds were invented or changed.
+
+The loader connects as the container's local `supabase_admin`, uses `SET ROLE postgres` while creating application objects, then restores the session role before owner-specific default grants. A `pg_catalog` first search path preserves the original built-in UUID default bindings. It imports references before creating custom application triggers. It finally installs `synthetic-environment.sql`, which labels local observations as synthetic and rejects observations for unregistered local accounts. Foreign keys remain enforced throughout.
+
+The archive is deterministic gzip. `manifest.json` records compressed and uncompressed SHA-256 hashes and checksums for its companion files. `schema-manifest.json` records each original function definition's hash. `reference-data-manifest.json` records row counts and the 51 checked reference foreign keys; there are no orphaned seed references. `data-sanitization-log.json` records operational provenance labels and audit links removed from the static export. No production credentials or outbound job configuration are included.
+
+Inspect the snapshot without running it:
+
+```sh
+gzip -dc qa/local-supabase/bootstrap/bootstrap.sql.gz > /private/tmp/vesper-bootstrap-inspection.sql
+```
+
+## Synthetic accounts and test results
+
+Fixture account A receives the 42 synthetic inventory candidates. Account B receives a different subset. Local keys and credentials are generated separately from production. These accounts are disposable QA identities; their ownership, wear confirmations and `Too Weak` feedback are test records, not actual sensory observations.
+
+Use both legitimate local sessions to test owner access, cross-account denial, account-switch cache isolation, Solo/Layered acceptance and repeat/retry/reload behavior. Inspect all four local observation tables: `wear_events`, `layer_wear_events`, `daily_layer_wear_memory_v1` and `layer_recommendation_feedback_v1`. A source-level callback test alone does not establish live idempotency.
+
+## Preserved baseline limitations
+
+The source snapshot preserves existing unrelated RPC failures: `search_odara_v3` can return `42703` for missing `c.fragrance_id`; `get_fragrance_profile_v1` can return `22023` when attempting scalar element extraction. They are documented separately and are not silently patched by this bootstrap. External enrichment and SMS providers are not connected to this isolated runtime.

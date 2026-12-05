@@ -1,0 +1,310 @@
+{
+  "productionAccess": "read-only catalog/reference exports and schema metadata",
+  "personalHistoriesCopied": false,
+  "authRecordsCopied": false,
+  "productionCollectionCopied": false,
+  "syntheticOwnershipRows": 0,
+  "localAccountsCreated": 0,
+  "sourceFiles": {
+    "fragrance_accords": [
+      "data-catalog-fragrance_accords.json"
+    ],
+    "fragrance_axes": [
+      "data-catalog-fragrance_axes.json"
+    ],
+    "fragrance_bottle_intelligence": [
+      "data-catalog-fragrance_bottle_intelligence.json"
+    ],
+    "fragrance_card_token_cache_v1": [
+      "data-catalog-fragrance_card_token_cache_v1.json"
+    ],
+    "fragrance_facets_v1": [
+      "data-catalog-fragrance_facets_v1.json"
+    ],
+    "fragrance_features_v1": [
+      "data-catalog-fragrance_features_v1.json"
+    ],
+    "fragrance_genome": [
+      "data-catalog-fragrance_genome.json"
+    ],
+    "fragrance_identity_metadata_evidence_registry_v1": [
+      "data-catalog-fragrance_identity_metadata_evidence_registry_v1.json"
+    ],
+    "fragrance_image_assets": [
+      "data-catalog-fragrance_image_assets.json"
+    ],
+    "fragrance_material_signals_v1": [
+      "data-catalog-fragrance_material_signals_v1.json"
+    ],
+    "fragrance_notes": [
+      "data-catalog-fragrance_notes.json"
+    ],
+    "fragrance_official_source_evidence_registry_v1": [
+      "data-catalog-fragrance_official_source_evidence_registry_v1.json"
+    ],
+    "fragrance_performance_features_v1": [
+      "data-catalog-fragrance_performance_features_v1.json"
+    ],
+    "fragrance_provider_intelligence_registry_v1": [
+      "data-catalog-fragrance_provider_intelligence_registry_v1.json"
+    ],
+    "fragrance_scent_terms": [
+      "data-catalog-fragrance_scent_terms.json"
+    ],
+    "fragrance_text_enrichment": [
+      "data-catalog-fragrance_text_enrichment.json"
+    ],
+    "fragrance_verified_notes": [
+      "data-catalog-fragrance_verified_notes.json"
+    ],
+    "fragrance_wardrobe_roles_v1": [
+      "data-catalog-fragrance_wardrobe_roles_v1.json"
+    ],
+    "fragrances": [
+      "data-catalog-fragrances.json"
+    ],
+    "fragrance_canonical_map": [
+      "data-map-fragrance_canonical_map.json"
+    ],
+    "fragrance_identity_canonical_v1": [
+      "data-map-fragrance_identity_canonical_v1.json"
+    ],
+    "fragrance_identity_redirects": [
+      "data-map-fragrance_identity_redirects.json"
+    ],
+    "fragrance_identity_redirects_product_v1": [
+      "data-map-fragrance_identity_redirects_product_v1.json"
+    ],
+    "fragrance_identity_redirects_v2": [
+      "data-map-fragrance_identity_redirects_v2.json"
+    ],
+    "fragrance_product_canonical_map": [
+      "data-map-fragrance_product_canonical_map.json"
+    ],
+    "accords_ref": [
+      "data-static-accords_ref.json"
+    ],
+    "blocker_signal_dictionary_v2": [
+      "data-static-blocker_signal_dictionary_v2.json"
+    ],
+    "brand_canonical": [
+      "data-static-brand_canonical.json"
+    ],
+    "brand_weights": [
+      "data-static-brand_weights.json"
+    ],
+    "character_tags": [
+      "data-static-character_tags.json"
+    ],
+    "culinary_signal_dictionary_v2": [
+      "data-static-culinary_signal_dictionary_v2.json"
+    ],
+    "facet_key_reference_v1": [
+      "data-static-facet_key_reference_v1.json"
+    ],
+    "family_axis_map": [
+      "data-static-family_axis_map.json"
+    ],
+    "family_key_reference_v1": [
+      "data-static-family_key_reference_v1.json"
+    ],
+    "family_keys": [
+      "data-static-family_keys.json"
+    ],
+    "family_keys_v1": [
+      "data-static-family_keys_v1.json"
+    ],
+    "guest_style_world_alternate_layer_tokens": [
+      "data-static-guest_style_world_alternate_layer_tokens.json"
+    ],
+    "guest_style_world_alternate_layers": [
+      "data-static-guest_style_world_alternate_layers.json"
+    ],
+    "guest_style_world_bottles": [
+      "data-static-guest_style_world_bottles.json"
+    ],
+    "guest_style_world_context_notes": [
+      "data-static-guest_style_world_context_notes.json"
+    ],
+    "guest_style_world_mode_alternate_tokens": [
+      "data-static-guest_style_world_mode_alternate_tokens.json"
+    ],
+    "guest_style_world_mode_alternates": [
+      "data-static-guest_style_world_mode_alternates.json"
+    ],
+    "guest_style_world_mode_tokens": [
+      "data-static-guest_style_world_mode_tokens.json"
+    ],
+    "guest_style_world_modes": [
+      "data-static-guest_style_world_modes.json"
+    ],
+    "guest_style_world_tokens": [
+      "data-static-guest_style_world_tokens.json"
+    ],
+    "guest_style_worlds": [
+      "data-static-guest_style_worlds.json"
+    ],
+    "note_signal_mapping_v1": [
+      "data-static-note_signal_mapping_v1.json"
+    ],
+    "note_term_normalization_v1": [
+      "data-static-note_term_normalization_v1.json"
+    ],
+    "performance_signal_dictionary_v1": [
+      "data-static-performance_signal_dictionary_v1.json"
+    ],
+    "recipe_copy_descriptor_rules_v1": [
+      "data-static-recipe_copy_descriptor_rules_v1.json"
+    ],
+    "recipe_guest_fragrance_resolutions_v1": [
+      "data-static-recipe_guest_fragrance_resolutions_v1.json"
+    ],
+    "recipe_targets_v1": [
+      "data-static-recipe_targets_v1.json"
+    ],
+    "scent_terms": [
+      "data-static-scent_terms.json"
+    ],
+    "search_term_canonical_rules": [
+      "data-static-search_term_canonical_rules.json"
+    ],
+    "spray_patterns_v1": [
+      "data-static-spray_patterns_v1.json"
+    ],
+    "wardrobe_role_reference_v1": [
+      "data-static-wardrobe_role_reference_v1.json"
+    ],
+    "weather_profiles": [
+      "data-static-weather_profiles.json"
+    ]
+  },
+  "dataRowCounts": {
+    "accords_ref": 0,
+    "blocker_signal_dictionary_v2": 14,
+    "brand_canonical": 102,
+    "character_tags": 10,
+    "culinary_signal_dictionary_v2": 77,
+    "facet_key_reference_v1": 23,
+    "family_axis_map": 8,
+    "family_keys": 8,
+    "family_keys_v1": 8,
+    "fragrance_canonical_map": 48,
+    "fragrance_identity_redirects_product_v1": 67,
+    "fragrance_identity_redirects_v2": 66,
+    "fragrance_product_canonical_map": 49,
+    "note_term_normalization_v1": 9,
+    "performance_signal_dictionary_v1": 57,
+    "recipe_copy_descriptor_rules_v1": 15,
+    "recipe_targets_v1": 14,
+    "scent_terms": 135,
+    "search_term_canonical_rules": 35,
+    "spray_patterns_v1": 9,
+    "wardrobe_role_reference_v1": 8,
+    "weather_profiles": 4,
+    "brand_weights": 102,
+    "family_key_reference_v1": 7,
+    "fragrances": 52,
+    "note_signal_mapping_v1": 76,
+    "fragrance_accords": 246,
+    "fragrance_axes": 1,
+    "fragrance_bottle_intelligence": 14,
+    "fragrance_card_token_cache_v1": 50,
+    "fragrance_facets_v1": 229,
+    "fragrance_features_v1": 52,
+    "fragrance_genome": 33,
+    "fragrance_identity_canonical_v1": 35,
+    "fragrance_identity_metadata_evidence_registry_v1": 2,
+    "fragrance_identity_redirects": 0,
+    "fragrance_image_assets": 5,
+    "fragrance_material_signals_v1": 474,
+    "fragrance_notes": 136,
+    "fragrance_official_source_evidence_registry_v1": 35,
+    "fragrance_performance_features_v1": 52,
+    "fragrance_provider_intelligence_registry_v1": 1,
+    "fragrance_scent_terms": 883,
+    "fragrance_text_enrichment": 26,
+    "fragrance_verified_notes": 18,
+    "fragrance_wardrobe_roles_v1": 78,
+    "guest_style_worlds": 7,
+    "recipe_guest_fragrance_resolutions_v1": 14,
+    "guest_style_world_alternate_layer_tokens": 12,
+    "guest_style_world_alternate_layers": 3,
+    "guest_style_world_bottles": 51,
+    "guest_style_world_context_notes": 28,
+    "guest_style_world_mode_alternates": 56,
+    "guest_style_world_mode_tokens": 112,
+    "guest_style_world_modes": 28,
+    "guest_style_world_tokens": 28,
+    "guest_style_world_mode_alternate_tokens": 224
+  },
+  "totalReferenceRows": 3936,
+  "catalogRows": 52,
+  "syntheticInventoryCandidateCount": 42,
+  "referenceForeignKeysChecked": 51,
+  "referenceOrphans": 0,
+  "sanitizationLog": "data-sanitization-log.json",
+  "customTriggersSuppressedOnlyDuringExistingSchemaImport": 23,
+  "constraintEnforcementDisabled": false,
+  "sqlFiles": {
+    "00-prelude.sql": {
+      "bytes": 822,
+      "sha256": "ca5d5ea6d2be4a0f4edd5868c7e1a359cc6d4fb8ef606e2bd59bcbf1027ecfd7"
+    },
+    "01-sequences.sql": {
+      "bytes": 2294,
+      "sha256": "babb84cd351108fc9af096ef3a798eec903510adad0675d5a0ba2d00f9acd436"
+    },
+    "02-tables.sql": {
+      "bytes": 103270,
+      "sha256": "df8bbb96f3ab2b5b827a65044f2b3fe329d95a3d7d0acdf305f3188b735189cf"
+    },
+    "03-functions.sql": {
+      "bytes": 2499853,
+      "sha256": "f6a8eda3203f0d360905d6d89b6d6706d749cf389e6f082e275703f4eb7f3742"
+    },
+    "04-constraints.sql": {
+      "bytes": 146026,
+      "sha256": "da115fce77cd64b7662b22c84ed4e0cf23343a8b7e0b157341c868669d239226"
+    },
+    "05-views.sql": {
+      "bytes": 381545,
+      "sha256": "576bd865207e158f5d8641b4a1dd0d1f5be43c1b9be2f16a3559ea5e968c1a56"
+    },
+    "06-indexes.sql": {
+      "bytes": 53419,
+      "sha256": "3e778bf4f1df40c98fdbe89ca8b81cfb4ffa74356ee623dec9c7bfc6531455ab"
+    },
+    "07-triggers.sql": {
+      "bytes": 11378,
+      "sha256": "8b126d5e41be7677694da2c9ae951ba07cec5af78eb415f4048995781dce539d"
+    },
+    "08-row-security.sql": {
+      "bytes": 29861,
+      "sha256": "04441cd5ba277226e6e568fe2a2d2140210858deeefa5c02d50fc94a745acf08"
+    },
+    "09-grants.sql": {
+      "bytes": 1067795,
+      "sha256": "fba8ac3dbbba6eda1fb801d1459177517a128d14d627573d90fcfd0a8fd87983"
+    },
+    "10-default-grants.sql": {
+      "bytes": 10463,
+      "sha256": "22056d0f2a08e451e18b09def07b63ad1e481c9022127ba59d26177143528b7b"
+    },
+    "12-reference-data.sql": {
+      "bytes": 2563212,
+      "sha256": "5b78fa5b13df4c7e7d4f0005e8bdb65d7315793ea6606fc99715ed38781773a7"
+    },
+    "bootstrap.sql": {
+      "bytes": 319,
+      "sha256": "71f368dffe91d22086a26dea4b6d95d5508e624cbf40b926d7d3157b6d9ac0e9"
+    },
+    "reference-data.sql": {
+      "bytes": 4557,
+      "sha256": "b63da70e87c65faf74b3d934399b20da1c38fe6c40c28c98ab9217dac86e2134"
+    },
+    "schema.sql": {
+      "bytes": 292,
+      "sha256": "b4eff72f167d001882ec0b6d4f3a439ba28c1abae083fe57af5ad82b4a169d46"
+    }
+  }
+}

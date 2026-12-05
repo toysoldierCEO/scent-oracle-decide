@@ -102,9 +102,14 @@ describe('layer feedback memory UI plumbing', () => {
     expect(feedback).toContain('visibleCardIdRef.current === input.anchorFragranceId');
     expect(feedback).toContain('moodSelectionRequestIdRef.current === requestId');
     expect(feedback).toContain('layerModeViewRef.current.editable');
+    const prepareIndex = feedback.indexOf('await prepareLayerFeedbackAction(userId, input)');
+    const submitIndex = feedback.indexOf('await submitPreparedObservationAction(prepared');
     const firstGuard = feedback.indexOf('if (!canRecordFeedback()) return;');
-    expect(firstGuard).toBeGreaterThan(feedback.indexOf('if (error) throw error;'));
-    expect(firstGuard).toBeLessThan(feedback.indexOf('layerFeedbackImmediateExclusionsRef.current = ['));
+    expect(firstGuard).toBeGreaterThan(prepareIndex);
+    expect(firstGuard).toBeLessThan(submitIndex);
+    const acknowledgedGuard = feedback.indexOf('if (!canRecordFeedback()) return;', submitIndex);
+    expect(acknowledgedGuard).toBeGreaterThan(feedback.indexOf('if (error) throw error;'));
+    expect(acknowledgedGuard).toBeLessThan(feedback.indexOf('layerFeedbackImmediateExclusionsRef.current = ['));
     const viewGuard = feedback.indexOf('if (!canApplyFeedback()) {');
     expect(viewGuard).toBeGreaterThan(feedback.indexOf('layerFeedbackImmediateExclusionsRef.current = ['));
     expect(viewGuard).toBeGreaterThan(feedback.indexOf('moodLaneInFlightRef.current.delete(key)'));

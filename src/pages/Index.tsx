@@ -57,6 +57,8 @@ import {
   type WeeklyPlannerLayerCandidate,
 } from '@/lib/weeklyPlanner';
 import { resolveDateAfterLocalDayRollover } from '@/lib/todayDateRollover';
+import { buildLayerModeScopeKey } from '@/lib/layerModeSwitchOrchestration';
+import { buildWearAcceptanceRpcParams, type WearAcceptanceSelection } from '@/lib/wearAcceptance';
 // guest-recipe.ts is no longer called directly — get_guest_oracle_home_v6 decides card_type.
 
 const ORACLE_FETCH_DEBOUNCE_MS = 200;
@@ -966,6 +968,10 @@ const Index = () => {
   const selectedWeeklyPlannerOracle = selectedDateInWeeklyPlanner && weeklyPlannerReadyKey === weeklyPlannerRequestKey
     ? (weeklyPlannerOracleByDate[selectedDate] ?? null)
     : null;
+  const oraclePlannerLoading = selectedDateInWeeklyPlanner && weeklyPlannerLoading;
+  const oraclePlannerError = selectedDateInWeeklyPlanner ? weeklyPlannerError : null;
+  const oraclePlannerPending = selectedDateInWeeklyPlanner && !weeklyPlannerError
+    && weeklyPlannerReadyKey !== weeklyPlannerRequestKey;
 
   const oracleSlotKey =
     (authReady || access.isGuestMode) && access.resolvedUserId
@@ -1442,16 +1448,16 @@ const Index = () => {
         return;
       }
 
-      if (weeklyPlannerLoading || (!weeklyPlannerError && weeklyPlannerReadyKey !== weeklyPlannerRequestKey)) {
+      if (oraclePlannerLoading || oraclePlannerPending) {
         setOracleLoading(true);
         setOracleError(null);
         return;
       }
 
-      if (weeklyPlannerError) {
+      if (oraclePlannerError) {
         setOracle(null);
         setOracleLoading(false);
-        setOracleError(weeklyPlannerError);
+        setOracleError(oraclePlannerError);
         return;
       }
     }
@@ -1485,7 +1491,6 @@ const Index = () => {
     const requestId = ++oracleRequestIdRef.current;
     const requestTemperature = stableOracleTemperature;
     oracleInFlightKeyRef.current = oracleKey;
-    let requestStarted = false;
     let cancelled = false;
     let launchTimerId: number | null = null;
 
@@ -1506,7 +1511,6 @@ const Index = () => {
     });
 
     launchTimerId = window.setTimeout(() => {
-      requestStarted = true;
 
       if (oracleSlotKey && oracleTemperatureBySlotRef.current[oracleSlotKey] == null) {
         oracleTemperatureBySlotRef.current[oracleSlotKey] = requestTemperature;
@@ -1669,7 +1673,9 @@ const Index = () => {
       if (launchTimerId !== null) {
         window.clearTimeout(launchTimerId);
       }
-      if (!requestStarted && oracleInFlightKeyRef.current === oracleKey) {
+      // A cancelled callback cannot publish its result. Release its dedupe key
+      // so a new owner can finish the same slot instead of leaving it loading.
+      if (oracleInFlightKeyRef.current === oracleKey) {
         oracleInFlightKeyRef.current = null;
       }
     };
@@ -1686,28 +1692,45 @@ const Index = () => {
     selectedDate,
     selectedDateInWeeklyPlanner,
     selectedWeeklyPlannerOracle,
-    weeklyPlannerError,
-    weeklyPlannerLoading,
-    weeklyPlannerReadyKey,
-    weeklyPlannerRequestKey,
+    oraclePlannerError,
+    oraclePlannerLoading,
+    oraclePlannerPending,
   ]);
 
   // Accept / Skip RPCs — guarded by canWrite
-  const handleAccept = useCallback(async (fragranceId: string, layerFragranceId: string | null = null) => {
-    if (!access.canWrite || !user) {
-      return;
+  const wearAcceptanceScopeRef = useRef({
+    userId: user?.id ?? null,
+    canWrite: access.canWrite,
+    scopeKey: '',
+    epoch: 0,
+  });
+  const wearAcceptanceScopeKey = buildLayerModeScopeKey({
+    userId: access.signedInUserId, isGuestMode: access.isGuestMode,
+    date: selectedDate, context: selectedContext, temperature: liveTemperature,
+  });
+  wearAcceptanceScopeRef.current = {
+    userId: user?.id ?? null,
+    canWrite: access.canWrite && selectedDate >= plannerTodayKey,
+    scopeKey: wearAcceptanceScopeKey,
+    epoch: wearAcceptanceScopeRef.current.epoch
+      + (wearAcceptanceScopeRef.current.scopeKey !== wearAcceptanceScopeKey ? 1 : 0),
+  };
+  const wearAcceptanceScopeEpoch = wearAcceptanceScopeRef.current.epoch;
+  const handleAccept = useCallback(async (
+    fragranceId: string,
+    layerFragranceId: string | null,
+    selection: WearAcceptanceSelection,
+  ) => {
+    if (wearAcceptanceScopeRef.current.epoch !== wearAcceptanceScopeEpoch
+      || wearAcceptanceScopeRef.current.scopeKey !== wearAcceptanceScopeKey) {
+      throw new Error('This wear selection has changed. Confirm the current card again.');
     }
-    const { error: err } = await odaraSupabase.rpc('accept_oracle_selection_v1' as any, {
-      p_user: user.id,
-      p_fragrance_id: fragranceId,
-      p_layer_fragrance_id: layerFragranceId,
-      p_context: selectedContext,
-      p_wear_date: selectedDate,
-    });
+    const params = buildWearAcceptanceRpcParams(fragranceId, layerFragranceId, selection, wearAcceptanceScopeRef.current);
+    const { error: err } = await odaraSupabase.rpc('accept_oracle_selection_v1' as any, params);
     if (err) {
       throw err;
     }
-  }, [user, access.canWrite, selectedContext, selectedDate]);
+  }, [wearAcceptanceScopeKey, wearAcceptanceScopeEpoch]);
 
   const handleSkip = useCallback(async (fragranceId: string) => {
     if (!access.canWrite || !user) {

@@ -18,7 +18,7 @@ describe('OdaraScreen wear mode gating', () => {
   it('defaults to Solo and persists Wear Mode only when layering is unlocked', () => {
     expect(source).toContain("const [wearMode, setWearMode] = useState<WearMode>(() => readStoredWearModePreference())");
     expect(source).toContain("const effectiveWearMode: WearMode = isWearModeLayeringUnlocked ? wearMode : 'solo'");
-    expect(source).toContain("if (!isWearModeLayeringUnlocked && wearMode !== 'solo')");
+    expect(source).toContain("if (signedInWearModeCollectionReady && !isWearModeLayeringUnlocked && wearMode !== 'solo')");
     expect(source).toContain('writeStoredWearModePreference(wearMode)');
   });
 

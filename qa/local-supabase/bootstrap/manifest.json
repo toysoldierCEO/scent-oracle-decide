@@ -1,0 +1,61 @@
+{
+  "formatVersion": 1,
+  "artifact": "bootstrap.sql.gz",
+  "compressedSha256": "1ffecbfc6c75d635eb35ec5adf14a4bef1744995bbc9bd817aa6b5a3b34d4a01",
+  "uncompressedSha256": "c43a3546df6c7ada17388c84b7d85537bcafec89009fc609dc4614aa8579ff96",
+  "compressedBytes": 731278,
+  "uncompressedBytes": 6871031,
+  "source": "Sanitized read-only Supabase pg_catalog metadata plus bounded catalog/reference rows; captured December4\u20135,2026.",
+  "schemaTables": 190,
+  "schemaFunctions": 559,
+  "schemaViews": 113,
+  "referenceRows": 3936,
+  "catalogRows": 52,
+  "syntheticInventoryCandidates": 42,
+  "functionBodiesUnmodified": true,
+  "productionAuthRows": 0,
+  "productionCollectionRows": 0,
+  "productionWearOrFeedbackRows": 0,
+  "credentialsIncluded": false,
+  "outboundFunctionScanFlags": 0,
+  "foreignKeyOrphans": 0,
+  "foreignKeysChecked": 51,
+  "sanitization": "Operational actor/batch labels replaced with isolated_reference_export; operational audit links and error fields omitted. No scoring/qualification values changed.",
+  "bootstrapOrder": [
+    "bootstrap.sql",
+    "00-prelude.sql",
+    "01-sequences.sql",
+    "02-tables.sql",
+    "03-functions.sql",
+    "04-constraints.sql",
+    "05-views.sql",
+    "06-indexes.sql",
+    "12-reference-data.sql",
+    "07-triggers.sql",
+    "08-row-security.sql",
+    "09-grants.sql",
+    "10-default-grants.sql"
+  ],
+  "requiredConnectionRole": "supabase_admin",
+  "objectOwnerRole": "postgres",
+  "requiresFreshAppSchemas": true,
+  "requiresIsolatedQaSessionMarker": true,
+  "accompanyingFiles": {
+    "catalog-fixture-list.json": {
+      "sha256": "ec2b3981598b6bceb99fc0919eb421758664c27e53846cfd037b1a146a742f64",
+      "bytes": 9766
+    },
+    "data-sanitization-log.json": {
+      "sha256": "1eb16c821add913e518841e698942547250264379fa322e0d580969c574b3348",
+      "bytes": 7010
+    },
+    "reference-data-manifest.json": {
+      "sha256": "7913a6a3d94638e8333dfc2be6e0634d47060313edb3d3feb5a6143c21074a2f",
+      "bytes": 10094
+    },
+    "schema-manifest.json": {
+      "sha256": "b3024a18ee18ca34cc22dd828da662a2b2e238e0f0c2f6ddb3481484bca695d6",
+      "bytes": 140699
+    }
+  }
+}

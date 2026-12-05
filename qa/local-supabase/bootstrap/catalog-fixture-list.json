@@ -1,0 +1,341 @@
+{
+  "selectionMethod": "12 named anchors plus30 deterministic family-diverse Alexandria catalog entries; all available genome-enriched extras preferred, preserving genuine missing optional evidence; no production collection consulted",
+  "fragrances": [
+    {
+      "id": "a155cc3e-b891-4f1c-9edb-965bf27d8723",
+      "name": "Afternoon Splash",
+      "brand": "Alexandria Fragrances",
+      "family_key": "citrus-cologne",
+      "has_genome": false,
+      "has_performance": true
+    },
+    {
+      "id": "e55c78cf-aaef-4297-8944-41ea97cdc2e9",
+      "name": "Agar",
+      "brand": "Alexandria Fragrances",
+      "family_key": "oud-amber",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "a600a58c-8e3f-41a6-ad66-ae61eda49141",
+      "name": "Alexandria 007",
+      "brand": "Alexandria Fragrances",
+      "family_key": "woody-clean",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "e28ae574-f1ce-4a24-abae-859a660e7176",
+      "name": "Anubis Kiss",
+      "brand": "Alexandria Fragrances",
+      "family_key": "oud-amber",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "bad5ee3d-8397-463a-8242-9e6b165d413e",
+      "name": "Arabian Forest",
+      "brand": "Alexandria Fragrances",
+      "family_key": "woody-clean",
+      "has_genome": false,
+      "has_performance": true
+    },
+    {
+      "id": "0846b785-b534-4f13-921c-1bd945f6c36d",
+      "name": "Arabian Horse",
+      "brand": "Alexandria Fragrances",
+      "family_key": "oud-amber",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "44e7ecfa-9200-4acb-8fa8-b50c4c60d97d",
+      "name": "Aromatic Conflict Black",
+      "brand": "Alexandria Fragrances",
+      "family_key": "dark-leather",
+      "has_genome": false,
+      "has_performance": true
+    },
+    {
+      "id": "8c86e0d4-de66-440f-8f6d-a42e4a8cd38d",
+      "name": "Bitter Soft",
+      "brand": "Alexandria Fragrances",
+      "family_key": "woody-clean",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "ed5c5034-9029-49e1-84fe-a93a747a2e86",
+      "name": "Black Panther",
+      "brand": "Alexandria Fragrances",
+      "family_key": "fresh-blue",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "ecdebbf3-9d11-47db-b56f-28316a374cbc",
+      "name": "Black Tie Affair",
+      "brand": "Alexandria Fragrances",
+      "family_key": "dark-leather",
+      "has_genome": false,
+      "has_performance": true
+    },
+    {
+      "id": "a0420dc2-2e4c-4ffb-b045-a5f723b3cb20",
+      "name": "Brooklyn Fragrance Lover",
+      "brand": "Alexandria Fragrances",
+      "family_key": "sweet-gourmand",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "9cd69cc6-4e26-4405-8dba-4b5280360a48",
+      "name": "Cairo Summer",
+      "brand": "Alexandria Fragrances",
+      "family_key": "citrus-cologne",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "bf77a551-820f-43d6-b350-e08881fae886",
+      "name": "California Winter 2018",
+      "brand": "Alexandria Fragrances",
+      "family_key": "woody-clean",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "75327214-3e9b-462d-b714-c27d5a5d5990",
+      "name": "Carve On",
+      "brand": "Alexandria Fragrances",
+      "family_key": "woody-clean",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "5b10bdc3-ddf1-418e-85ef-7cec3d1a3e63",
+      "name": "China Affair",
+      "brand": "Alexandria Fragrances",
+      "family_key": "woody-clean",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "902e2f10-c37e-4f4f-ae08-eac7fc0058d7",
+      "name": "Citron del Mar",
+      "brand": "Alexandria Fragrances",
+      "family_key": "citrus-cologne",
+      "has_genome": false,
+      "has_performance": true
+    },
+    {
+      "id": "d8905cfc-ffe3-4be4-8a73-01e78566d0ef",
+      "name": "Cookie Monster",
+      "brand": "Alexandria Fragrances",
+      "family_key": "sweet-gourmand",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "abd1d78a-d24c-4930-9efa-c709231c8296",
+      "name": "Dark Knight",
+      "brand": "Alexandria Fragrances",
+      "family_key": "oud-amber",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "00b375c8-3cc4-4767-8105-cf45b88a265a",
+      "name": "Ferocity",
+      "brand": "Alexandria Fragrances",
+      "family_key": "woody-clean",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "6a5c2de7-376b-495b-9d86-35bbd5a3d3d7",
+      "name": "Fructus Virginis",
+      "brand": "Alexandria Fragrances",
+      "family_key": "woody-clean",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "537101d9-2942-4067-96ec-e2b656112048",
+      "name": "Funny Bunny",
+      "brand": "Alexandria Fragrances",
+      "family_key": "sweet-gourmand",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "009cc806-076f-492a-a510-8197bfe53929",
+      "name": "Funtastic",
+      "brand": "Alexandria Fragrances",
+      "family_key": "woody-clean",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "eda64d79-f85d-4338-8a94-e881ba83fa25",
+      "name": "Golden Rush",
+      "brand": "Alexandria Fragrances",
+      "family_key": "woody-clean",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "3a412173-cd8d-4547-8b97-8a8c9ff1fcd6",
+      "name": "Hafez 1984",
+      "brand": "Alexandria Fragrances",
+      "family_key": "tobacco-boozy",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "0a69eee8-5c08-48b3-9c67-9f2b7d89ed6d",
+      "name": "Hafez 1984 Intense",
+      "brand": "Alexandria Fragrances",
+      "family_key": "oud-amber",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "196018fc-47c4-4acc-bc4f-ac7ecc555011",
+      "name": "Hafez Gold",
+      "brand": "Alexandria Fragrances",
+      "family_key": "oud-amber",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "27c8f082-21b8-437f-8549-6f17caa13453",
+      "name": "Havana Tabac",
+      "brand": "Alexandria Fragrances",
+      "family_key": "tobacco-boozy",
+      "has_genome": false,
+      "has_performance": true
+    },
+    {
+      "id": "a7a7e0f5-e75a-4f59-ab74-65dc8e74ea3f",
+      "name": "Into the Woods",
+      "brand": "Alexandria Fragrances",
+      "family_key": "woody-clean",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "a208230d-4e0c-4123-8c88-f36bd3a3b4ca",
+      "name": "Invidia",
+      "brand": "Alexandria Fragrances",
+      "family_key": "woody-clean",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "d3e22f24-c65c-4c92-ac08-905ababfaa44",
+      "name": "Karnak Temple",
+      "brand": "Alexandria Fragrances",
+      "family_key": "oud-amber",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "3f926642-655c-4463-9e5b-ca502ec7cc81",
+      "name": "Le Meteore",
+      "brand": "Alexandria Fragrances",
+      "family_key": "fresh-blue",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "0ef253de-f5e3-4b3b-be6a-b7545eb757f0",
+      "name": "Miraculous Oud",
+      "brand": "Alexandria Fragrances",
+      "family_key": "oud-amber",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "7c681ba4-8ef9-43ed-8df6-4acf54e9066e",
+      "name": "Mystere #29",
+      "brand": "Alexandria Fragrances",
+      "family_key": "woody-clean",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "b2922836-befe-48ee-856c-3c6a24206471",
+      "name": "Old Story",
+      "brand": "Alexandria Fragrances",
+      "family_key": "woody-clean",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "cf786e0f-af93-4c72-9d04-bfe09ced67ea",
+      "name": "Pacific Rock Moss",
+      "brand": "Goldfield & Banks",
+      "family_key": "fresh-blue",
+      "has_genome": false,
+      "has_performance": true
+    },
+    {
+      "id": "1ff7120a-4174-4749-92fc-7907506e1e5b",
+      "name": "Ravaged",
+      "brand": "Alexandria Fragrances",
+      "family_key": "woody-clean",
+      "has_genome": false,
+      "has_performance": true
+    },
+    {
+      "id": "c892b7e3-a829-4fee-91f1-09d3ffefacc6",
+      "name": "Sienna Brume",
+      "brand": "Mihan Aromatics",
+      "family_key": "fresh-blue",
+      "has_genome": false,
+      "has_performance": true
+    },
+    {
+      "id": "9befd638-82c6-486e-89f7-f26a8ecef0b4",
+      "name": "Sugi Noir",
+      "brand": "Alexandria Fragrances",
+      "family_key": "woody-clean",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "c44572dd-e1c5-4e51-ad10-16d5f1b83cf9",
+      "name": "Tomcat",
+      "brand": "Alexandria Fragrances",
+      "family_key": "dark-leather",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "af5d280b-dc4d-4013-8450-dffc49587f0b",
+      "name": "Trepak",
+      "brand": "Alexandria Fragrances",
+      "family_key": "woody-clean",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "7cd07754-af56-4bb9-a445-ea548ade8542",
+      "name": "Valley of the Kings",
+      "brand": "Alexandria Fragrances",
+      "family_key": "oud-amber",
+      "has_genome": true,
+      "has_performance": true
+    },
+    {
+      "id": "1b79acd6-485c-41dd-952f-fdcb39ff3a01",
+      "name": "Zion Noir",
+      "brand": "Alexandria Fragrances",
+      "family_key": "oud-amber",
+      "has_genome": true,
+      "has_performance": true
+    }
+  ]
+}

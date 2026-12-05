@@ -1,3 +1,5 @@
+import { prepareObservationAction, readAcknowledgedObservationActions, observationRatioIdentity } from './observationActionLedger';
+
 export type LayerFeedbackType = 'too_strong' | 'too_weak' | 'doesnt_work';
 
 export type LayerFeedbackDisplayInput = {
@@ -89,7 +91,7 @@ export function createLayerFeedbackIdempotencyKey() {
 export function buildLayerFeedbackRpcParams(
   userId: string,
   input: LayerFeedbackDisplayInput,
-  idempotencyKey = createLayerFeedbackIdempotencyKey(),
+  idempotencyKey: string,
 ): LayerFeedbackRpcParams {
   return {
     p_user: userId,
@@ -109,4 +111,46 @@ export function buildLayerFeedbackRpcParams(
     p_presentation_payload: input.presentation ?? {},
     p_idempotency_key: idempotencyKey,
   };
+}
+
+/** A repeated correction of the same displayed logical action is one record. */
+export async function prepareLayerFeedbackAction(userId: string, input: LayerFeedbackDisplayInput,
+  options?: { applicationIdentity: 'recommendation' }) {
+  const normalized = JSON.parse(JSON.stringify(buildLayerFeedbackRpcParams(userId, input, 'identity-only'))) as LayerFeedbackRpcParams;
+
+  const date = normalized.p_wear_date;
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)
+    || Number.isNaN(Date.parse(`${date}T00:00:00Z`))
+    || new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) !== date
+    || !normalized.p_anchor_fragrance_id || !normalized.p_companion_fragrance_id
+    || normalized.p_anchor_fragrance_id === normalized.p_companion_fragrance_id) {
+    throw new Error('A saved observation requires the displayed pair and an explicit wear date.');
+  }
+  return prepareObservationAction({
+    userId,
+    kind: 'layer-feedback',
+    identity: {
+      wearDate: normalized.p_wear_date,
+      context: normalized.p_context?.toLowerCase() ?? 'daily',
+      anchor: normalized.p_anchor_fragrance_id.trim().toLowerCase(),
+      companion: normalized.p_companion_fragrance_id.trim().toLowerCase(),
+      mode: normalized.p_layer_mode?.toLowerCase() ?? null,
+      ...(options?.applicationIdentity === 'recommendation'
+        ? { applicationIdentity: 'recommendation' }
+        : {
+            ratio: observationRatioIdentity(normalized.p_ratio_label, normalized.p_anchor_sprays, normalized.p_companion_sprays),
+            anchorSprays: normalized.p_anchor_sprays,
+            companionSprays: normalized.p_companion_sprays,
+            leadRole: normalized.p_lead_role?.toLowerCase() ?? null,
+            companionRole: normalized.p_companion_role?.toLowerCase() ?? null,
+          }),
+      feedbackType: normalized.p_feedback_type,
+    },
+  }, (key) => ({ ...normalized, p_idempotency_key: key }));
+}
+
+/** Only server-acknowledged corrections from this account may restore exclusions. */
+export async function readAcknowledgedLayerFeedbackActions(userId: string) {
+  return (await readAcknowledgedObservationActions<LayerFeedbackRpcParams>(userId, 'layer-feedback'))
+    .map((action) => action.params);
 }

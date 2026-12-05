@@ -1,0 +1,297 @@
+import { chromium, expect } from '@playwright/test';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { API, STATE, PROJECT, localSql, assertIsolatedContainers } from './runtime.mjs';
+
+const UI = 'http://127.0.0.1:4190';
+const dateParts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
+}).formatToParts(new Date()).map(p => [p.type, p.value]));
+const DATE = `${dateParts.year}-${dateParts.month}-${dateParts.day}`;
+const CONTEXT = 'daily';
+const OUT = `${STATE}/evidence/browser/${new Date().toISOString().replace(/[:.]/g, '-')}`;
+const RUN = process.argv.includes('--run');
+const accounts = JSON.parse(readFileSync(`${STATE}/accounts.private.json`, 'utf8'));
+if (accounts.length !== 2 || accounts.some(a => !a.ready || !/^[a-f0-9-]{36}$/.test(a.id))) {
+  throw new Error('The two isolated local fixture accounts must be ready.');
+}
+assertIsolatedContainers();
+if (localSql(`SELECT synthetic FROM qa.environment WHERE project='${PROJECT}';`) !== 't') {
+  throw new Error('Missing synthetic-only local environment marker.');
+}
+mkdirSync(OUT, { recursive: true });
+
+function sanitize(value) {
+  let text = typeof value === 'string' ? value : JSON.stringify(value);
+  for (const account of accounts) {
+    text = text.replaceAll(account.password, '[redacted-local-password]').replaceAll(account.email, `[local-account-${account.label}]`);
+  }
+  return text.replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, '[redacted-token]');
+}
+const evidence = {
+  environment: PROJECT, ui: UI, api: API, date: DATE, context: CONTEXT,
+  synthetic: true, sensoryObservations: false, startedAt: new Date().toISOString(),
+  method: 'Real Playwright public DOM interactions and local authenticated RPCs; no React-state injection or stubbed RPC success.',
+  viewport: { width: 390, height: 844 }, accounts: accounts.map(({ label, id, ownedCount }) => ({ label, id, ownedCount })),
+  checks: [], rpc: [], errors: [], blockedExternal: [], screenshots: [],
+  modeTimings: [],
+};
+const safeFields = new Set(['p_user','p_user_id','p_fragrance_id','p_layer_fragrance_id','p_anchor_fragrance_id',
+  'p_companion_fragrance_id','p_lead_fragrance_id','p_accent_fragrance_id','p_wear_date','p_context','p_mode',
+  'p_layer_mode','p_ratio_label','p_anchor_sprays','p_companion_sprays','p_feedback_type','p_idempotency_key',
+  'p_exclude_fragrance_ids','p_temperature','p_acceptance_source','p_recommendation_identity']);
+
+const quotedUsers = accounts.map(a => `'${a.id}'::uuid`).join(',');
+function counts(account) {
+  return JSON.parse(localSql(`SELECT jsonb_build_object(${[
+    ['wear_events','context'],['layer_wear_events','context'],['daily_layer_wear_memory_v1','context_key'],['layer_recommendation_feedback_v1','context_key'],
+  ].map(([table,column]) => `'${table}',(SELECT count(*) FROM public.${table} WHERE user_id='${account.id}'::uuid AND wear_date='${DATE}' AND ${column}='${CONTEXT}')`).join(',')});`));
+}
+evidence.identity = accounts.map(a => ({ label:a.label, userId:a.id,
+  ...JSON.parse(localSql(`SELECT jsonb_build_object('raw',(SELECT count(*) FROM public.user_collection WHERE user_id='${a.id}'),
+    'effective',(SELECT count(*) FROM public.user_collection_effective_items_v2 WHERE user_id='${a.id}'),
+    'eligible',(SELECT count(*) FROM private.recommendation_eligible_items_v1 WHERE user_id='${a.id}'));`)) }));
+if (evidence.identity.some(i => i.raw !== accounts.find(a=>a.id===i.userId).ownedCount || i.eligible < 7)) throw new Error('Unexpected synthetic QA collection identity/scale.');
+if (RUN) {
+  evidence.setup = { filter:{users:accounts.map(a=>a.id),date:DATE,context:CONTEXT,syntheticOnly:true}, before:accounts.map(a=>({label:a.label,...counts(a)})) };
+  const reset = [];
+  for (const [table,column] of [['wear_events','context'],['layer_wear_events','context'],['daily_layer_wear_memory_v1','context_key'],['layer_recommendation_feedback_v1','context_key']]) {
+    reset.push(`DELETE FROM qa.synthetic_observations q USING public.${table} t WHERE q.table_name='${table}' AND q.record_id=t.id AND t.user_id IN(${quotedUsers}) AND t.wear_date='${DATE}' AND t.${column}='${CONTEXT}';`);
+    reset.push(`DELETE FROM public.${table} WHERE user_id IN(${quotedUsers}) AND wear_date='${DATE}' AND ${column}='${CONTEXT}';`);
+  }
+  reset.push(`DELETE FROM public.odara_signed_in_day_memory WHERE user_id IN(${quotedUsers}) AND date_key='${DATE}' AND context_key='${CONTEXT}';`);
+  localSql(`BEGIN; ${reset.join('\n')} COMMIT;`);
+  evidence.setup.after = accounts.map(a=>({label:a.label,...counts(a)}));
+}
+const browser = await chromium.launch({ headless: true });
+const context = await browser.newContext({ viewport: evidence.viewport, isMobile: true, hasTouch: true, timezoneId: 'America/New_York',
+  deviceScaleFactor: 1, serviceWorkers: 'block' });
+await context.route('**/*', async route => {
+  const url = new URL(route.request().url());
+  if (url.origin === UI || url.origin === API) return route.continue();
+  evidence.blockedExternal.push({ origin: url.origin, path: url.pathname, method: route.request().method() });
+  return route.abort('blockedbyclient');
+});
+const page = await context.newPage();
+page.setDefaultTimeout(20_000);
+page.on('pageerror', error => evidence.errors.push({ category: 'pageerror', message: sanitize(error.message) }));
+page.on('console', message => {
+  if (['error','warning'].includes(message.type())) evidence.errors.push({ category: message.type(), message: sanitize(message.text()) });
+});
+const requestRows = new WeakMap();
+page.on('request', request => {
+  const url = new URL(request.url());
+  if (url.origin !== API || !url.pathname.startsWith('/rest/v1/rpc/')) return;
+  let params = {}; try { params=request.postDataJSON()??{}; } catch {}
+  const row = { rpc:url.pathname.split('/').pop(), status:null, startedAt:new Date().toISOString(), startedMs:performance.now(),
+    params:Object.fromEntries(Object.entries(params).filter(([key])=>safeFields.has(key))) };
+  requestRows.set(request,row); evidence.rpc.push(row);
+});
+page.on('requestfinished', request=>{
+  const row=requestRows.get(request); if(row) { row.elapsedMs=performance.now()-row.startedMs; delete row.startedMs; }
+});
+page.on('requestfailed', request=>{
+  const row=requestRows.get(request); if(row) { row.elapsedMs=performance.now()-row.startedMs; row.transportFailure=request.failure()?.errorText; delete row.startedMs; }
+});
+page.on('response', async response => {
+  const request = response.request();
+  const url = new URL(response.url());
+  if (response.status() >= 400 && [UI, API].includes(url.origin) && !url.pathname.startsWith('/rest/v1/rpc/')) {
+    const entry = { category: 'http-error', path: url.pathname, status: response.status() };
+    try { const body = await response.json(); entry.code = body.code; entry.message = sanitize(body.message ?? ''); } catch { /* Asset response. */ }
+    evidence.errors.push(entry);
+  }
+  if (url.origin !== API || !url.pathname.startsWith('/rest/v1/rpc/')) return;
+  const row=requestRows.get(request); if(!row)return; row.status=response.status();
+  if (!response.ok()) {
+    try { const body = await response.json(); row.error = { code: body.code, message: sanitize(body.message ?? '') }; } catch { /* No JSON error. */ }
+  }
+});
+
+function snapshot(name) {
+  const path = `${OUT}/${name}.png`;
+  evidence.screenshots.push(path);
+  return page.screenshot({ path, fullPage: true, animations: 'disabled' });
+}
+async function signIn(label) {
+  const account = accounts.find(a => a.label === label);
+  await page.getByPlaceholder('Email', { exact: true }).fill(account.email);
+  await page.getByPlaceholder('Password', { exact: true }).fill(account.password);
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+  try { await expect(page.locator('[data-wear-mode-toggle]')).toBeVisible({ timeout: 12000 }); } catch { evidence.checks.push({check:'Fresh sign-in loading recovery',status:'WARN',detail:'Initial requests completed but the existing oracle effect remained loading; one actual reload was required.'}); await snapshot('fresh-sign-in-loading'); await page.reload({waitUntil:'domcontentloaded'}); await expect(page.locator('[data-wear-mode-toggle]')).toBeVisible({timeout:30000}); }
+  await expect.poll(() => evidence.rpc.some(r => (r.params.p_user ?? r.params.p_user_id) === account.id)).toBe(true);
+  evidence.checks.push({ check: `public DOM sign-in ${label}`, status: 'PASS', userId: account.id });
+}
+const heroShell = () => page.locator('[data-card-footer-shell]').locator('..');
+const heroName = () => page.locator('[data-odara-hero-title-button]').innerText();
+const layerName = () => page.locator('[data-odara-layer-title-button]').innerText();
+async function doubleTap() { await heroShell().dblclick({position:{x:10,y:14},delay:80}); }
+async function unlock() { if(await page.getByRole('button',{name:'Next',exact:true}).isDisabled()) { await doubleTap(); await expect(page.getByRole('button',{name:'Next',exact:true})).toBeEnabled(); } }
+async function expandLayer() {
+  if (!await page.locator('[data-layer-ratio-visual]').isVisible()) await page.locator('[data-layer-section]').click({position:{x:8,y:8}});
+  await expect(page.locator('[data-layer-ratio-visual]')).toBeVisible();
+}
+async function mode(mood) {
+  const chip=page.locator('[data-mode-chip]').filter({hasText:new RegExp(`^${mood}$`)});
+  const before=evidence.rpc.length, start=performance.now(); await chip.click();
+  await expect(chip).toHaveAttribute('aria-pressed','true');
+  await expect(chip).toHaveAttribute('data-mode-status','available');
+  await expect(page.locator('[data-odara-layer-title-button]')).toBeVisible();
+  evidence.modeTimings.push({mode:mood,elapsedMs:performance.now()-start,requests:evidence.rpc.slice(before).filter(r=>r.rpc==='get_layer_for_card_mode_v2').length,anchor:await heroName(),companion:await layerName()});
+}
+async function restorePair(companion) {
+  const seen=[];
+  for(let i=0;i<45;i++){
+    const current=await layerName(); if(current===companion)return; seen.push(current); await mode('balance');
+  }
+  throw new Error('Could not restore the same logical pair through public cycling: '+JSON.stringify({companion,seen}));
+}
+async function accepted(account) {
+  const n=evidence.rpc.length;
+  await doubleTap();
+  await expect.poll(()=>evidence.rpc.slice(n).find(r=>r.rpc==='accept_oracle_selection_v1')?.status).toBe(200);
+  await expect(page.getByRole('button',{name:'Next',exact:true})).toBeDisabled();
+  return evidence.rpc.slice(n).find(r=>r.rpc==='accept_oracle_selection_v1');
+}
+async function waitCounts(account, expected) { await expect.poll(()=>counts(account)).toEqual(expected); }
+function dropCommittedResponse(rpc) {
+  const proof={rpc,kind:'real backend commit then intentionally dropped response; no success stub'};
+  context.route(`${API}/rest/v1/rpc/${rpc}`,async route=>{
+    const response=await route.fetch({maxRedirects:0}); proof.backendStatus=response.status();
+    await route.abort('failed');
+  },{times:1});
+  return proof;
+}
+async function savedLock(account) {
+  await expect.poll(()=>localSql(`SELECT state_json->>'lockState' FROM public.odara_signed_in_day_memory WHERE user_id='${account.id}' AND date_key='${DATE}' AND context_key='${CONTEXT}';`)).toBe('locked');
+}
+async function reloadHome() { await page.reload({waitUntil:'domcontentloaded'}); await expect(page.locator('[data-wear-mode-toggle]')).toBeVisible(); }
+async function feedback() {
+  await page.locator('[data-layer-feedback-button]').click();
+  await page.locator('[data-layer-feedback-option="Too weak"]').click();
+}
+async function signOut() {
+  await page.getByRole('button',{name:'Open menu',exact:true}).click();
+  await page.getByRole('button',{name:'Sign out',exact:true}).click();
+  await expect(page.getByPlaceholder('Email',{exact:true})).toBeVisible();
+}
+async function runFlows() {
+  const a=accounts.find(a=>a.label==='A'), b=accounts.find(a=>a.label==='B');
+  await page.getByRole('button',{name:'Solo',exact:true}).click();
+  const initial=counts(a); const solo=await accepted(a);
+  expect(solo.params.p_layer_fragrance_id).toBeNull(); expect(solo.params.p_wear_date).toBe(DATE);
+  const soloExpected={...initial,wear_events:initial.wear_events+1}; await waitCounts(a,soloExpected);
+  await snapshot('solo-accepted');
+  await unlock(); await accepted(a); await waitCounts(a,soloExpected); await savedLock(a);
+  await reloadHome(); await unlock(); await accepted(a); await waitCounts(a,soloExpected);
+  evidence.checks.push({check:'Solo actual acceptance/repeat/refresh',status:'PASS',before:initial,after:soloExpected,payload:solo.params});
+
+  await unlock(); await page.getByRole('button',{name:'Layered',exact:true}).click();
+  await expect(page.locator('[data-mode-chip]')).toHaveCount(4);
+  await expect(page.locator('[data-mode-chip]').filter({hasText:/^wild$/})).toBeDisabled();
+  for(const mood of ['bold','smooth','balance','balance']) await mode(mood);
+  await expandLayer();
+  const visible={anchor:await heroName(),companion:await layerName(),ratio:await page.locator('[data-layer-ratio-visual]').getAttribute('aria-label')};
+  const layered=await accepted(a); const layeredExpected={...soloExpected,layer_wear_events:1,daily_layer_wear_memory_v1:1};
+  await waitCounts(a,layeredExpected); await snapshot('layered-accepted-expanded');
+  expect(layered.params.p_layer_fragrance_id).toBeTruthy();
+  const rows=JSON.parse(localSql(`SELECT jsonb_agg(jsonb_build_object('anchor',anchor_fragrance_id,'companion',companion_fragrance_id,'mode',layer_mode,'ratio',ratio_label,'sprays',jsonb_build_array(anchor_sprays,companion_sprays),'placement',placement,'synthetic',presentation_payload->'_qa')) FROM public.daily_layer_wear_memory_v1 WHERE user_id='${a.id}' AND wear_date='${DATE}' AND context_key='${CONTEXT}';`));
+  expect(rows[0].anchor).toBe(layered.params.p_fragrance_id); expect(rows[0].companion).toBe(layered.params.p_layer_fragrance_id);
+  await unlock(); await accepted(a); await waitCounts(a,layeredExpected); await savedLock(a); await reloadHome();
+  await expandLayer(); expect(await layerName()).toBe(visible.companion); expect(await page.locator('[data-layer-ratio-visual]').getAttribute('aria-label')).toBe(visible.ratio);
+  await unlock(); await restorePair(visible.companion); await accepted(a); await waitCounts(a,layeredExpected);
+  evidence.checks.push({check:'Layered visible pair/ratio/placement/lock/repeat/rehydration',status:'PASS',visible,record:rows[0],before:soloExpected,after:layeredExpected});
+
+  await unlock(); await mode('balance'); await expandLayer();
+  const memoryRetryCompanion=await layerName();
+  const memoryLoss=dropCommittedResponse('submit_daily_layer_wear_memory_v1');
+  await accepted(a); await expect(page.locator('[data-wear-acceptance-error]')).toBeVisible();
+  const retriedExpected={...layeredExpected,layer_wear_events:2,daily_layer_wear_memory_v1:2}; await waitCounts(a,retriedExpected);
+  await savedLock(a); await reloadHome(); await unlock(); await restorePair(memoryRetryCompanion); await accepted(a); await waitCounts(a,retriedExpected);
+  expect(memoryLoss.backendStatus).toBe(200);
+  evidence.checks.push({check:'Positive-memory committed-response loss/reload/retry idempotency',status:'PASS',fault:memoryLoss,before:layeredExpected,after:retriedExpected});
+
+  await savedLock(a);
+  const rejectedName=await layerName(), beforeFeedback=counts(a);
+  const feedbackLoss=dropCommittedResponse('submit_layer_recommendation_feedback_v1');
+  await feedback(); await expect(page.locator('[data-layer-feedback-error]')).toBeVisible();
+  const feedbackExpected={...beforeFeedback,layer_recommendation_feedback_v1:beforeFeedback.layer_recommendation_feedback_v1+1}; await waitCounts(a,feedbackExpected);
+  await reloadHome(); await feedback();
+  await expect.poll(()=>evidence.rpc.filter(r=>r.rpc==='submit_layer_recommendation_feedback_v1'&&r.status===200).length).toBeGreaterThan(0);
+  await waitCounts(a,feedbackExpected); expect(feedbackLoss.backendStatus).toBe(200);
+  await unlock();
+  await expect.poll(async()=>await page.locator('[data-odara-layer-title-button]').count()?await layerName():'empty').not.toBe(rejectedName);
+  await snapshot('too-weak-retried-and-excluded');
+  await expect.poll(()=>localSql(`SELECT state_json->>'lockState' FROM public.odara_signed_in_day_memory WHERE user_id='${a.id}' AND date_key='${DATE}' AND context_key='${CONTEXT}';`)).not.toBe('locked');
+  await reloadHome();
+  await expect.poll(async()=>await page.locator('[data-odara-layer-title-button]').count()?await layerName():'empty').not.toBe(rejectedName);
+  evidence.checks.push({check:'TooWeak committed-response loss/reload/retry/exclusion; no positive memory',status:'PASS',rejectedName,fault:feedbackLoss,before:beforeFeedback,after:feedbackExpected});
+
+  const stressBefore=counts(a); let corrections=0;
+  while(await page.locator('[data-odara-layer-title-button]').isVisible() && corrections<45) {
+    const prior=await layerName(), rpcStart=evidence.rpc.length;
+    await feedback();
+    await expect.poll(()=>evidence.rpc.slice(rpcStart).find(r=>r.rpc==='submit_layer_recommendation_feedback_v1')?.status).toBe(200);
+    await expect.poll(async()=>await page.locator('[data-odara-layer-title-button]').count()?await layerName():'empty').not.toBe(prior);
+    corrections+=1;
+  }
+  await expect(page.locator('[data-layer-no-match]')).toBeVisible();
+  const exhausted=counts(a), acceptStart=evidence.rpc.filter(r=>r.rpc==='accept_oracle_selection_v1').length;
+  await doubleTap(); await expect(page.locator('[data-wear-acceptance-error]')).toContainText('Load a valid layer');
+  expect(evidence.rpc.filter(r=>r.rpc==='accept_oracle_selection_v1').length).toBe(acceptStart); expect(counts(a)).toEqual(exhausted);
+  await snapshot('exhausted-layer-blocked-acceptance');
+  await reloadHome(); await expect(page.locator('[data-layer-no-match]')).toBeVisible();
+  evidence.checks.push({check:'Real feedback pool exhaustion and blocked Layered acceptance/reload',status:'PASS',syntheticStressCorrections:corrections,before:stressBefore,after:exhausted});
+
+  await signOut(); const bStart=evidence.rpc.length; await signIn('B');
+  await page.getByRole('button',{name:'Layered',exact:true}).click(); await mode('bold'); await expandLayer();
+  const bReads=evidence.rpc.slice(bStart).filter(r=>r.rpc==='get_layer_for_card_mode_v2');
+  expect(bReads.length).toBeGreaterThan(0); expect(bReads.every(r=>r.params.p_user===b.id)).toBe(true);
+  expect(bReads.every(r=>!r.params.p_exclude_fragrance_ids?.length)).toBe(true);
+  await snapshot('account-B-after-real-UI-switch');
+  evidence.checks.push({check:'Actual A→B sign-out/sign-in mode/cache/exclusion isolation',status:'PASS',userId:b.id,reads:bReads.length,ownedCount:b.ownedCount});
+  await signOut(); await page.getByRole('button',{name:'Skip for now',exact:true}).click();
+  await expect(page.locator('[data-odara-hero-title-button]')).toBeVisible(); await snapshot('guest-demo');
+  evidence.checks.push({check:'Actual guest demo',status:'PASS'});
+}
+
+try {
+  const response = await page.goto(UI, { waitUntil: 'domcontentloaded' });
+  if (response.headers()['x-vesper-environment'] !== PROJECT) throw new Error('The browser is not on the isolated QA frontend.');
+  evidence.csp = response.headers()['content-security-policy'];
+  await signIn('A');
+  await snapshot('initial-signed-in-A');
+  if(RUN) await runFlows();
+  if (process.argv.includes('--explore')) {
+    await page.getByRole('button', { name: 'Open search', exact: true }).click();
+    await page.getByPlaceholder('Search fragrances, notes, accords…').fill('Karnak Temple');
+    await expect(page.getByText('Searching scents…', { exact: true })).toBeHidden();
+    evidence.searchDom = sanitize(await page.locator('body').innerText());
+    evidence.searchLabels = await page.getByRole('button').evaluateAll(buttons => buttons.map(b => ({ text: b.textContent, ariaLabel: b.getAttribute('aria-label') })));
+    await snapshot('search-karnak');
+    await page.getByRole('button', { name: 'Close search', exact: true }).click();
+    await page.getByRole('button', { name: 'Open menu', exact: true }).click();
+    await page.getByRole('button', { name: 'Collection', exact: true }).click();
+    await page.getByRole('button',{name:'Search your collection',exact:true}).click();
+    await page.getByPlaceholder('Search your collection').fill('Karnak Temple');
+    await page.getByRole('button', { name: 'Open Karnak Temple profile', exact: true }).click();
+    evidence.detailDom = sanitize(await page.locator('body').innerText());
+    evidence.detailLabels = await page.getByRole('button').evaluateAll(buttons => buttons.map(b => ({ text: b.textContent, ariaLabel: b.getAttribute('aria-label') })));
+    await snapshot('collection-karnak-detail');
+  }
+  evidence.publicDom = sanitize(await page.locator('body').innerText());
+  evidence.buttons = await page.getByRole('button').allTextContents();
+  evidence.buttonLabels = await page.getByRole('button').evaluateAll(buttons => buttons.map(b => ({ text: b.textContent, ariaLabel: b.getAttribute('aria-label') })));
+  evidence.status = RUN?'PASS':'PROBE';
+} catch (error) {
+  evidence.status = 'FAIL'; evidence.failure = sanitize(error.stack ?? error.message);
+  await snapshot('failure').catch(() => {});
+  process.exitCode = 1;
+} finally {
+  evidence.finishedAt = new Date().toISOString();
+  writeFileSync(`${OUT}/browser-regression.json`, sanitize(JSON.stringify(evidence, null, 2)) + '\n');
+  writeFileSync(`${STATE}/evidence/browser/latest.json`, sanitize(JSON.stringify(evidence, null, 2)) + '\n');
+  console.log(JSON.stringify({ status: evidence.status, checks: evidence.checks, failure: evidence.failure,
+    screenshots: evidence.screenshots, rpcCount: evidence.rpc.length }, null, 2));
+  await browser.close();
+}
