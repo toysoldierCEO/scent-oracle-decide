@@ -15,7 +15,10 @@ const quote = (value) => `'${String(value).replaceAll("'", "''")}'`;
 const safeError = (error) => String(error?.message ?? error)
   .replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, '[redacted-token]')
   .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted-email]').slice(0, 700);
-const evidencePath = `${STATE}/evidence/api-regression.json`;
+const evidenceBase = process.env.VESPER_QA_API_EVIDENCE_BASENAME ?? 'api-regression';
+assert.match(evidenceBase, /^[a-z0-9-]+$/);
+const expectedRepairSqlPath = process.env.VESPER_QA_REPAIR_SQL;
+const evidencePath = `${STATE}/evidence/${evidenceBase}.json`;
 const report = {
   project: PROJECT, api: API, synthetic: true, sensoryObservation: false,
   startedAt: new Date().toISOString(), status: 'RUNNING',
@@ -169,8 +172,10 @@ async function diagnoseLocalRequestClaims(session, foreignUserId) {
     SELECT jsonb_build_object('currentUser',current_user,'sessionUser',session_user,'authUid',auth.uid(),
       'authRole',auth.role(),'legacyRole',nullif(current_setting('request.jwt.claim.role',true),''),
       'claimsJsonRole',current_setting('request.jwt.claims',true)::jsonb->>'role',
-      'guardWouldRaise',NOT(nullif(current_setting('request.jwt.claim.role',true),'')='service_role'
-        OR session_user='postgres' OR (auth.uid() IS NOT NULL AND p_user=auth.uid()))) $body$;
+      'legacyGuardWouldRaise',NOT(nullif(current_setting('request.jwt.claim.role',true),'')='service_role'
+        OR session_user='postgres' OR (auth.uid() IS NOT NULL AND p_user=auth.uid())),
+      'repairedGuardWouldRaise',NOT coalesce(p_user IS NOT NULL AND (coalesce(auth.role(),'')='service_role'
+        OR session_user='postgres' OR (coalesce(auth.role(),'')='authenticated' AND p_user=auth.uid())),false)) $body$;
     REVOKE ALL ON FUNCTION public.${name}(uuid) FROM PUBLIC,anon;
     GRANT EXECUTE ON FUNCTION public.${name}(uuid) TO authenticated;
     NOTIFY pgrst,'reload schema';`);
@@ -189,7 +194,8 @@ async function diagnoseLocalRequestClaims(session, foreignUserId) {
     assert.equal(report.requestClaimsDiagnostic.authRole, 'authenticated');
     assert.equal(report.requestClaimsDiagnostic.claimsJsonRole, 'authenticated');
     assert.equal(report.requestClaimsDiagnostic.legacyRole, null);
-    assert.equal(report.requestClaimsDiagnostic.guardWouldRaise, null);
+    assert.equal(report.requestClaimsDiagnostic.legacyGuardWouldRaise, null);
+    assert.equal(report.requestClaimsDiagnostic.repairedGuardWouldRaise, true);
     const definitions = localJson(`SELECT jsonb_agg(jsonb_build_object('name',p.proname,'definition',pg_get_functiondef(p.oid),'body',p.prosrc))
       FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public'
       AND p.proname IN ('submit_daily_layer_wear_memory_v1','submit_layer_recommendation_feedback_v1');`);
@@ -201,17 +207,28 @@ async function diagnoseLocalRequestClaims(session, foreignUserId) {
       const bodyStart = archive.indexOf('AS $function$', start) + 'AS $function$'.length;
       const bodyEnd = archive.indexOf('$function$;', bodyStart);
       const sourceBody = archive.slice(bodyStart, bodyEnd);
-      assert.equal(body, sourceBody, `Imported ${fn} function body differs from production-read-only archive`);
+      let expectedBody = sourceBody;
+      if (expectedRepairSqlPath) {
+        const repairSql = readFileSync(expectedRepairSqlPath, 'utf8');
+        const repairStart = repairSql.indexOf(`CREATE OR REPLACE FUNCTION public.${fn}(`);
+        assert.ok(repairStart >= 0, `Missing reviewed repair definition for ${fn}`);
+        const repairBodyStart = repairSql.indexOf('AS $function$', repairStart) + 'AS $function$'.length;
+        expectedBody = repairSql.slice(repairBodyStart, repairSql.indexOf('$function$;', repairBodyStart));
+      }
+      assert.equal(body, expectedBody, `${fn} function body differs from explicitly expected source`);
       const source = manifest.functions.find((item) => item.name === fn);
       const definitionSha256 = createHash('sha256').update(definition).digest('hex');
-      assert.equal(definitionSha256, source.sha256, `Imported ${fn} full definition differs from production-read-only manifest`);
-      return { fn, exactDefinitionMatch: true, currentDefinitionSha256: definitionSha256,
-        productionReadOnlyManifestDefinitionSha256: source.sha256,
+      const originalDefinitionSha256 = createHash('sha256').update(definition.replace(body, () => sourceBody)).digest('hex');
+      assert.equal(originalDefinitionSha256, source.sha256, `${fn} ABI/default/wrapper differs beyond the explicitly expected body`);
+      return { fn, authorizedRepairExpected: Boolean(expectedRepairSqlPath || source.authorizedChange), exactExpectedBodyMatch: true, unchangedWrapperDefaultsAbi: true, currentDefinitionSha256: definitionSha256,
+        expectedManifestDefinitionSha256: source.sha256, originalReadOnlySnapshotDefinitionSha256: source.originalSha256 ?? source.sha256,
         actualBodySha256: createHash('sha256').update(body).digest('hex'),
-        productionReadOnlyArchiveBodySha256: createHash('sha256').update(sourceBody).digest('hex'),
-        exactBodyMatch: true, definitionHashNote: 'Whole-definition deparse depends on search_path and default-function qualification; parity audit owns canonical wrapper/default comparison.' };
+        expectedSnapshotBodySha256: createHash('sha256').update(sourceBody).digest('hex'),
+        originalDefinitionSha256, exactOriginalBodyMatch: body === sourceBody };
     });
-    report.authorizationDiagnosis = 'Imported source exact match; current local PostgREST supplies JSON claims but no singular role setting. The IF NOT authorization condition is NULL for a foreign authenticated user, so PL/pgSQL does not execute the denial branch. No application function was changed.';
+    report.authorizationDiagnosis = report.sourceParity.every((item) => item.authorizedRepairExpected)
+      ? 'Expected reviewed repair body matches exactly; ABI/default/wrapper matches the reviewed bootstrap manifest. JSON claims give a true denial under the repaired guard; legacy guard would be NULL. This test does not change either application function.'
+      : 'Imported source exact match; current local PostgREST supplies JSON claims but no singular role setting. The original IF NOT authorization condition is NULL for a foreign authenticated user. This test does not change either application function.';
     save();
   } finally {
     localSql(`DROP FUNCTION public.${name}(uuid); NOTIFY pgrst,'reload schema';`);
@@ -291,7 +308,7 @@ async function finishReadOnlyChecks(a, b) {
   report.finalCounts = historySnapshot();
   report.preflightPreservedCounts = historySnapshot(['2026-12-01']);
   report.allApiScenarioCounts = historySnapshot(['2026-12-01', ...RESERVED_DATES]);
-  report.allApiScenarioCountScope = 'Both QA accounts, Dec1 failed preflight plus Dec2/3 main cases; excludes Dec5 browser scenarios. No cleanup.';
+  report.allApiScenarioCountScope = `Both QA accounts, Dec1 preserved failed preflight plus main ${RESERVED_DATES.join('/')}; excludes browser scenarios. No cleanup.`;
   report.functionalVerdict = 'PASS';
   report.authorizationVerdict = report.authorizationFailures.length ? 'FAIL' : 'PASS';
   report.completedAt = new Date().toISOString();
@@ -306,13 +323,13 @@ async function finishReadOnlyChecks(a, b) {
     `Authorization failures: ${report.authorizationFailures.length}; see exact foreign-write deltas and JWT diagnosis in JSON.`,
     'Owner, anonymous, forward/reverse cross-account requests exercised with actual local sessions.',
     'Solo/Layered/Too Weak and distinct-action cases verified by exact four-table deltas; repeated keys/fresh sessions did not duplicate.',
-    'Foreign memory/feedback write failures are preserved; application database functions were not changed to make the checks pass.',
-    ...accounts.map((account) => `API scenario totals ${account.label} (Dec1 failed preflight + Dec2/3 main): ` + TABLES.map((table) => `${table}=${count(report.allApiScenarioCounts, table, account)}`).join(', ')),
+    report.authorizationFailures.length ? 'Foreign write failures are preserved; this test did not change application database functions.' : 'All foreign writes denied; expected reviewed repair was applied separately from this test.',
+    ...accounts.map((account) => `API scenario totals ${account.label} (Dec1 preserved preflight + ${RESERVED_DATES.join('/')}): ` + TABLES.map((table) => `${table}=${count(report.allApiScenarioCounts, table, account)}`).join(', ')),
     'No production endpoint, account, history or permission changes. No actual sensory observations.' ,
     'Browser reload and client-ledger behavior are separate runtime/unit checks.',
     `Evidence: ${evidencePath}`, '',
   ].join('\n');
-  writeFileSync(`${STATE}/evidence/api-regression.txt`, summary);
+  writeFileSync(`${STATE}/evidence/${evidenceBase}.txt`, summary);
   console.log(summary);
   if (report.authorizationFailures.length) process.exitCode = 1;
 }

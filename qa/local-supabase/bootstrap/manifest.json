@@ -1,18 +1,18 @@
 {
   "formatVersion": 1,
   "artifact": "bootstrap.sql.gz",
-  "compressedSha256": "1ffecbfc6c75d635eb35ec5adf14a4bef1744995bbc9bd817aa6b5a3b34d4a01",
-  "uncompressedSha256": "c43a3546df6c7ada17388c84b7d85537bcafec89009fc609dc4614aa8579ff96",
-  "compressedBytes": 731278,
-  "uncompressedBytes": 6871031,
-  "source": "Sanitized read-only Supabase pg_catalog metadata plus bounded catalog/reference rows; captured December4\u20135,2026.",
+  "compressedSha256": "02e7c29b38f6e61c71d9828ab6c1de18e8296300e4efb6dc4185c16db292cd8b",
+  "uncompressedSha256": "70de3268213489371a1383362d10e1a2a86311c49aa9bd393b0eac3bac688ae5",
+  "compressedBytes": 731291,
+  "uncompressedBytes": 6871109,
+  "source": "Sanitized read-only metadata and catalog/reference snapshot captured December 4\u20135, 2026; two observation guards reconciled to applied migration 20261206220519 on December 6, 2026.",
   "schemaTables": 190,
   "schemaFunctions": 559,
   "schemaViews": 113,
   "referenceRows": 3936,
   "catalogRows": 52,
   "syntheticInventoryCandidates": 42,
-  "functionBodiesUnmodified": true,
+  "functionBodiesUnmodified": false,
   "productionAuthRows": 0,
   "productionCollectionRows": 0,
   "productionWearOrFeedbackRows": 0,
@@ -50,12 +50,55 @@
       "bytes": 7010
     },
     "reference-data-manifest.json": {
-      "sha256": "7913a6a3d94638e8333dfc2be6e0634d47060313edb3d3feb5a6143c21074a2f",
-      "bytes": 10094
+      "sha256": "5482ea27c313c63d59389314037bc29af31ab7042cbd9b17da3812de9a9b8dfd",
+      "bytes": 10095
     },
     "schema-manifest.json": {
-      "sha256": "b3024a18ee18ca34cc22dd828da662a2b2e238e0f0c2f6ddb3481484bca695d6",
-      "bytes": 140699
+      "sha256": "e527f19414607396d6ce1f5522b0a2a821a3e32c5ef01eb53c619ae063549e62",
+      "bytes": 143235
     }
+  },
+  "unrelatedFunctionBodiesUnmodified": true,
+  "unchangedOriginalFunctionCount": 557,
+  "authorizedGuardRepairs": [
+    {
+      "name": "submit_daily_layer_wear_memory_v1",
+      "signature": "submit_daily_layer_wear_memory_v1(uuid,text,uuid,uuid,uuid,uuid,text,text,integer,integer,jsonb,text,numeric,text,jsonb,text,uuid)",
+      "beforeMd5": "e8c4d6d9fbab2ba0a292ace2bef68e95",
+      "afterMd5": "ac8078639bc910187ec50a8883dbb77c",
+      "beforeSha256": "298e876b8ec623f2235dba7fa041d853b61348c72187106b0124735a4aad3aa3",
+      "afterSha256": "e3e29a57239c2bf0a9de9d902cb7548fd80b2cd58a54f41e570463289a63f640",
+      "owner": "postgres",
+      "signatureAndGrantsUnchanged": true
+    },
+    {
+      "name": "submit_layer_recommendation_feedback_v1",
+      "signature": "submit_layer_recommendation_feedback_v1(uuid,text,uuid,uuid,text,text,text,text,text,integer,integer,text,numeric,text,jsonb,uuid)",
+      "beforeMd5": "357eba3b6847566c3adce3e083aa8620",
+      "afterMd5": "3f8e0249dc360483e7a2dce65f930953",
+      "beforeSha256": "58d08274b179e7f84a24dbcde0b530a5450b391698da440b353596d5c6659420",
+      "afterSha256": "7f4236195635c4e43e7a222c0bd5d3a2b1861c5933e65a9208d2e8f9afa8cdf4",
+      "owner": "postgres",
+      "signatureAndGrantsUnchanged": true
+    }
+  ],
+  "scoringAndQualificationUnmodified": true,
+  "authorizationRepairDate": "2026-12-06",
+  "authorizationMigration": {
+    "version": "20261206220519",
+    "file": "supabase/migrations/20261206220519_repair_observation_rpc_authorization_fail_closed_v1.sql",
+    "sha256": "e0a0d1f4b2b7c65a7408a450a82243049dd76bbb2878dc1e21c89b0c774eb3ba",
+    "statementCount": 1,
+    "exactSqlBodyMatchesLiveHistory": true,
+    "scope": "Only the two reviewed observation RPC authorization guards; no scoring, signature, grant or owner changes."
+  },
+  "productionGuardReconciliation": {
+    "source": "Read-only production before/after catalog evidence from the authorized migration closeout",
+    "catalogFunctionsCompared": 563,
+    "definitionsChanged": 2,
+    "allOtherCatalogRecordsUnchanged": true,
+    "ownersGrantsSignaturesDefinerFlagsSearchPathsUnchanged": true,
+    "managedAuthFunctionsUnchanged": true,
+    "migrationAppliedByBootstrapReviewer": false
   }
 }

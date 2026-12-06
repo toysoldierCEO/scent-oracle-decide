@@ -47,7 +47,7 @@ For regression runs after initialization, reuse the environment and skip
 from another terminal while the QA frontend is serving:
 
 ```sh
-node qa/local-supabase/api-regression.mjs
+node qa/local-supabase/api-regression.mjs --run
 node qa/local-supabase/browser-regression.mjs --run
 node qa/local-supabase/cold-bootstrap-regression.mjs
 ```
@@ -59,6 +59,27 @@ registered synthetic accounts' current-day Daily fixtures before starting. It
 preserves earlier run evidence and all other dates. Never point either script
 at a hosted backend.
 
+After the reviewed observation authorization repair is applied locally, run the
+security suite on a fresh synthetic date. It tests actual owner, foreign,
+anonymous and service API requests, then runs incomplete-claim and administrative
+cases in transactions that roll back. The claim matrix sets `session_user` to
+`authenticator` before ordinary cases; it uses `postgres` only for the explicit
+administrative case. Missing role/UID, anonymous identity and null targets must
+deny, including null targets for service and administrator paths.
+
+```sh
+VESPER_QA_SECURITY_DATE=2026-11-15 node qa/local-supabase/security-regression.mjs --run
+VESPER_QA_API_DATE=2026-11-17 VESPER_QA_API_EVIDENCE_BASENAME=api-regression-repaired \
+  node qa/local-supabase/api-regression.mjs --run
+```
+
+The security suite refuses an occupied date and never resets observations. The
+API suite compares both function bodies and their unchanged wrappers/defaults
+to the reviewed bootstrap manifest. `VESPER_QA_REPAIR_SQL=/absolute/path.sql`
+can additionally specify an explicitly reviewed expected repair body when
+checking an environment before its bootstrap archive is updated. Neither test
+applies a repair. Separate evidence basenames preserve earlier failed runs.
+
 The cold-bootstrap regression creates a separate temporary local database, copies only local Auth schema definitions, verifies every application function and reference count, and removes the temporary database. The active QA database and accounts remain intact.
 
 The runtime keeps local keys, account passwords and evidence under `VESPER_QA_STATE`, defaulting to `/private/tmp/vesper-isolated-qa`. Keep that directory outside the repository. Do not commit `status.private.json`, `accounts.private.json`, browser storage or credentials.
@@ -67,13 +88,13 @@ The runtime keeps local keys, account passwords and evidence under `VESPER_QA_ST
 
 ## Bootstrap snapshot
 
-`bootstrap/bootstrap.sql.gz` contains the schema captured through read-only metadata inspection plus 3,936 catalog/reference rows. It includes 190 public tables, 559 unchanged application functions, 113 public/private views, constraints, indexes, triggers, RLS and grants. Supabase supplies the local Auth, Storage and system schemas.
+`bootstrap/bootstrap.sql.gz` contains the schema captured through read-only metadata inspection plus 3,936 catalog/reference rows. It includes 190 public tables, 559 application functions, 113 public/private views, constraints, indexes, triggers, RLS and grants. Of those function definitions, 557 remain unchanged; the other two contain only the reviewed, fail-closed observation authorization guards. Supabase supplies the local Auth, Storage and system schemas.
 
 The snapshot has 52 catalog fragrances: 42 synthetic inventory candidates, including the twelve named QA anchors, plus catalog support for guest demos and references. The inventory was selected directly from catalog data; no person's collection was read or copied. Existing missing optional evidence remains missing. No sensory scores or qualification thresholds were invented or changed.
 
 The loader connects as the container's local `supabase_admin`, uses `SET ROLE postgres` while creating application objects, then restores the session role before owner-specific default grants. A `pg_catalog` first search path preserves the original built-in UUID default bindings. It imports references before creating custom application triggers. It finally installs `synthetic-environment.sql`, which labels local observations as synthetic and rejects observations for unregistered local accounts. Foreign keys remain enforced throughout.
 
-The archive is deterministic gzip. `manifest.json` records compressed and uncompressed SHA-256 hashes and checksums for its companion files. `schema-manifest.json` records each original function definition's hash. `reference-data-manifest.json` records row counts and the 51 checked reference foreign keys; there are no orphaned seed references. `data-sanitization-log.json` records operational provenance labels and audit links removed from the static export. No production credentials or outbound job configuration are included.
+The archive is deterministic gzip. `manifest.json` records compressed and uncompressed SHA-256 hashes and checksums for its companion files. `schema-manifest.json` records each expected function definition's hash and the original/repaired hashes for the two authorized observation guards. Those guards use verified JWT role claims, require a non-null target and deny when authorization cannot be established; all other function bodies, signatures, grants and scoring remain unchanged. `reference-data-manifest.json` records row counts and the 51 checked reference foreign keys; there are no orphaned seed references. `data-sanitization-log.json` records operational provenance labels and audit links removed from the static export. The manifests link the repaired definitions to applied migration `20261206220519_repair_observation_rpc_authorization_fail_closed_v1.sql` and its exact SQL SHA-256. No production credentials or outbound job configuration are included.
 
 Inspect the snapshot without running it:
 

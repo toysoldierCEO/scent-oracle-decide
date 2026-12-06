@@ -3,7 +3,7 @@
   "productionAccess": "metadata SELECT only",
   "dataHistoriesCopied": false,
   "authRecordsCopied": false,
-  "functionBodiesUnmodified": true,
+  "functionBodiesUnmodified": false,
   "functionCount": 559,
   "tableCount": 190,
   "viewCount": 113,
@@ -3197,13 +3197,17 @@
       "schema": "public",
       "name": "submit_daily_layer_wear_memory_v1",
       "arguments": "p_user uuid, p_wear_date text, p_anchor_fragrance_id uuid, p_companion_fragrance_id uuid, p_lead_fragrance_id uuid, p_accent_fragrance_id uuid, p_layer_mode text, p_ratio_label text, p_anchor_sprays integer, p_companion_sprays integer, p_placement jsonb, p_context text, p_temperature numeric, p_recommendation_identity text, p_presentation_payload jsonb, p_acceptance_source text, p_idempotency_key uuid",
-      "sha256": "298e876b8ec623f2235dba7fa041d853b61348c72187106b0124735a4aad3aa3"
+      "sha256": "e3e29a57239c2bf0a9de9d902cb7548fd80b2cd58a54f41e570463289a63f640",
+      "originalSha256": "298e876b8ec623f2235dba7fa041d853b61348c72187106b0124735a4aad3aa3",
+      "authorizedChange": "Fail-closed observation RPC authorization guard only"
     },
     {
       "schema": "public",
       "name": "submit_layer_recommendation_feedback_v1",
       "arguments": "p_user uuid, p_feedback_type text, p_anchor_fragrance_id uuid, p_companion_fragrance_id uuid, p_recommendation_identity text, p_layer_mode text, p_lead_role text, p_companion_role text, p_ratio_label text, p_anchor_sprays integer, p_companion_sprays integer, p_context text, p_temperature numeric, p_wear_date text, p_presentation_payload jsonb, p_idempotency_key uuid",
-      "sha256": "58d08274b179e7f84a24dbcde0b530a5450b391698da440b353596d5c6659420"
+      "sha256": "7f4236195635c4e43e7a222c0bd5d3a2b1861c5933e65a9208d2e8f9afa8cdf4",
+      "originalSha256": "58d08274b179e7f84a24dbcde0b530a5450b391698da440b353596d5c6659420",
+      "authorizedChange": "Fail-closed observation RPC authorization guard only"
     },
     {
       "schema": "public",
@@ -3382,8 +3386,8 @@
       "sha256": "df8bbb96f3ab2b5b827a65044f2b3fe329d95a3d7d0acdf305f3188b735189cf"
     },
     "03-functions.sql": {
-      "bytes": 2499853,
-      "sha256": "f6a8eda3203f0d360905d6d89b6d6706d749cf389e6f082e275703f4eb7f3742"
+      "bytes": 2499932,
+      "sha256": "a66234b399a80f654447e134d2924307d6f943db0f258030c9614d78bbf50355"
     },
     "04-constraints.sql": {
       "bytes": 146026,
@@ -3429,5 +3433,47 @@
       "bytes": 292,
       "sha256": "b4eff72f167d001882ec0b6d4f3a439ba28c1abae083fe57af5ad82b4a169d46"
     }
+  },
+  "unrelatedFunctionBodiesUnmodified": true,
+  "unchangedOriginalFunctionCount": 557,
+  "authorizedGuardRepairs": [
+    {
+      "name": "submit_daily_layer_wear_memory_v1",
+      "signature": "submit_daily_layer_wear_memory_v1(uuid,text,uuid,uuid,uuid,uuid,text,text,integer,integer,jsonb,text,numeric,text,jsonb,text,uuid)",
+      "beforeMd5": "e8c4d6d9fbab2ba0a292ace2bef68e95",
+      "afterMd5": "ac8078639bc910187ec50a8883dbb77c",
+      "beforeSha256": "298e876b8ec623f2235dba7fa041d853b61348c72187106b0124735a4aad3aa3",
+      "afterSha256": "e3e29a57239c2bf0a9de9d902cb7548fd80b2cd58a54f41e570463289a63f640",
+      "owner": "postgres",
+      "signatureAndGrantsUnchanged": true
+    },
+    {
+      "name": "submit_layer_recommendation_feedback_v1",
+      "signature": "submit_layer_recommendation_feedback_v1(uuid,text,uuid,uuid,text,text,text,text,text,integer,integer,text,numeric,text,jsonb,uuid)",
+      "beforeMd5": "357eba3b6847566c3adce3e083aa8620",
+      "afterMd5": "3f8e0249dc360483e7a2dce65f930953",
+      "beforeSha256": "58d08274b179e7f84a24dbcde0b530a5450b391698da440b353596d5c6659420",
+      "afterSha256": "7f4236195635c4e43e7a222c0bd5d3a2b1861c5933e65a9208d2e8f9afa8cdf4",
+      "owner": "postgres",
+      "signatureAndGrantsUnchanged": true
+    }
+  ],
+  "scoringAndQualificationUnmodified": true,
+  "authorizationMigration": {
+    "version": "20261206220519",
+    "file": "supabase/migrations/20261206220519_repair_observation_rpc_authorization_fail_closed_v1.sql",
+    "sha256": "e0a0d1f4b2b7c65a7408a450a82243049dd76bbb2878dc1e21c89b0c774eb3ba",
+    "statementCount": 1,
+    "exactSqlBodyMatchesLiveHistory": true,
+    "scope": "Only the two reviewed observation RPC authorization guards; no scoring, signature, grant or owner changes."
+  },
+  "productionGuardReconciliation": {
+    "source": "Read-only production before/after catalog evidence from the authorized migration closeout",
+    "catalogFunctionsCompared": 563,
+    "definitionsChanged": 2,
+    "allOtherCatalogRecordsUnchanged": true,
+    "ownersGrantsSignaturesDefinerFlagsSearchPathsUnchanged": true,
+    "managedAuthFunctionsUnchanged": true,
+    "migrationAppliedByBootstrapReviewer": false
   }
 }

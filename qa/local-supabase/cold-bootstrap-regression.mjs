@@ -48,7 +48,7 @@ try{
  const key=f=>`${f.schema}.${f.name}(${f.arguments})`;
  const actualMap=new Map(actual.functions.map(f=>[key(f),f]));
  const mismatch=expected.functions.filter(f=>{const a=actualMap.get(key(f));return !a||a.owner!=='postgres'||sha(a.definition)!==f.sha256;}).map(key);
- report.validation={publicTables:actual.publicTables,views:actual.views,catalogRows:actual.catalogRows,matchedOriginalFunctionDefinitions:expected.functions.length-mismatch.length,missingOrChangedFunctions:mismatch, firstMismatchDetails:actual.functions.filter(f=>mismatch.includes(key(f))).slice(0,2),authUsers:actual.authUsers,registeredQaAccounts:actual.registeredQaAccounts,syntheticMarker:actual.syntheticMarker,observations:actual.observations};
+ report.validation={publicTables:actual.publicTables,views:actual.views,catalogRows:actual.catalogRows,matchedExpectedFunctionDefinitions:expected.functions.length-mismatch.length,unchangedOriginalFunctionDefinitions:expected.unchangedOriginalFunctionCount??expected.functionCount,authorizedGuardRepairs:expected.authorizedGuardRepairs?.length??0,missingOrChangedFunctions:mismatch, firstMismatchDetails:actual.functions.filter(f=>mismatch.includes(key(f))).slice(0,2),authUsers:actual.authUsers,registeredQaAccounts:actual.registeredQaAccounts,syntheticMarker:actual.syntheticMarker,observations:actual.observations};
  const dataManifest=JSON.parse(readFileSync(`${base}/bootstrap/reference-data-manifest.json`,'utf8'));
  const countSql=`SELECT json_object_agg(table_name,row_count)::text FROM (${Object.keys(dataManifest.dataRowCounts).map(name=>`SELECT '${name}' AS table_name,count(*) AS row_count FROM public."${name}"`).join(' UNION ALL ')})t;`;
  const counts=JSON.parse(psql(db,countSql));

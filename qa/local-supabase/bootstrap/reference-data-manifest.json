@@ -259,8 +259,8 @@
       "sha256": "df8bbb96f3ab2b5b827a65044f2b3fe329d95a3d7d0acdf305f3188b735189cf"
     },
     "03-functions.sql": {
-      "bytes": 2499853,
-      "sha256": "f6a8eda3203f0d360905d6d89b6d6706d749cf389e6f082e275703f4eb7f3742"
+      "bytes": 2499932,
+      "sha256": "a66234b399a80f654447e134d2924307d6f943db0f258030c9614d78bbf50355"
     },
     "04-constraints.sql": {
       "bytes": 146026,

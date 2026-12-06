@@ -1,6 +1,7 @@
 import { chromium, expect } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { API, STATE, PROJECT, localSql, assertIsolatedContainers } from './runtime.mjs';
 
 const UI = 'http://127.0.0.1:4190';
@@ -35,6 +36,13 @@ const evidence = {
   viewport: { width: 390, height: 844 }, accounts: accounts.map(({ label, id, ownedCount }) => ({ label, id, ownedCount })),
   checks: [], rpc: [], errors: [], blockedExternal: [], screenshots: [],
   modeTimings: [],
+  sourceIdentity: {
+    commit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+    frontendSha256: Object.fromEntries([
+      'src/pages/OdaraScreen.tsx', 'src/pages/Index.tsx', 'src/lib/wearAcceptance.ts',
+      'src/lib/observationActionLedger.ts', 'src/lib/odara-client.ts', 'src/lib/odara-backend-config.ts',
+    ].map(path => [path, createHash('sha256').update(readFileSync(path)).digest('hex')])),
+  },
 };
 const safeFields = new Set(['p_user','p_user_id','p_fragrance_id','p_layer_fragrance_id','p_anchor_fragrance_id',
   'p_companion_fragrance_id','p_lead_fragrance_id','p_accent_fragrance_id','p_wear_date','p_context','p_mode',
@@ -250,6 +258,23 @@ async function runFlows() {
   expect(bReads.every(r=>!r.params.p_exclude_fragrance_ids?.length)).toBe(true);
   await snapshot('account-B-after-real-UI-switch');
   evidence.checks.push({check:'Actual A→B sign-out/sign-in mode/cache/exclusion isolation',status:'PASS',userId:b.id,reads:bReads.length,ownedCount:b.ownedCount});
+  await signOut(); const aReturnStart=evidence.rpc.length; await signIn('A');
+  await page.getByRole('button',{name:'Layered',exact:true}).click();
+  const returnedChip=page.locator('[data-mode-chip]').filter({hasText:/^bold$/});
+  await returnedChip.click();
+  await expect.poll(()=>returnedChip.getAttribute('data-mode-status')).toMatch(/^(available|no-match)$/);
+  const aReturnReads=evidence.rpc.slice(aReturnStart).filter(r=>r.rpc==='get_layer_for_card_mode_v2');
+  expect(aReturnReads.length).toBeGreaterThan(0);
+  expect(aReturnReads.every(r=>r.params.p_user===a.id)).toBe(true);
+  const rejectedIds=new Set(evidence.rpc.filter(r=>r.rpc==='submit_layer_recommendation_feedback_v1'
+    && r.params.p_user===a.id && r.params.p_anchor_fragrance_id===solo.params.p_fragrance_id)
+    .map(r=>r.params.p_companion_fragrance_id));
+  const restored=aReturnReads.filter(r=>r.params.p_fragrance_id===solo.params.p_fragrance_id);
+  expect(restored.every(r=>[...rejectedIds].every(id=>r.params.p_exclude_fragrance_ids?.includes(id)))).toBe(true);
+  await snapshot('account-A-restored-after-B');
+  evidence.checks.push({check:'Actual B→A return uses A recommendation/cache scope',status:'PASS',userId:a.id,
+    reads:aReturnReads.length,priorAnchorCorrectionScopeExercised:restored.length>0,
+    restoredRejectedPairs:restored.length?rejectedIds.size:null,modeStatus:await returnedChip.getAttribute('data-mode-status')});
   await signOut(); await page.getByRole('button',{name:'Skip for now',exact:true}).click();
   await expect(page.locator('[data-odara-hero-title-button]')).toBeVisible(); await snapshot('guest-demo');
   evidence.checks.push({check:'Actual guest demo',status:'PASS'});
@@ -259,6 +284,10 @@ try {
   const response = await page.goto(UI, { waitUntil: 'domcontentloaded' });
   if (response.headers()['x-vesper-environment'] !== PROJECT) throw new Error('The browser is not on the isolated QA frontend.');
   evidence.csp = response.headers()['content-security-policy'];
+  evidence.buildIdentity = {
+    commit: await page.locator('html').getAttribute('data-odara-build-commit'),
+    buildTime: await page.locator('html').getAttribute('data-odara-build-time'),
+  };
   await signIn('A');
   await snapshot('initial-signed-in-A');
   if(RUN) await runFlows();
@@ -289,6 +318,16 @@ try {
   process.exitCode = 1;
 } finally {
   evidence.finishedAt = new Date().toISOString();
+  const median=values=>{const sorted=values.filter(Number.isFinite).sort((a,b)=>a-b);return sorted.length
+    ? (sorted[Math.floor((sorted.length-1)/2)]+sorted[Math.ceil((sorted.length-1)/2)])/2 : null;};
+  const successful=evidence.rpc.filter(r=>r.status===200);
+  evidence.timingSummary = {environment:'isolated local frontend/backend; separate from historical baseline comparison',
+    requestCount:evidence.rpc.length,successfulRequests:successful.length,
+    failedRequests:evidence.rpc.filter(r=>r.status!==200).length,
+    successfulRpcMedianMs:median(successful.map(r=>r.elapsedMs)),
+    modeSwitchSamples:evidence.modeTimings.length,modeSwitchMedianMs:median(evidence.modeTimings.map(t=>t.elapsedMs)),
+    cachedModeSwitches:evidence.modeTimings.filter(t=>t.requests===0).length,
+  };
   writeFileSync(`${OUT}/browser-regression.json`, sanitize(JSON.stringify(evidence, null, 2)) + '\n');
   writeFileSync(`${STATE}/evidence/browser/latest.json`, sanitize(JSON.stringify(evidence, null, 2)) + '\n');
   console.log(JSON.stringify({ status: evidence.status, checks: evidence.checks, failure: evidence.failure,
