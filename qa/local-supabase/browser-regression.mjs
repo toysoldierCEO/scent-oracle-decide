@@ -8,10 +8,16 @@ const UI = 'http://127.0.0.1:4190';
 const dateParts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
 }).formatToParts(new Date()).map(p => [p.type, p.value]));
-const DATE = `${dateParts.year}-${dateParts.month}-${dateParts.day}`;
+const clockDate = process.env.VESPER_QA_BROWSER_DATE;
+const DATE = clockDate ?? `${dateParts.year}-${dateParts.month}-${dateParts.day}`;
 const CONTEXT = 'daily';
 const OUT = `${STATE}/evidence/browser/${new Date().toISOString().replace(/[:.]/g, '-')}`;
 const RUN = process.argv.includes('--run');
+const FRESH_ONLY = process.argv.includes('--fresh-only');
+if (clockDate && (!FRESH_ONLY || !/^\d{4}-\d{2}-\d{2}$/.test(clockDate)
+    || new Date(clockDate + 'T12:00:00Z').toISOString().slice(0, 10) !== clockDate)) {
+  throw new Error('Use an ISO synthetic browser date only with --fresh-only.');
+}
 const accounts = JSON.parse(readFileSync(`${STATE}/accounts.private.json`, 'utf8'));
 if (accounts.length !== 2 || accounts.some(a => !a.ready || !/^[a-f0-9-]{36}$/.test(a.id))) {
   throw new Error('The two isolated local fixture accounts must be ready.');
@@ -32,6 +38,7 @@ function sanitize(value) {
 const evidence = {
   environment: PROJECT, ui: UI, api: API, date: DATE, context: CONTEXT,
   synthetic: true, sensoryObservations: false, startedAt: new Date().toISOString(),
+  controlledBrowserDate: clockDate ?? null,
   method: 'Real Playwright public DOM interactions and local authenticated RPCs; no React-state injection or stubbed RPC success.',
   viewport: { width: 390, height: 844 }, accounts: accounts.map(({ label, id, ownedCount }) => ({ label, id, ownedCount })),
   checks: [], rpc: [], errors: [], blockedExternal: [], screenshots: [],
@@ -62,13 +69,21 @@ evidence.identity = accounts.map(a => ({ label:a.label, userId:a.id,
 if (evidence.identity.some(i => i.raw !== accounts.find(a=>a.id===i.userId).ownedCount || i.eligible < 7)) throw new Error('Unexpected synthetic QA collection identity/scale.');
 if (RUN) {
   evidence.setup = { filter:{users:accounts.map(a=>a.id),date:DATE,context:CONTEXT,syntheticOnly:true}, before:accounts.map(a=>({label:a.label,...counts(a)})) };
-  const reset = [];
-  for (const [table,column] of [['wear_events','context'],['layer_wear_events','context'],['daily_layer_wear_memory_v1','context_key'],['layer_recommendation_feedback_v1','context_key']]) {
-    reset.push(`DELETE FROM qa.synthetic_observations q USING public.${table} t WHERE q.table_name='${table}' AND q.record_id=t.id AND t.user_id IN(${quotedUsers}) AND t.wear_date='${DATE}' AND t.${column}='${CONTEXT}';`);
-    reset.push(`DELETE FROM public.${table} WHERE user_id IN(${quotedUsers}) AND wear_date='${DATE}' AND ${column}='${CONTEXT}';`);
+  if (FRESH_ONLY) {
+    const canStart = evidence.setup.before.every(({ label, ...tableCounts }) => Object.values(tableCounts).every(n => n === 0))
+      && localSql(`SELECT count(*) FROM public.odara_signed_in_day_memory
+        WHERE user_id IN(${quotedUsers}) AND date_key='${DATE}' AND context_key='${CONTEXT}';`) === '0';
+    if (!canStart) throw new Error('Fresh-only QA date is occupied. Existing records were preserved.');
+    evidence.setup.didReset = false;
+  } else {
+    const reset = [];
+    for (const [table,column] of [['wear_events','context'],['layer_wear_events','context'],['daily_layer_wear_memory_v1','context_key'],['layer_recommendation_feedback_v1','context_key']]) {
+      reset.push(`DELETE FROM qa.synthetic_observations q USING public.${table} t WHERE q.table_name='${table}' AND q.record_id=t.id AND t.user_id IN(${quotedUsers}) AND t.wear_date='${DATE}' AND t.${column}='${CONTEXT}';`);
+      reset.push(`DELETE FROM public.${table} WHERE user_id IN(${quotedUsers}) AND wear_date='${DATE}' AND ${column}='${CONTEXT}';`);
+    }
+    reset.push(`DELETE FROM public.odara_signed_in_day_memory WHERE user_id IN(${quotedUsers}) AND date_key='${DATE}' AND context_key='${CONTEXT}';`);
+    localSql(`BEGIN; ${reset.join('\n')} COMMIT;`);
   }
-  reset.push(`DELETE FROM public.odara_signed_in_day_memory WHERE user_id IN(${quotedUsers}) AND date_key='${DATE}' AND context_key='${CONTEXT}';`);
-  localSql(`BEGIN; ${reset.join('\n')} COMMIT;`);
   evidence.setup.after = accounts.map(a=>({label:a.label,...counts(a)}));
 }
 const browser = await chromium.launch({ headless: true });
@@ -81,6 +96,7 @@ await context.route('**/*', async route => {
   return route.abort('blockedbyclient');
 });
 const page = await context.newPage();
+if (clockDate) await page.clock.setFixedTime(new Date(clockDate + 'T16:00:00Z'));
 page.setDefaultTimeout(20_000);
 page.on('pageerror', error => evidence.errors.push({ category: 'pageerror', message: sanitize(error.message) }));
 page.on('console', message => {
@@ -133,6 +149,36 @@ async function signIn(label) {
 const heroShell = () => page.locator('[data-card-footer-shell]').locator('..');
 const heroName = () => page.locator('[data-odara-hero-title-button]').innerText();
 const layerName = () => page.locator('[data-odara-layer-title-button]').innerText();
+async function verifyReadSurfaces() {
+  const today = await heroName();
+  const before = accounts.map(counts);
+  const todayKey = new Date(DATE + 'T12:00:00Z');
+  const nextKey = new Date(todayKey);
+  nextKey.setUTCDate(nextKey.getUTCDate() + 1);
+  const label = date => new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' }).format(date)
+    + ' ' + date.getUTCDate();
+  await page.getByRole('button', { name: label(nextKey), exact: true }).click();
+  const nextDate = nextKey.toISOString().slice(0, 10);
+  await expect.poll(() => page.locator('#odara-auth-trace').textContent()).toContain(
+    '"targetDate":"' + nextDate + '"',
+  );
+  await expect(page.locator('[data-odara-hero-title-button]')).toBeVisible();
+  const planned = await heroName();
+  await page.getByRole('button', { name: label(todayKey), exact: true }).click();
+  await expect(page.locator('[data-odara-hero-title-button]')).toHaveText(today);
+  evidence.checks.push({ check: 'Dated planner card and canonical Today restoration', status: 'PASS', today, planned });
+
+  await page.getByRole('button', { name: 'Open menu', exact: true }).click();
+  await page.getByRole('button', { name: 'Collection', exact: true }).click();
+  await page.getByRole('button', { name: 'Open Karnak Temple profile', exact: true }).click();
+  const close = page.getByRole('button', { name: 'Close fragrance detail', exact: true });
+  await expect(close).toBeVisible();
+  await close.click();
+  await page.getByRole('button', { name: "Go to Today's Pick" }).click();
+  await expect(page.locator('[data-odara-hero-title-button]')).toHaveText(today);
+  expect(accounts.map(counts)).toEqual(before);
+  evidence.checks.push({ check: 'Collection and base fragrance detail, with zero observation writes', status: 'PASS' });
+}
 async function doubleTap() { await heroShell().dblclick({position:{x:10,y:14},delay:80}); }
 async function unlock() { if(await page.getByRole('button',{name:'Next',exact:true}).isDisabled()) { await doubleTap(); await expect(page.getByRole('button',{name:'Next',exact:true})).toBeEnabled(); } }
 async function expandLayer() {
@@ -224,7 +270,10 @@ async function runFlows() {
   const feedbackLoss=dropCommittedResponse('submit_layer_recommendation_feedback_v1');
   await feedback(); await expect(page.locator('[data-layer-feedback-error]')).toBeVisible();
   const feedbackExpected={...beforeFeedback,layer_recommendation_feedback_v1:beforeFeedback.layer_recommendation_feedback_v1+1}; await waitCounts(a,feedbackExpected);
-  await reloadHome(); await feedback();
+  await reloadHome();
+  await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeDisabled();
+  await expect(page.locator('[data-odara-layer-title-button]')).toHaveText(rejectedName);
+  await feedback();
   await expect.poll(()=>evidence.rpc.filter(r=>r.rpc==='submit_layer_recommendation_feedback_v1'&&r.status===200).length).toBeGreaterThan(0);
   await waitCounts(a,feedbackExpected); expect(feedbackLoss.backendStatus).toBe(200);
   await unlock();
@@ -290,7 +339,10 @@ try {
   };
   await signIn('A');
   await snapshot('initial-signed-in-A');
-  if(RUN) await runFlows();
+  if (RUN) {
+    if (FRESH_ONLY) await verifyReadSurfaces();
+    await runFlows();
+  }
   if (process.argv.includes('--explore')) {
     await page.getByRole('button', { name: 'Open search', exact: true }).click();
     await page.getByPlaceholder('Search fragrances, notes, accords…').fill('Karnak Temple');

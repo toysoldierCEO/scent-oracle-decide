@@ -12,7 +12,9 @@ assert.equal(new Date(`${DATE}T00:00:00Z`).toISOString().slice(0, 10), DATE);
 const quote = (value) => value === null ? 'NULL' : `'${String(value).replaceAll("'", "''")}'`;
 const scrub = (value) => String(value?.message ?? value).replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, '[redacted-token]')
   .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted-email]').slice(0, 800);
-const output = `${STATE}/evidence/security-regression`;
+const evidenceName = process.env.VESPER_QA_SECURITY_EVIDENCE_BASENAME ?? 'security-regression';
+assert.match(evidenceName, /^[a-z0-9-]+$/);
+const output = `${STATE}/evidence/${evidenceName}`;
 const report = { project: PROJECT, api: API, synthetic: true, sensoryObservation: false, wearDate: DATE,
   startedAt: new Date().toISOString(), status: 'RUNNING', accounts: [], authentications: [], requests: [], sqlCases: [], checks: [], deltas: [],
   scope: 'Local-only legitimate JWT requests and rollback-only SQL claim matrices against the actual repaired functions. No function, grant, role, policy, or production changes by this test.',

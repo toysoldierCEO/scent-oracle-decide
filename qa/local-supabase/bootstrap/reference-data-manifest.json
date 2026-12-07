@@ -306,5 +306,11 @@
       "bytes": 292,
       "sha256": "b4eff72f167d001882ec0b6d4f3a439ba28c1abae083fe57af5ad82b4a169d46"
     }
+  },
+  "phaseOneMigration": {
+    "file": "supabase/migrations/20261207125127_repair_private_observation_access_v1.sql",
+    "sha256": "5666c19077dec059da85b7a972e9af62435880bfc3ecd9c63b7a25651a65a424",
+    "productionVersion": "20261207125127",
+    "scope": "13 scoped private views, fail-closed logging, two owner-scoped idempotency constraints, owner-checked trial links."
   }
 }

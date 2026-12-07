@@ -2297,13 +2297,13 @@
       "schema": "public",
       "name": "log_user_scent_decision_v1",
       "arguments": "p_user uuid, p_action_type text, p_primary_fragrance_id uuid, p_secondary_fragrance_id uuid, p_context text, p_wear_date text, p_active_mood text, p_active_mode text, p_selection_type text, p_placement_setting text, p_spray_plan jsonb, p_event_source text, p_surface_type text, p_idempotency_key text, p_metadata jsonb",
-      "sha256": "3a80f7d4c701468295d582dc0f97c6faf8a270654cdc5186dbc3c85c530d8cb9"
+      "sha256": "94aca811249cc1ee6c9e44eeac3cb79f38961cdd1d4ad11b27983ee710075f33"
     },
     {
       "schema": "public",
       "name": "log_user_wear_trial_v1",
       "arguments": "p_user uuid, p_primary_fragrance_id uuid, p_secondary_fragrance_id uuid, p_decision_event_id uuid, p_context text, p_wear_date text, p_active_mood text, p_active_mode text, p_selection_type text, p_placement_setting text, p_wear_surface text, p_ratio_used jsonb, p_spray_plan jsonb, p_dominant_at_opening text, p_dominant_at_drydown text, p_masking_outcome text, p_perceived_coherence smallint, p_longevity_result_hours numeric, p_overall_reaction text, p_notes text, p_weather_at_test jsonb, p_metadata jsonb, p_event_source text, p_surface_type text, p_idempotency_key text",
-      "sha256": "3b1ef56631d1e15309b5fbcddd2cb3591da8ff3b95cf7feee26c6fa034eb5491"
+      "sha256": "0b9e3bacf9c36bfbf29a0c67060a33d49e73fa961eee73cf418eb36d62a2d52f"
     },
     {
       "schema": "public",
@@ -3435,7 +3435,7 @@
     }
   },
   "unrelatedFunctionBodiesUnmodified": true,
-  "unchangedOriginalFunctionCount": 557,
+  "unchangedOriginalFunctionCount": 555,
   "authorizedGuardRepairs": [
     {
       "name": "submit_daily_layer_wear_memory_v1",
@@ -3454,6 +3454,26 @@
       "afterMd5": "3f8e0249dc360483e7a2dce65f930953",
       "beforeSha256": "58d08274b179e7f84a24dbcde0b530a5450b391698da440b353596d5c6659420",
       "afterSha256": "7f4236195635c4e43e7a222c0bd5d3a2b1861c5933e65a9208d2e8f9afa8cdf4",
+      "owner": "postgres",
+      "signatureAndGrantsUnchanged": true
+    },
+    {
+      "name": "log_user_scent_decision_v1",
+      "signature": "log_user_scent_decision_v1(uuid,text,uuid,uuid,text,text,text,text,text,text,jsonb,text,text,text,jsonb)",
+      "beforeMd5": "44b54c399474ca8427c7c753fb0fcd53",
+      "afterMd5": "8c52b290aff5de8acf44bac9bfa5f8bb",
+      "beforeSha256": "3a80f7d4c701468295d582dc0f97c6faf8a270654cdc5186dbc3c85c530d8cb9",
+      "afterSha256": "94aca811249cc1ee6c9e44eeac3cb79f38961cdd1d4ad11b27983ee710075f33",
+      "owner": "postgres",
+      "signatureAndGrantsUnchanged": true
+    },
+    {
+      "name": "log_user_wear_trial_v1",
+      "signature": "log_user_wear_trial_v1(uuid,uuid,uuid,uuid,text,text,text,text,text,text,text,jsonb,jsonb,text,text,text,smallint,numeric,text,text,jsonb,jsonb,text,text,text)",
+      "beforeMd5": "044f25470e629598fb4fd7beb4bf475a",
+      "afterMd5": "e0667221fc608df0bc311b18fad2b236",
+      "beforeSha256": "3b1ef56631d1e15309b5fbcddd2cb3591da8ff3b95cf7feee26c6fa034eb5491",
+      "afterSha256": "0b9e3bacf9c36bfbf29a0c67060a33d49e73fa961eee73cf418eb36d62a2d52f",
       "owner": "postgres",
       "signatureAndGrantsUnchanged": true
     }
@@ -3475,5 +3495,110 @@
     "ownersGrantsSignaturesDefinerFlagsSearchPathsUnchanged": true,
     "managedAuthFunctionsUnchanged": true,
     "migrationAppliedByBootstrapReviewer": false
-  }
+  },
+  "phaseOneMigration": {
+    "file": "supabase/migrations/20261207125127_repair_private_observation_access_v1.sql",
+    "sha256": "5666c19077dec059da85b7a972e9af62435880bfc3ecd9c63b7a25651a65a424",
+    "productionVersion": "20261207125127",
+    "scope": "13 scoped private views, fail-closed logging, two owner-scoped idempotency constraints, owner-checked trial links."
+  },
+  "phaseOnePrivateViews": [
+    {
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+      "hash": "8d6cb974831c55fa708aa165c63cf09c",
+      "name": "user_collection_canonical_product_v1",
+      "options": [
+        "security_barrier=true"
+      ],
+      "authenticated": true
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+      "hash": "0cf9406f563346e538cd41f7583f2683",
+      "name": "user_collection_canonicalized_v1",
+      "options": [
+        "security_barrier=true"
+      ],
+      "authenticated": false
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+      "hash": "6ebc3e53f8bf658f4ab251ca9ba28ac5",
+      "name": "user_collection_runtime_canonical_v1",
+      "options": null,
+      "authenticated": false
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+      "hash": "9db02bb906873397011415f29ea7ab28",
+      "name": "user_collection_truth_rollup_v1",
+      "options": null,
+      "authenticated": false
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+      "hash": "eaa0ae4d4b136dacb839a6619d2c5eac",
+      "name": "user_culinary_pool_v1",
+      "options": [
+        "security_barrier=true"
+      ],
+      "authenticated": false
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+      "hash": "089a314b764afd1c01453df3bf4384da",
+      "name": "user_fragrance_wear_trial_summary_v1",
+      "options": null,
+      "authenticated": false
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+      "hash": "2cbe8710ddf683f297dbadecc5880de7",
+      "name": "user_pair_wear_trial_summary_v1",
+      "options": null,
+      "authenticated": false
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+      "hash": "2e6f62e79bdea0ff0c90d89001dfedbb",
+      "name": "user_scent_decision_feed_v1",
+      "options": null,
+      "authenticated": false
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+      "hash": "c8b52c8c8e6bd33cbe135282fffdd271",
+      "name": "user_scent_pair_signal_summary_v1",
+      "options": null,
+      "authenticated": false
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+      "hash": "d59583bda6b4de3ed1363d948fbdea4f",
+      "name": "user_scent_signal_summary_v1",
+      "options": null,
+      "authenticated": false
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+      "hash": "598b841de7a403eb3d07a506c4a48db7",
+      "name": "user_top_family_balance_v1",
+      "options": null,
+      "authenticated": false
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+      "hash": "6c3706b7171000ae43239228a4ef074b",
+      "name": "user_wear_trial_feed_v1",
+      "options": null,
+      "authenticated": false
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+      "hash": "b7ea1e4f0b3f8df93ae975d9c64811e0",
+      "name": "v_recs_brand_counts",
+      "options": null,
+      "authenticated": false
+    }
+  ]
 }

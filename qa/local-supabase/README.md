@@ -80,6 +80,26 @@ can additionally specify an explicitly reviewed expected repair body when
 checking an environment before its bootstrap archive is updated. Neither test
 applies a repair. Separate evidence basenames preserve earlier failed runs.
 
+For the Phase 1 private-access regression, install the reviewed Phase 1
+migration locally or use the updated bootstrap. The suite checks installed
+fingerprints before exercising the RPCs and uses the two existing QA accounts.
+Authorized fixture writes use unique synthetic keys. SQL claim cases roll back.
+
+```sh
+node qa/local-supabase/private-observation-regression.mjs --run
+node qa/local-supabase/browser-regression.mjs --run --fresh-only
+```
+
+The private-access suite covers grants and owner-scoped results for the 13
+affected views, their nine nested consumers, both loggers and the four
+forwarding RPCs. It checks concurrent retries, independent account keys,
+owner-scoped decision links, and the December 6 RPC fingerprints. The
+fresh-only browser run refuses an occupied local date and checks Collection,
+fragrance detail and planner-to-Today navigation before any observation writes.
+For an additional run, set `VESPER_QA_BROWSER_DATE` to a verified empty
+synthetic date along with `--fresh-only`. This fixes the browser's date only
+and preserves the backend's real clock and the earlier run's observations.
+
 The cold-bootstrap regression creates a separate temporary local database, copies only local Auth schema definitions, verifies every application function and reference count, and removes the temporary database. The active QA database and accounts remain intact.
 
 The runtime keeps local keys, account passwords and evidence under `VESPER_QA_STATE`, defaulting to `/private/tmp/vesper-isolated-qa`. Keep that directory outside the repository. Do not commit `status.private.json`, `accounts.private.json`, browser storage or credentials.
@@ -88,13 +108,23 @@ The runtime keeps local keys, account passwords and evidence under `VESPER_QA_ST
 
 ## Bootstrap snapshot
 
-`bootstrap/bootstrap.sql.gz` contains the schema captured through read-only metadata inspection plus 3,936 catalog/reference rows. It includes 190 public tables, 559 application functions, 113 public/private views, constraints, indexes, triggers, RLS and grants. Of those function definitions, 557 remain unchanged; the other two contain only the reviewed, fail-closed observation authorization guards. Supabase supplies the local Auth, Storage and system schemas.
+`bootstrap/bootstrap.sql.gz` contains the schema captured through read-only metadata inspection plus 3,936 catalog/reference rows. It includes 190 public tables, 559 application functions, 113 public/private views, constraints, indexes, triggers, RLS and grants. Of those function definitions, 555 remain unchanged. The four revised functions are the two December 6 memory/feedback RPCs and the two Phase 1 decision/trial loggers. Supabase supplies the local Auth, Storage and system schemas.
 
 The snapshot has 52 catalog fragrances: 42 synthetic inventory candidates, including the twelve named QA anchors, plus catalog support for guest demos and references. The inventory was selected directly from catalog data; no person's collection was read or copied. Existing missing optional evidence remains missing. No sensory scores or qualification thresholds were invented or changed.
 
 The loader connects as the container's local `supabase_admin`, uses `SET ROLE postgres` while creating application objects, then restores the session role before owner-specific default grants. A `pg_catalog` first search path preserves the original built-in UUID default bindings. It imports references before creating custom application triggers. It finally installs `synthetic-environment.sql`, which labels local observations as synthetic and rejects observations for unregistered local accounts. Foreign keys remain enforced throughout.
 
-The archive is deterministic gzip. `manifest.json` records compressed and uncompressed SHA-256 hashes and checksums for its companion files. `schema-manifest.json` records each expected function definition's hash and the original/repaired hashes for the two authorized observation guards. Those guards use verified JWT role claims, require a non-null target and deny when authorization cannot be established; all other function bodies, signatures, grants and scoring remain unchanged. `reference-data-manifest.json` records row counts and the 51 checked reference foreign keys; there are no orphaned seed references. `data-sanitization-log.json` records operational provenance labels and audit links removed from the static export. The manifests link the repaired definitions to applied migration `20261206220519_repair_observation_rpc_authorization_fail_closed_v1.sql` and its exact SQL SHA-256. No production credentials or outbound job configuration are included.
+The archive is deterministic gzip. `manifest.json` records compressed and
+uncompressed SHA-256 hashes and checksums for the companion files.
+`schema-manifest.json` records the function fingerprints, repaired private
+view ACLs and both migration identities, including the December 6 migration
+`20261206220519_repair_observation_rpc_authorization_fail_closed_v1.sql`.
+The cold-import check verifies the Phase 1 owner-scoped uniqueness and foreign
+key in addition to the repaired grants. `reference-data-manifest.json` records
+the reference counts and checked foreign keys. `data-sanitization-log.json`
+records operational provenance labels and audit links removed from the static
+export. The archive contains no production credentials, user history, or
+outbound job configuration.
 
 Inspect the snapshot without running it:
 

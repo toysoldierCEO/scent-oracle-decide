@@ -4,7 +4,7 @@ import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { assertIsolatedContainers,docker,DB,STATE } from './runtime.mjs';
 assertIsolatedContainers();
-const out=`${STATE}/evidence/cold-bootstrap.json`;
+const out=`${STATE}/evidence/cold-bootstrap-phase1.json`;
 const db=`vesper_bootstrap_probe_${process.pid}_${Date.now()}`;
 if(!/^[a-z][a-z0-9_]+$/.test(db))throw new Error('Invalid temporary database name');
 const psql=(target,sql,{transaction=false,timeout=120000}={})=>docker(['exec','-i',DB,'sh','-c',`export PGPASSWORD="$POSTGRES_PASSWORD"; exec psql -X -q -A -t -v ON_ERROR_STOP=1 -U supabase_admin -d ${target} ${transaction?'--single-transaction ':''}-f -`],{input:sql,timeout,maxBuffer:16*1024*1024});
@@ -49,12 +49,53 @@ try{
  const actualMap=new Map(actual.functions.map(f=>[key(f),f]));
  const mismatch=expected.functions.filter(f=>{const a=actualMap.get(key(f));return !a||a.owner!=='postgres'||sha(a.definition)!==f.sha256;}).map(key);
  report.validation={publicTables:actual.publicTables,views:actual.views,catalogRows:actual.catalogRows,matchedExpectedFunctionDefinitions:expected.functions.length-mismatch.length,unchangedOriginalFunctionDefinitions:expected.unchangedOriginalFunctionCount??expected.functionCount,authorizedGuardRepairs:expected.authorizedGuardRepairs?.length??0,missingOrChangedFunctions:mismatch, firstMismatchDetails:actual.functions.filter(f=>mismatch.includes(key(f))).slice(0,2),authUsers:actual.authUsers,registeredQaAccounts:actual.registeredQaAccounts,syntheticMarker:actual.syntheticMarker,observations:actual.observations};
+ const privateViews = expected.phaseOnePrivateViews;
+ if (!Array.isArray(privateViews) || privateViews.length !== 13
+   || privateViews.some(v => !/^[a-z][a-z0-9_]+$/.test(v.name))) {
+   throw new Error('Missing Phase 1 private view manifest');
+ }
+ const accessSql = `SET search_path = pg_catalog, public, extensions;
+ SELECT jsonb_build_object(
+   'views', (SELECT jsonb_agg(jsonb_build_object(
+     'name', c.relname, 'hash', md5(pg_get_viewdef(c.oid, true)), 'acl', c.relacl::text,
+     'options', c.reloptions, 'owner', pg_get_userbyid(c.relowner),
+     'anon', has_any_column_privilege('anon', c.oid, 'SELECT'),
+     'authenticated', has_any_column_privilege('authenticated', c.oid, 'SELECT'),
+     'service', has_table_privilege('service_role', c.oid, 'SELECT')
+   )) FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace
+     AND c.relname IN (${privateViews.map(v => "'" + v.name + "'").join(',')})),
+   'constraints', (SELECT jsonb_object_agg(conname, pg_get_constraintdef(oid)) FROM pg_constraint
+     WHERE convalidated AND conrelid IN ('public.user_wear_trials'::regclass, 'public.user_scent_decision_events'::regclass)
+       AND conname IN ('user_scent_decision_events_user_idempotency_key', 'user_wear_trials_user_idempotency_key',
+                       'user_wear_trials_owner_decision_event_fkey', 'user_scent_decision_events_user_event_key',
+                       'user_scent_decision_events_idempotency_key_key', 'user_wear_trials_idempotency_key_key',
+                       'user_wear_trials_decision_event_id_fkey')),
+   'loggingRowCount', (SELECT count(*) FROM public.user_scent_decision_events) + (SELECT count(*) FROM public.user_wear_trials)
+ );`;
+ const access = JSON.parse(psql(db, accessSql));
+ const normalizeAcl = acl => acl.slice(1, -1).split(',').sort().join(',');
+ report.privateViewMismatches = privateViews.filter(v => {
+   const found = access.views.find(item => item.name === v.name);
+   return !found || found.hash !== v.hash || found.owner !== 'postgres'
+     || normalizeAcl(found.acl) !== normalizeAcl(v.acl)
+     || JSON.stringify(found.options) !== JSON.stringify(v.options)
+     || found.anon || found.authenticated !== v.authenticated || !found.service;
+ }).map(v => v.name);
+ report.accountScopedConstraints = access.constraints;
+ report.loggingRowCount = access.loggingRowCount;
+ const constraintsCorrect = Object.keys(access.constraints).length === 4
+   && access.constraints.user_scent_decision_events_user_idempotency_key === 'UNIQUE (user_id, idempotency_key)'
+   && access.constraints.user_wear_trials_user_idempotency_key === 'UNIQUE (user_id, idempotency_key)'
+   && access.constraints.user_scent_decision_events_user_event_key === 'UNIQUE (user_id, id)'
+   && access.constraints.user_wear_trials_owner_decision_event_fkey
+     === 'FOREIGN KEY (user_id, decision_event_id) REFERENCES user_scent_decision_events(user_id, id) ON DELETE SET NULL (decision_event_id)';
  const dataManifest=JSON.parse(readFileSync(`${base}/bootstrap/reference-data-manifest.json`,'utf8'));
  const countSql=`SELECT json_object_agg(table_name,row_count)::text FROM (${Object.keys(dataManifest.dataRowCounts).map(name=>`SELECT '${name}' AS table_name,count(*) AS row_count FROM public."${name}"`).join(' UNION ALL ')})t;`;
  const counts=JSON.parse(psql(db,countSql));
  report.referenceRows=Object.values(counts).reduce((a,b)=>a+b,0);
  report.referenceCountMismatches=Object.entries(dataManifest.dataRowCounts).filter(([name,count])=>counts[name]!==count).map(([name,count])=>({name,expected:count,actual:counts[name]}));
- report.pass=actual.publicTables===190&&actual.views===113&&actual.catalogRows===52&&mismatch.length===0&&actual.authUsers===0&&actual.registeredQaAccounts===0&&actual.syntheticMarker&&Object.values(actual.observations).every(n=>n===0)&&report.referenceRows===3936&&report.referenceCountMismatches.length===0;
+ report.pass=actual.publicTables===190&&actual.views===113&&actual.catalogRows===52&&mismatch.length===0&&actual.authUsers===0&&actual.registeredQaAccounts===0&&actual.syntheticMarker&&Object.values(actual.observations).every(n=>n===0)&&report.referenceRows===3936&&report.referenceCountMismatches.length===0
+   && report.privateViewMismatches.length === 0 && constraintsCorrect && access.loggingRowCount === 0;
 }catch(error){report.error=String(error.message??error).slice(0,6000);}
 finally{
  if(created){try{psql('postgres',`DROP DATABASE "${db}";`);report.temporaryDatabaseRemoved=true;}catch(error){report.cleanupError=String(error.message??error).slice(0,2000);}}
