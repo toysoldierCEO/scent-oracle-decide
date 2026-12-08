@@ -59,6 +59,7 @@ import {
 } from "@/lib/dailyLayerMemory";
 import { submitPreparedObservationAction } from "@/lib/observationActionLedger";
 import {
+  resolveVisibleLayerFeedback,
   resolveVisibleWearAcceptance,
   type WearAcceptanceSelection,
 } from "@/lib/wearAcceptance";
@@ -20569,6 +20570,7 @@ const OdaraScreen = ({
 
   const buildCurrentDailyLayerMemoryInputRef = useRef<() => DailyLayerWearMemoryDisplayInput | null>(() => null);
   const buildCurrentWearAcceptanceRef = useRef<() => WearAcceptanceSelection | null>(() => null);
+  const captureCurrentLayerFeedbackRef = useRef<() => WearAcceptanceSelection | null>(() => null);
   const persistDailyLayerWearMemoryRef = useRef<(action: Awaited<ReturnType<typeof prepareDailyLayerWearAction>>) => Promise<void>>(
     async () => undefined,
   );
@@ -21537,7 +21539,7 @@ const OdaraScreen = ({
     if (!input.anchorFragranceId || !input.companionFragranceId) {
       throw new Error('Layer feedback requires a complete layered recommendation.');
     }
-    const visibleSelection = buildCurrentWearAcceptanceRef.current();
+    const visibleSelection = captureCurrentLayerFeedbackRef.current();
     if (!visibleSelection || visibleSelection.wearMode !== 'layered'
       || input.anchorFragranceId !== visibleSelection.fragranceId
       || input.companionFragranceId !== visibleSelection.layerFragranceId
@@ -21873,13 +21875,13 @@ const OdaraScreen = ({
     return fragranceDetailCacheRef.current.get(fragranceId) ?? null;
   }, [visibleResolvedCurrentCard?.fragrance_id, fragranceDetailVersion]);
 
-  const captureCurrentVisibleWearAcceptance = useCallback(() => {
+  const captureCurrentVisibleWearAcceptance = useCallback((purpose: 'wear' | 'feedback' = 'wear') => {
     if (effectiveWearMode === 'layered' && !layerFeedbackExclusionsReady) return null;
     const fragranceId = visibleResolvedCurrentCard?.fragrance_id ?? null;
     const layerId = visibleResolvedLayer?.id ?? null;
     const moodKey = buildMoodLaneKey(layerModeScopeKey, fragranceId ?? '', visibleResolvedSelectedMood);
     const layerState = moodRequestStateRef.current.get(moodKey);
-    return resolveVisibleWearAcceptance({
+    const candidate: Parameters<typeof resolveVisibleWearAcceptance>[0] = {
       userId,
       isGuestMode,
       isReadOnly: signedInIsReadOnlyHistoryCard,
@@ -21905,13 +21907,25 @@ const OdaraScreen = ({
         && isSameFragranceIdentity(visibleResolvedCurrentCard, visibleResolvedLayer),
       isExcludedCompanion: !!layerId && collectLayerFeedbackImmediateExclusionIds(fragranceId).includes(layerId),
       recommendationIdentity: layerDetailIdentityKey,
-    });
+    };
+    if (purpose === 'wear') return resolveVisibleWearAcceptance(candidate);
+
+    const resolvedLock = signedInResolvedMemoryReady && signedInResolvedDayDecisionSource === 'locked'
+      && activeMainCardRender?.isLocked ? signedInResolvedLockTruth : null;
+    return resolveVisibleLayerFeedback(candidate, resolvedLock ? {
+      fragranceId: resolvedLock.lockedCard.fragrance_id,
+      companionId: resolvedLock.lockedLayerMode?.id ?? resolvedLock.lockedResolvedCurrentCard?.layer?.id ?? null,
+      mode: resolvedLock.lockedMood,
+      wearDate: currentDateKey,
+      context: resolvedLock.lockedContext,
+    } : null);
   }, [
     userId, isGuestMode, signedInIsReadOnlyHistoryCard, slotChangedSinceLastCommit,
     layerModeScopeKey, layerModeScopeEpoch, selectedDate, selectedContext, resolvedTemperature, effectiveWearMode,
     visibleResolvedCurrentCard, visibleResolvedLayer, activeMainCardRender,
     isWearModeLayeringUnlocked, visibleResolvedSelectedMood, signedInLayerEligibleFragranceIds,
     collectLayerFeedbackImmediateExclusionIds, layerDetailIdentityKey, layerFeedbackExclusionsReady,
+    signedInResolvedMemoryReady, signedInResolvedDayDecisionSource, signedInResolvedLockTruth, currentDateKey,
   ]);
 
   const buildCurrentDailyLayerMemoryInput = useCallback((): DailyLayerWearMemoryDisplayInput | null => {
@@ -22043,6 +22057,7 @@ const OdaraScreen = ({
 
   buildCurrentDailyLayerMemoryInputRef.current = buildCurrentDailyLayerMemoryInput;
   buildCurrentWearAcceptanceRef.current = buildCurrentWearAcceptance;
+  captureCurrentLayerFeedbackRef.current = () => captureCurrentVisibleWearAcceptance('feedback');
   persistDailyLayerWearMemoryRef.current = persistDailyLayerWearMemory;
 
   const heroCardChips = useMemo<Array<{ label: string; position: string; slug?: string }>>(() => {

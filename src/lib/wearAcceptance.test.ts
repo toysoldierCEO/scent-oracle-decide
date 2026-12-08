@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildLayerModeScopeKey } from './layerModeSwitchOrchestration';
-import { buildWearAcceptanceRpcParams, resolveVisibleWearAcceptance } from './wearAcceptance';
+import { buildWearAcceptanceRpcParams, resolveVisibleLayerFeedback, resolveVisibleWearAcceptance } from './wearAcceptance';
 
 const scope = { userId: 'account-a', isGuestMode: false, date: '2026-12-04', context: 'daily', temperature: 65 };
 const scopeKey = buildLayerModeScopeKey(scope);
@@ -100,5 +100,38 @@ describe('wear acceptance RPC boundary', () => {
     expect(() => buildWearAcceptanceRpcParams('visible-anchor', 'different-companion', selection, current)).toThrow();
     expect(() => buildWearAcceptanceRpcParams('visible-anchor', null, selection, current)).toThrow();
     expect(() => buildWearAcceptanceRpcParams('visible-anchor', 'visible-companion', { ...selection, ratioLabel: null }, current)).toThrow();
+  });
+});
+
+describe('feedback on a restored locked pairing', () => {
+  const lock = {
+    fragranceId: 'visible-anchor', companionId: 'visible-companion', mode: 'balance' as const,
+    wearDate: scope.date, context: scope.context,
+  };
+  const seeded = { isAuthoritativeLayer: false, layerStatus: 'loading' as const };
+
+  it('uses the exact lock instead of the unrelated provisional lane without loosening wear acceptance', () => {
+    expect(resolveVisibleLayerFeedback(input(seeded), lock)).toMatchObject({
+      fragranceId: lock.fragranceId, layerFragranceId: lock.companionId, layerMode: lock.mode, scopeKey,
+    });
+    expect(resolveVisibleLayerFeedback(input(seeded), null)).toBeNull();
+    expect(resolveVisibleLayerFeedback(input(), null)).toMatchObject({ layerFragranceId: lock.companionId });
+    expect(resolveVisibleWearAcceptance(input(seeded))).toBeNull();
+  });
+
+  it.each([
+    { fragranceId: 'prior-anchor' }, { companionId: null }, { companionId: 'another-layer' },
+    { mode: 'bold' as const }, { wearDate: '2026-12-03' }, { context: 'work' }, { context: null },
+  ])('does not promote a seeded lane using a mismatched lock: %j', (override) => {
+    expect(resolveVisibleLayerFeedback(input(seeded), { ...lock, ...override })).toBeNull();
+  });
+
+  it.each([
+    { userId: 'account-b' }, { currentScopeEpoch: 3 }, { slotChanged: true },
+    { renderedLayerFragranceId: 'other-layer' }, { isReadOnly: true }, { isGuestMode: true },
+    { isEligibleCompanion: false }, { isExcludedCompanion: true }, { isLayeringUnlocked: false },
+    { wearMode: 'solo' as const },
+  ])('does not bypass a non-lane constraint even for the exact lock: %j', (override) => {
+    expect(resolveVisibleLayerFeedback(input({ ...seeded, ...override }), lock)).toBeNull();
   });
 });

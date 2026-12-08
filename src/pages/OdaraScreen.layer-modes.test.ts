@@ -84,7 +84,7 @@ function harness() {
       await send(action.params);
       return { status: 'acknowledged', idempotencyKey: action.params.p_idempotency_key };
     }),
-    buildCurrentWearAcceptanceRef: { current: () => null },
+    captureCurrentLayerFeedbackRef: { current: () => null },
     setLayerExpanded: vi.fn(),
     moodCacheRef: { current: new Map<string, Entry>() },
     moodLaneStackRef: { current: new Map<string, Entry[]>() },
@@ -144,7 +144,7 @@ function harness() {
       'readMoodLaneStack', 'writeMoodLaneStack', 'syncMoodLaneSelectedEntry', 'getResolvedMoodLaneEntry',
       'updateMoodRequestState', 'ensureLayerFeedbackExclusionsReady', 'fetchMoodForCard', 'ensureMoodLaneDepth', 'handleMoodSelect', 'handleLayerFeedback',
     ]) bindings[name] = bindProductionCallback(name, bindings);
-    bindings.buildCurrentWearAcceptanceRef.current = () => {
+    bindings.captureCurrentLayerFeedbackRef.current = () => {
       const current = bindings.getResolvedMoodLaneEntry(state.anchorId, state.selectedMood);
       return current ? { userId: scope.userId, wearMode: 'layered', fragranceId: state.anchorId,
         layerFragranceId: current.layer_fragrance_id, layerMode: state.selectedMood,

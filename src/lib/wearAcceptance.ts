@@ -82,6 +82,31 @@ export function resolveVisibleWearAcceptance(input: VisibleWearAcceptanceInput):
   };
 }
 
+type RestoredLayerFeedbackLock = {
+  fragranceId: string;
+  companionId: string | null;
+  mode: LayerMood;
+  wearDate: string;
+  context: string | null;
+};
+
+/** A resolved lock owns its visible pair independently of the provisional mode lane. */
+export function resolveVisibleLayerFeedback(
+  input: VisibleWearAcceptanceInput,
+  lock: RestoredLayerFeedbackLock | null,
+): WearAcceptanceSelection | null {
+  if (input.wearMode !== 'layered') return null;
+  const matchesLock = !!lock?.companionId
+    && lock.fragranceId === input.fragranceId
+    && lock.companionId === input.layerFragranceId
+    && lock.mode === input.layerMode
+    && lock.wearDate === input.wearDate
+    && lock.context === input.context;
+  return resolveVisibleWearAcceptance(matchesLock
+    ? { ...input, isAuthoritativeLayer: true, layerStatus: 'available' }
+    : input);
+}
+
 /** Recheck the captured action at the RPC boundary; send only existing RPC fields. */
 export function buildWearAcceptanceRpcParams(
   fragranceId: string,

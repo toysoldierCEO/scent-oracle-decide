@@ -117,6 +117,19 @@ The authorization-only browser run checks the signed-in read surfaces,
 both account switches, and guest access without any observation writes. It
 does not replace the full browser acceptance and feedback retry run.
 
+For the feedback retry closeout, run each case on an unused synthetic date
+with `--run --fresh-only --feedback-retry-only`. Alternate ordinary reloads
+with `--delay-feedback-rehydration`, which holds a real day-memory response
+until the harness has inspected the pending receipt. Use
+`--check-stale-feedback` to hold the receipt's Web Lock while changing the
+date and account, then verify no stale request reached the local API. Run the
+full browser flow afterward without `--feedback-retry-only`.
+
+The browser evidence distinguishes the first committed response being lost
+from a pre-transport failure. It records pending and acknowledged receipt
+states, proves byte-identical request bodies and an unchanged idempotency key,
+checks one persisted feedback row, and checks the exclusion after reload.
+
 The cold-bootstrap regression creates a separate temporary local database, copies only local Auth schema definitions, verifies every application function and reference count, and removes the temporary database. The active QA database and accounts remain intact.
 
 The runtime keeps local keys, account passwords and evidence under `VESPER_QA_STATE`, defaulting to `/private/tmp/vesper-isolated-qa`. Keep that directory outside the repository. Do not commit `status.private.json`, `accounts.private.json`, browser storage or credentials.
