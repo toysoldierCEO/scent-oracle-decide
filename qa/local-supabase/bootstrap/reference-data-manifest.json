@@ -318,5 +318,11 @@
     "sha256": "a937a4dc63805d5e33151076ec459016549fabb7c5f542dae066ecc69c87e3dd",
     "productionVersion": "20261207133443",
     "scope": "Closed three client-facing collection views, hardened 42 F-20 guards and two adjacent user-data authorization boundaries, and removed anonymous direct grants from three signatures."
+  },
+  "phaseTwoMigration": {
+    "file": "supabase/migrations/20261208111829_repair_search_and_profile_read_contracts.sql",
+    "version": "20261208111829",
+    "sha256": "a238fbcfe2f957e7409af08bdbc6e63c71b808e813e823cc40f443f89bd12f62",
+    "scope": "Search and profile read contracts only"
   }
 }

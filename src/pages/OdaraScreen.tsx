@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useEffect, useMemo, useDeferredValue, ty
 import type { User } from "@supabase/supabase-js";
 import { normalizeNotes } from "@/lib/normalizeNotes";
 import { getAuthoritativeWeeklyPlannerQueue } from "@/lib/weeklyPlanner";
+import type { WeeklyPlannerDayLayerStatus } from "@/lib/weeklyPlannerReads";
 import {
   buildFragranceCardDisplayModel,
   buildFragranceDetailDisplayModel,
@@ -1853,6 +1854,12 @@ interface OdaraScreenProps {
   oracle: OracleResult | null;
   oracleLoading: boolean;
   oracleError: string | null;
+  weeklyPlannerReadState?: {
+    loading: boolean;
+    error: boolean;
+    layer?: WeeklyPlannerDayLayerStatus;
+    retry: () => void;
+  };
   onSignOut: (request: OdaraSignOutRequest) => void;
   selectedContext: string;
   onContextChange: (ctx: string) => void;
@@ -15734,7 +15741,7 @@ const OdaraMenuDestination: React.FC<{
 };
 
 const OdaraScreen = ({
-  oracle, oracleLoading, oracleError, onSignOut,
+  oracle, oracleLoading, oracleError, weeklyPlannerReadState, onSignOut,
   selectedContext, onContextChange,
   selectedDate, onDateChange,
   onAccept, onSkip, userId,
@@ -17269,16 +17276,16 @@ const OdaraScreen = ({
           p_limit_per_section: 8,
         });
 
-        if (error) {
+        if (error || !Array.isArray(data)) {
           searchRpcAvailableRef.current = false;
         } else {
           searchRpcAvailableRef.current = true;
-          const rpcResults = (Array.isArray(data) ? data : [])
+          // Successful signed-in search owns alias resolution and ranking.
+          // Raw catalog fallback here would resurrect collapsed alias rows.
+          return data
             .filter((row: any) => row?.section_key === 'fragrances' && row?.fragrance_id)
             .map((row: any) => normalizeOdaraSearchFragranceResult(row, 'search_rpc'))
             .filter((row): row is OdaraSearchFragranceResult => !!row);
-          const fallbackResults = await runFallbackFragranceSearch(normalizedQuery);
-          return mergeOdaraSearchResults(normalizedQuery, rpcResults, fallbackResults);
         }
       } catch {
         searchRpcAvailableRef.current = false;
@@ -19467,6 +19474,10 @@ const OdaraScreen = ({
   // `signedInResolvedOracle` hoisted earlier (see fetchMoodForCard region) to
   // avoid TDZ during useCallback dep evaluation.
   const v6Payload: any = (signedInResolvedOracle as any)?.__v6 ?? null;
+  const plannedLayer = weeklyPlannerReadState?.layer;
+  const plannedBalanceIssue = signedInResolvedDayDecisionSource === 'oracle' && plannedLayer
+    && plannedLayer.anchorId === visibleCard?.fragrance_id && plannedLayer.status !== 'available'
+    ? plannedLayer.status : null;
 
   useEffect(() => {
     if (
@@ -19479,6 +19490,7 @@ const OdaraScreen = ({
     }
 
     const mood = betaSafeSignedInMood;
+    if (mood === 'balance' && plannedBalanceIssue) return;
     const moodKey = buildMoodLaneKey(
       layerModeScopeKey,
       visibleCard.fragrance_id,
@@ -19503,6 +19515,7 @@ const OdaraScreen = ({
     layerModeScopeKey,
     moodCacheVersion,
     fetchMoodForCard,
+    plannedBalanceIssue,
   ]);
   const backendCardUnavailable = useMemo(() => {
     if (isGuestMode) return null;
@@ -19752,6 +19765,7 @@ const OdaraScreen = ({
     if (!layerFeedbackExclusionsReady) return { balance: null, bold: null, smooth: null, wild: null };
     const lm: any = v6Payload?.layer_modes ?? (signedInResolvedOracle as any)?.layer_modes ?? null;
     const resolveMood = (mood: LayerMood) => {
+      if (mood === 'balance' && plannedBalanceIssue === 'no-match') return null;
       const moodKey = buildMoodLaneKey(slotPrefix, cardId, mood);
       const feedbackExcludedIds = collectLayerFeedbackImmediateExclusionIds(cardId);
       const stack = readMoodLaneStack(moodKey);
@@ -19801,10 +19815,13 @@ const OdaraScreen = ({
     };
     // moodCacheVersion read above keeps this fresh when cache changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [v6Payload, signedInResolvedOracle, signedInLayerIdxByMood, slotPrefix, cardId, moodCacheVersion, signedInVisibleIsHeroCard, readMoodLaneStack, collectLayerFeedbackImmediateExclusionIds, isLayerCompanionInCurrentWardrobe, layerFeedbackExclusionsReady]);
+  }, [v6Payload, signedInResolvedOracle, signedInLayerIdxByMood, slotPrefix, cardId, moodCacheVersion, signedInVisibleIsHeroCard, readMoodLaneStack, collectLayerFeedbackImmediateExclusionIds, isLayerCompanionInCurrentWardrobe, layerFeedbackExclusionsReady, plannedBalanceIssue]);
   const modeStatuses = Object.fromEntries(LAYER_MODE_ORDER.map((mood) => {
     if (!layerFeedbackExclusionsReady && mood !== 'wild') {
       return [mood, layerFeedbackHydrationRef.current.status === 'error' ? 'error' : 'loading'];
+    }
+    if (mood === 'balance' && plannedBalanceIssue && !modeResults.balance) {
+      return [mood, weeklyPlannerReadState?.loading ? 'loading' : plannedBalanceIssue];
     }
     const requestState = moodRequestStateRef.current.get(buildMoodLaneKey(layerModeScopeKey, cardId, mood));
     return [mood, requestState?.status ?? (modeResults[mood] ? 'available' : 'unloaded')];
@@ -19814,6 +19831,7 @@ const OdaraScreen = ({
     if (isGuestMode || !visibleCard?.fragrance_id || !layerFeedbackExclusionsReady) return;
     if (signedInVisibleIsHeroCard && effectiveWearMode !== 'layered') return;
     const mood = betaSafeSignedInMood;
+    if (mood === 'balance' && plannedBalanceIssue) return;
     const moodKey = buildMoodLaneKey(slotPrefix, visibleCard.fragrance_id, mood);
     if (readMoodLaneStack(moodKey).length > 0) return;
     const predecessorExclusionId = signedInResolvedDayDecisionSource === 'carryover-main'
@@ -19837,6 +19855,7 @@ const OdaraScreen = ({
     readMoodLaneStack,
     signedInResolvedDayDecisionSource,
     signedInVerifiedPredecessorBaton,
+    plannedBalanceIssue,
   ]);
 
   useEffect(() => {
@@ -23420,12 +23439,27 @@ const OdaraScreen = ({
 
         {/* Loading / Error */}
         {oracleLoading && (
-          <div className="flex flex-col gap-3 items-center py-16">
+          <div className="flex flex-col gap-3 items-center py-16" role="status"
+            data-weekly-planner-loading={weeklyPlannerReadState ? '' : undefined}>
             <div className="w-8 h-8 border-2 border-foreground/20 border-t-foreground/60 rounded-full animate-spin" />
-            <span className="text-sm text-muted-foreground">Preparing today&apos;s pick…</span>
+            <span className="text-sm text-muted-foreground">
+              {weeklyPlannerReadState ? 'Loading weekly plan…' : 'Preparing today’s pick…'}
+            </span>
           </div>
         )}
-        {oracleError && (
+        {weeklyPlannerReadState?.loading && !oracleLoading && (
+          <p role="status" data-weekly-planner-loading className="text-sm text-muted-foreground">Refreshing weekly plan…</p>
+        )}
+        {weeklyPlannerReadState && !weeklyPlannerReadState.loading
+          && (weeklyPlannerReadState.error || plannedBalanceIssue === 'error') && (
+          <div data-weekly-planner-error className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-4 py-3 text-sm">
+            <span role="status">
+              {weeklyPlannerReadState.error ? 'Couldn’t load the weekly plan.' : 'Couldn’t load this day’s layer.'}
+            </span>
+            <button type="button" onClick={weeklyPlannerReadState.retry} className="shrink-0 text-sm underline">Retry planner</button>
+          </div>
+        )}
+        {oracleError && !weeklyPlannerReadState && (
           <div className="rounded-xl px-4 py-4 text-xs flex flex-col gap-1.5" style={{ background: 'rgba(220,60,60,0.08)', border: '1px solid rgba(220,60,60,0.15)', color: '#e55' }}>
             <span className="font-semibold text-sm">Oracle request failed</span>
             <span>error: {oracleError}</span>
@@ -23453,7 +23487,9 @@ const OdaraScreen = ({
             <div className="relative z-[1] mx-auto flex max-w-[320px] flex-col items-center gap-3">
               <span className="text-[10px] uppercase tracking-[0.18em] text-white/45">No card ready</span>
               <p className="text-[15px] leading-relaxed text-white/78">
-                {backendCardUnavailable?.message ?? 'No card is ready for this context yet. Try another context or check back after the next refresh.'}
+                {weeklyPlannerReadState ? 'No eligible recommendation for this day.' : (
+                  backendCardUnavailable?.message ?? 'No card is ready for this context yet. Try another context or check back after the next refresh.'
+                )}
               </p>
             </div>
           </div>
@@ -23878,7 +23914,10 @@ const OdaraScreen = ({
                   modeStatuses={!isGuestMode ? modeStatuses : undefined}
                   disabledMoodReasons={!isGuestMode ? signedInDisabledMoodReasons : undefined}
                   onRetryMood={!isGuestMode && !isReadOnlyHistoryCard
-                    ? ((mood) => handleMoodSelect(mood, true)) : undefined}
+                    ? ((mood) => {
+                      if (mood === 'balance' && plannedBalanceIssue && weeklyPlannerReadState) weeklyPlannerReadState.retry();
+                      else handleMoodSelect(mood, true);
+                    }) : undefined}
                   layerTokens={visibleResolvedCurrentCard?.layerTokens ?? null}
                   layerImageUrl={visibleLayerBottleImageUrl}
                   mainSprayCount={visibleHeroSprayCount}

@@ -15,6 +15,9 @@ const OUT = `${STATE}/evidence/browser/${new Date().toISOString().replace(/[:.]/
 const RUN = process.argv.includes('--run');
 const FRESH_ONLY = process.argv.includes('--fresh-only');
 const AUTHORIZATION_ONLY = process.argv.includes('--authorization-only');
+const PLANNER_PROBE = process.argv.includes('--planner-probe');
+const PLANNER_BASELINE = process.argv.includes('--planner-baseline');
+if (PLANNER_PROBE && (!RUN || !FRESH_ONLY || AUTHORIZATION_ONLY)) throw new Error('Use --planner-probe with --run --fresh-only.');
 const FEEDBACK_RETRY_ONLY = process.argv.includes('--feedback-retry-only');
 const DELAY_FEEDBACK_REHYDRATION = process.argv.includes('--delay-feedback-rehydration');
 const CHECK_STALE_FEEDBACK = process.argv.includes('--check-stale-feedback');
@@ -106,6 +109,51 @@ await context.route('**/*', async route => {
   return route.abort('blockedbyclient');
 });
 const page = await context.newPage();
+const plannerRequests = [];
+let plannerReadMode = 'abort';
+let releasePlannerRead;
+if (PLANNER_PROBE) {
+  const target = new Date(DATE + 'T12:00:00Z');
+  target.setUTCDate(target.getUTCDate() + 1);
+  const targetDate = target.toISOString().slice(0,10);
+  const catalogIds = JSON.parse(localSql('SELECT jsonb_agg(id) FROM public.fragrances;'));
+  await context.route(API + '/rest/v1/rpc/get_signed_in_card_contract_v7', async route => {
+    if (route.request().postDataJSON()?.p_wear_date !== targetDate) return route.fallback();
+    // Exercise the real dated layer-read branch by omitting the optional fast seed.
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    const result = await response.json();
+    await route.fulfill({ response, json:{...result, layer:null, layer_modes:null, seeded_balance_mode:null} });
+  });
+  await context.route(API + '/rest/v1/rpc/get_layer_for_card_mode_v1', async route => {
+    const params = route.request().postDataJSON();
+    const date = params.p_wear_date;
+    if (!params.p_user || date !== targetDate) return route.fallback();
+    const mode = plannerReadMode;
+    const entry = { date, status:mode === 'abort' ? 'aborted' : mode, anchor:params.p_fragrance_id, user:params.p_user, context:params.p_context };
+    plannerRequests.push(entry);
+    if (mode === 'abort') {
+      plannerReadMode = 'real';
+      return route.abort('failed');
+    }
+    if (mode === 'empty' || mode === 'held') {
+      if (mode === 'held') plannerReadMode = 'real';
+      const response = await route.fetch({postData:{...params,p_exclude_fragrance_ids:catalogIds}});
+      entry.http = response.status();
+      const body = await response.json();
+      entry.rows = Array.isArray(body) ? body.length : null;
+      if (mode === 'held') {
+        const gate = Promise.withResolvers();
+        releasePlannerRead = gate.resolve;
+        await gate.promise;
+      }
+      try { await route.fulfill({response}); entry.delivered = true; }
+      catch { entry.delivered = false; }
+      return;
+    }
+    return route.fallback();
+  });
+}
 if (clockDate) await page.clock.setFixedTime(new Date(clockDate + 'T16:00:00Z'));
 page.setDefaultTimeout(20_000);
 page.on('pageerror', error => evidence.errors.push({ category: 'pageerror', message: sanitize(error.message) }));
@@ -300,6 +348,78 @@ async function signOut() {
   await page.getByRole('button',{name:'Sign out',exact:true}).click();
   await expect(page.getByPlaceholder('Email',{exact:true})).toBeVisible();
 }
+async function verifyPlannerReadFailure() {
+  const a = accounts.find(a => a.label === 'A');
+  const before = accounts.map(counts);
+  await expect.poll(() => plannerRequests.some(r => r.status === 'aborted')).toBe(true);
+  const failed = plannerRequests.find(r => r.status === 'aborted');
+  expect(failed.user).toBe(a.id);
+  await selectDay(new Date(failed.date + 'T12:00:00Z'));
+  await expect(page.locator('[data-odara-hero-title-button]')).toBeVisible();
+  evidence.plannerRequests = plannerRequests;
+  if (PLANNER_BASELINE) {
+    await expect(page.locator('[data-weekly-planner-error]')).toHaveCount(0);
+    evidence.checks.push({check:'Baseline planner ignores layer transport failure and renders an ordinary day',status:'PASS',failed});
+  } else {
+    const error = page.locator('[data-weekly-planner-error]');
+    await expect(error).toBeVisible();
+    await expect(page.locator('[data-layer-no-match]')).toHaveCount(0);
+    const previousReads = plannerRequests.length;
+    await error.getByRole('button',{name:'Retry planner'}).click();
+    await expect.poll(() => plannerRequests.slice(previousReads).some(r => r.date === failed.date && r.status === 'real')).toBe(true);
+    await expect(error).toBeHidden();
+    await expect(page.locator('[data-odara-hero-title-button]')).toBeVisible();
+    evidence.checks.push({check:'Planner failure preserves hero and retries the real date-scoped request',status:'PASS',failed});
+
+    const date = new Date(failed.date + 'T12:00:00Z');
+    plannerReadMode = 'empty';
+    await reloadHome();
+    await selectDay(date);
+    await page.getByRole('button',{name:'Layered',exact:true}).click();
+    await expect(page.locator('[data-layer-no-match]')).toBeVisible();
+    await expect(error).toHaveCount(0);
+    expect(plannerRequests.some(r => r.status === 'empty' && r.http === 200 && r.rows === 0)).toBe(true);
+    evidence.checks.push({check:'A successful empty planner RPC is a no-match, not a request failure',status:'PASS'});
+
+    plannerReadMode = 'held';
+    await reloadHome();
+    await expect.poll(() => typeof releasePlannerRead).toBe('function');
+    try {
+      await selectDay(date);
+      await expect(page.locator('[data-weekly-planner-loading]')).toBeVisible();
+      await selectDay(new Date(DATE + 'T12:00:00Z'));
+      await expect(page.locator('[data-weekly-planner-loading]')).toHaveCount(0);
+      await expect(page.locator('[data-odara-hero-title-button]')).toBeVisible();
+      await signOut();
+      await signIn('B');
+      await selectDay(date);
+      await expect(page.locator('[data-odara-hero-title-button]')).toBeVisible();
+      const b = accounts.find(a => a.label === 'B');
+      expect(plannerRequests.some(r => r.user === b.id && r.status === 'real')).toBe(true);
+      const bHero = await heroName();
+      releasePlannerRead();
+      await expect.poll(() => plannerRequests.find(r => r.status === 'held')?.delivered).toBe(true);
+      await expect(page.locator('[data-odara-hero-title-button]')).toHaveText(bHero);
+      await expect(error).toHaveCount(0);
+      evidence.checks.push({check:'Held planner response cannot overwrite Today or another signed-in account',status:'PASS'});
+    } finally {
+      releasePlannerRead?.();
+    }
+
+    const cairoId = localSql("SELECT id FROM public.fragrances WHERE name='Cairo Summer';");
+    const readStart = evidence.rpc.length;
+    await page.getByRole('button',{name:'Open search',exact:true}).click();
+    await page.getByPlaceholder('Search fragrances, notes, accords…').fill('Cairo Summer');
+    await expect.poll(() => evidence.rpc.slice(readStart).find(r => r.rpc === 'search_odara_v3')?.status).toBe(200);
+    await page.getByRole('button',{name:/^Cairo Summer/}).first().click();
+    await expect(page.getByRole('button',{name:'Close fragrance detail',exact:true})).toBeVisible();
+    await expect.poll(() => evidence.rpc.find(r => r.rpc === 'get_fragrance_profile_v1'
+      && r.params.p_fragrance_id === cairoId)?.status).toBe(200);
+    await snapshot('cairo-summer-profile');
+    evidence.checks.push({check:'Authenticated browser search and Cairo Summer profile both return HTTP 200',status:'PASS'});
+  }
+  expect(accounts.map(counts)).toEqual(before);
+}
 async function verifyStaleFeedback(a, pending, rejectedName) {
   const key = 'odara.observation-action.v1:' + encodeURIComponent(a.id) + ':layer-feedback:'
     + encodeURIComponent(API) + ':' + pending.receipts[0].key;
@@ -480,7 +600,9 @@ try {
   };
   await signIn('A');
   await snapshot('initial-signed-in-A');
-  if (AUTHORIZATION_ONLY) {
+  if (PLANNER_PROBE) {
+    await verifyPlannerReadFailure();
+  } else if (AUTHORIZATION_ONLY) {
     evidence.authorizationOnly = true;
     const [a,b] = ['A','B'].map(label => accounts.find(account => account.label === label));
     const before = [counts(a), counts(b)];

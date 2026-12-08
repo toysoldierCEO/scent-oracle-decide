@@ -1,10 +1,36 @@
 import { describe, expect, it, vi } from 'vitest';
 import { resolveAccessMode } from './access-mode';
 import { buildPlannerSnapshotKey, buildWeeklyPlannerPlan, WEEKLY_PLANNER_VERSION } from './weeklyPlanner';
-import { fetchWeeklyPlannerDayInputs, type WeeklyPlannerReadServices } from './weeklyPlannerReads';
+import { fetchWeeklyPlannerDayInputs, readWeeklyPlannerLayer, type WeeklyPlannerReadServices } from './weeklyPlannerReads';
 
 const access = resolveAccessMode({ id: 'fixture-user' }, false);
 const input = { access, context: 'daily', temperature: 60, wearDate: '2026-11-27' };
+
+describe('planner layer transport contract', () => {
+  const candidate = { anchorFragranceId:'anchor', companionFragranceId:'companion', mode:'balance' as const };
+  const normalize = (row: unknown) => row === 'row' ? candidate : null;
+
+  it('distinguishes an authoritative empty response from a valid candidate or malformed payload', async () => {
+    await expect(readWeeklyPlannerLayer(async () => ({data:[],error:null}), normalize))
+      .resolves.toEqual({status:'no-match'});
+    await expect(readWeeklyPlannerLayer(async () => ({data:['row'],error:null}), normalize))
+      .resolves.toEqual({status:'available',candidate});
+    for (const data of [null, {}, [null], ['bad']]) {
+      await expect(readWeeklyPlannerLayer(async () => ({data,error:null}), normalize))
+        .resolves.toEqual({status:'error'});
+    }
+  });
+
+  it('returns an error on rejected transport or returned RPC errors and can recover', async () => {
+    const read = vi.fn()
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValueOnce({data:[],error:{code:'57014'}})
+      .mockResolvedValueOnce({data:['row'],error:null});
+    await expect(readWeeklyPlannerLayer(read, normalize)).resolves.toEqual({status:'error'});
+    await expect(readWeeklyPlannerLayer(read, normalize)).resolves.toEqual({status:'error'});
+    await expect(readWeeklyPlannerLayer(read, normalize)).resolves.toEqual({status:'available',candidate});
+  });
+});
 
 describe('weekly main-scent request boundary', () => {
   it('does not reuse the old brand-restricted planner identity', () => {

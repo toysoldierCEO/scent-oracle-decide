@@ -42,7 +42,7 @@ import type { OracleResult } from './OdaraScreen';
 import { useWeather } from '@/hooks/useWeather';
 import { readGuestOverride, resolveAccessMode, writeGuestOverride } from '@/lib/access-mode';
 import { fetchHomeOracle } from '@/lib/oracle-access';
-import { fetchWeeklyPlannerDayInputs } from '@/lib/weeklyPlannerReads';
+import { fetchWeeklyPlannerDayInputs, readWeeklyPlannerLayer, type WeeklyPlannerDayLayerStatus } from '@/lib/weeklyPlannerReads';
 import {
   PLANNER_LAYER_MODES,
   WEEKLY_PLANNER_VERSION,
@@ -459,11 +459,15 @@ const Index = () => {
   const oracleSuccessKeyRef = useRef<string | null>(null);
   const oracleTemperatureBySlotRef = useRef<Record<string, number>>({});
   const weeklyPlannerRequestIdRef = useRef(0);
-  const weeklyPlannerInFlightKeyRef = useRef<string | null>(null);
-  const [weeklyPlannerOracleByDate, setWeeklyPlannerOracleByDate] = useState<Record<string, OracleResult>>({});
-  const [weeklyPlannerReadyKey, setWeeklyPlannerReadyKey] = useState<string | null>(null);
-  const [weeklyPlannerLoading, setWeeklyPlannerLoading] = useState(false);
-  const [weeklyPlannerError, setWeeklyPlannerError] = useState<string | null>(null);
+  const [weeklyPlannerSnapshot, setWeeklyPlannerSnapshot] = useState<{
+    scope: string;
+    requestKey: string;
+    oracleByDate: Record<string, OracleResult>;
+    layerByDate: Record<string, WeeklyPlannerDayLayerStatus>;
+  } | null>(null);
+  const [weeklyPlannerErrorKey, setWeeklyPlannerErrorKey] = useState<string | null>(null);
+  const [weeklyPlannerAttempt, setWeeklyPlannerAttempt] = useState(0);
+  const retryWeeklyPlanner = useCallback(() => setWeeklyPlannerAttempt((attempt) => attempt + 1), []);
 
   useEffect(() => {
     selectedDateRef.current = selectedDate;
@@ -935,14 +939,13 @@ const Index = () => {
     () => buildForwardPlannerDateKeys(plannerTodayKey, WEEKLY_PLANNER_DAY_COUNT),
     [plannerTodayKey],
   );
-  const weeklyPlannerDateKeysKey = weeklyPlannerDateKeys.join('|');
   const weeklyPlannerTemperaturesByDate = useMemo(() => {
     const next: Record<string, number> = {};
     for (const dateKey of weeklyPlannerDateKeys) {
       next[dateKey] = getTemperature(dateKey);
     }
     return next;
-  }, [getTemperature, weeklyPlannerDateKeysKey]);
+  }, [getTemperature, weeklyPlannerDateKeys]);
   const weeklyPlannerWeatherSourcesByDate = useMemo(() => {
     const next: Record<string, PlannerWeatherSource> = {};
     for (const dateKey of weeklyPlannerDateKeys) {
@@ -954,23 +957,29 @@ const Index = () => {
       });
     }
     return next;
-  }, [currentTemperature, plannerTodayKey, weatherByDate, weeklyPlannerDateKeysKey]);
+  }, [currentTemperature, plannerTodayKey, weatherByDate, weeklyPlannerDateKeys]);
   const weeklyPlannerTemperatureKey = weeklyPlannerDateKeys
     .map((dateKey) => `${dateKey}:${weeklyPlannerTemperaturesByDate[dateKey] ?? 'null'}:${weeklyPlannerWeatherSourcesByDate[dateKey] ?? 'fallback'}`)
     .join('|');
-  const weeklyPlannerRequestKey = authReady && access.isSignedIn && access.signedInUserId
-    ? `${WEEKLY_PLANNER_VERSION}|${access.signedInUserId}|${selectedContext}|${weeklyPlannerTemperatureKey}`
+  const weeklyPlannerScope = authReady && access.isSignedIn && access.signedInUserId
+    ? JSON.stringify([WEEKLY_PLANNER_VERSION, access.signedInUserId, selectedContext, weeklyPlannerDateKeys])
     : null;
+  const weeklyPlannerRequestKey = weeklyPlannerScope
+    ? JSON.stringify([weeklyPlannerScope, weeklyPlannerTemperatureKey, weeklyPlannerAttempt])
+    : null;
+  const scopedPlannerSnapshot = weeklyPlannerSnapshot?.scope === weeklyPlannerScope ? weeklyPlannerSnapshot : null;
+  const weeklyPlannerReadyKey = scopedPlannerSnapshot?.requestKey ?? null;
   const isSelectedDateToday = selectedDate === plannerTodayKey;
   const selectedDateInWeeklyPlanner = !access.isGuestMode
     && !isSelectedDateToday
     && weeklyPlannerDateKeys.includes(selectedDate);
-  const selectedWeeklyPlannerOracle = selectedDateInWeeklyPlanner && weeklyPlannerReadyKey === weeklyPlannerRequestKey
-    ? (weeklyPlannerOracleByDate[selectedDate] ?? null)
+  const selectedWeeklyPlannerOracle = selectedDateInWeeklyPlanner
+    ? (scopedPlannerSnapshot?.oracleByDate[selectedDate] ?? null)
     : null;
-  const oraclePlannerLoading = selectedDateInWeeklyPlanner && weeklyPlannerLoading;
-  const oraclePlannerError = selectedDateInWeeklyPlanner ? weeklyPlannerError : null;
-  const oraclePlannerPending = selectedDateInWeeklyPlanner && !weeklyPlannerError
+  const oraclePlannerError = selectedDateInWeeklyPlanner && weeklyPlannerRequestKey
+    && weeklyPlannerErrorKey === weeklyPlannerRequestKey
+    ? 'Could not load the weekly planner.' : null;
+  const oraclePlannerPending = selectedDateInWeeklyPlanner && !oraclePlannerError
     && weeklyPlannerReadyKey !== weeklyPlannerRequestKey;
 
   const oracleSlotKey =
@@ -1245,45 +1254,26 @@ const Index = () => {
   }, []);
 
   useEffect(() => {
-    if (!authReady || !access.isSignedIn || !access.signedInUserId || !weeklyPlannerRequestKey) {
-      weeklyPlannerInFlightKeyRef.current = null;
-      setWeeklyPlannerOracleByDate((current) => (Object.keys(current).length === 0 ? current : {}));
-      setWeeklyPlannerReadyKey(null);
-      setWeeklyPlannerLoading(false);
-      setWeeklyPlannerError(null);
+    if (!weeklyPlannerScope || !weeklyPlannerRequestKey) {
+      setWeeklyPlannerSnapshot(null);
+      setWeeklyPlannerErrorKey(null);
       return;
     }
 
-    if (weatherLoading) {
-      setWeeklyPlannerLoading(true);
-      setWeeklyPlannerError(null);
-      return;
-    }
-
-    if (weeklyPlannerReadyKey === weeklyPlannerRequestKey) {
-      setWeeklyPlannerLoading(false);
-      setWeeklyPlannerError(null);
-      return;
-    }
-
-    if (weeklyPlannerInFlightKeyRef.current === weeklyPlannerRequestKey) {
-      return;
-    }
+    if (weatherLoading || weeklyPlannerReadyKey === weeklyPlannerRequestKey) return;
 
     const requestId = ++weeklyPlannerRequestIdRef.current;
-    weeklyPlannerInFlightKeyRef.current = weeklyPlannerRequestKey;
-    setWeeklyPlannerLoading(true);
-    setWeeklyPlannerError(null);
 
     let cancelled = false;
+    const isCurrent = () => !cancelled && requestId === weeklyPlannerRequestIdRef.current;
 
     const fetchPlannerLayerCandidate = async (
       dateKey: string,
       anchorFragranceId: string,
       mode: PlannerLayerMode,
       excludeFragranceIds: string[] = [],
-    ): Promise<WeeklyPlannerLayerCandidate | null> => {
-      const { data, error } = await odaraSupabase.rpc('get_layer_for_card_mode_v1' as any, {
+    ) => readWeeklyPlannerLayer(
+      () => odaraSupabase.rpc('get_layer_for_card_mode_v1' as any, {
         p_user: access.signedInUserId,
         p_fragrance_id: anchorFragranceId,
         p_context: selectedContext,
@@ -1292,11 +1282,9 @@ const Index = () => {
         p_wear_date: dateKey,
         p_mode: mode,
         p_exclude_fragrance_ids: excludeFragranceIds.length > 0 ? excludeFragranceIds : undefined,
-      });
-      if (error) return null;
-      const row = Array.isArray(data) ? data[0] : data;
-      return normalizePlannerLayerRow(anchorFragranceId, mode, row, 0);
-    };
+      }),
+      (row) => normalizePlannerLayerRow(anchorFragranceId, mode, row, 0),
+    );
 
     (async () => {
       try {
@@ -1313,8 +1301,6 @@ const Index = () => {
             fetchOracle: fetchHomeOracle,
             fetchQueue: (args) => odaraSupabase.rpc('get_weekly_planner_candidates_v1' as any, args),
           });
-
-          if (cancelled || requestId !== weeklyPlannerRequestIdRef.current) return;
 
           const tagged = data && typeof data === 'object'
             ? {
@@ -1336,7 +1322,7 @@ const Index = () => {
           return { dateKey, tagged, queueCandidates, candidateUniverse };
         }));
 
-        if (cancelled || requestId !== weeklyPlannerRequestIdRef.current) return;
+        if (!isCurrent()) return;
 
         for (const { dateKey, tagged, queueCandidates, candidateUniverse } of fetchedDays) {
           sourceOracleByDate[dateKey] = tagged;
@@ -1358,6 +1344,7 @@ const Index = () => {
 
         const usedLayerCompanionsByAnchor = new Map<string, string[]>();
         const finalizedDays: WeeklyPlannerDay[] = [];
+        const layerByDate: Record<string, WeeklyPlannerDayLayerStatus> = {};
 
         for (const day of draftPlan.days) {
           const anchorId = day.main?.fragranceId ?? null;
@@ -1379,9 +1366,16 @@ const Index = () => {
             ? await fetchPlannerLayerCandidate(day.dateKey, anchorId, PLANNER_LAYER_MODES[0], previousCompanionIds)
             : null;
 
-          if (cancelled || requestId !== weeklyPlannerRequestIdRef.current) return;
+          if (!isCurrent()) return;
 
-          const layer = fetchedLayer ?? sourceLayer ?? null;
+          const previousLayer = fetchedLayer?.status === 'error'
+            ? extractOracleLayerCandidate(scopedPlannerSnapshot?.oracleByDate[day.dateKey], anchorId)
+            : null;
+          const layer = fetchedLayer?.status === 'available' ? fetchedLayer.candidate : (sourceLayer ?? previousLayer);
+          layerByDate[day.dateKey] = {
+            anchorId,
+            status: fetchedLayer?.status === 'error' ? 'error' : layer ? 'available' : 'no-match',
+          };
           if (layer?.companionFragranceId) {
             usedLayerCompanionsByAnchor.set(anchorId, [
               ...previousCompanionIds,
@@ -1399,22 +1393,13 @@ const Index = () => {
           ) as OracleResult;
         }
 
-        if (cancelled || requestId !== weeklyPlannerRequestIdRef.current) return;
-
-        setWeeklyPlannerOracleByDate(nextOracleByDate);
-        setWeeklyPlannerReadyKey(weeklyPlannerRequestKey);
-        setWeeklyPlannerError(null);
-        setWeeklyPlannerLoading(false);
-      } catch (error: any) {
-        if (cancelled || requestId !== weeklyPlannerRequestIdRef.current) return;
-        setWeeklyPlannerOracleByDate({});
-        setWeeklyPlannerReadyKey(null);
-        setWeeklyPlannerError(error?.message ?? 'Weekly planner failed');
-        setWeeklyPlannerLoading(false);
-      } finally {
-        if (weeklyPlannerInFlightKeyRef.current === weeklyPlannerRequestKey) {
-          weeklyPlannerInFlightKeyRef.current = null;
-        }
+        if (!isCurrent()) return;
+        setWeeklyPlannerSnapshot({ scope: weeklyPlannerScope, requestKey: weeklyPlannerRequestKey,
+          oracleByDate: nextOracleByDate, layerByDate });
+        setWeeklyPlannerErrorKey(null);
+      } catch {
+        if (!isCurrent()) return;
+        setWeeklyPlannerErrorKey(weeklyPlannerRequestKey);
       }
     })();
 
@@ -1423,12 +1408,13 @@ const Index = () => {
     };
   }, [
     access,
-    authReady,
     selectedContext,
     weatherLoading,
     weeklyPlannerDateKeys,
     weeklyPlannerRequestKey,
+    weeklyPlannerScope,
     weeklyPlannerReadyKey,
+    scopedPlannerSnapshot,
     weeklyPlannerTemperaturesByDate,
     weeklyPlannerWeatherSourcesByDate,
   ]);
@@ -1438,29 +1424,8 @@ const Index = () => {
     // For signed-in users, wait for authReady. For guests, proceed immediately.
     if (!access.isGuestMode && !authReady) return;
 
-    if (!access.isGuestMode && selectedDateInWeeklyPlanner) {
-      if (selectedWeeklyPlannerOracle) {
-        setOracle(selectedWeeklyPlannerOracle);
-        setOracleLoading(false);
-        setOracleError(null);
-        oracleInFlightKeyRef.current = null;
-        oracleSuccessKeyRef.current = oracleKey;
-        return;
-      }
-
-      if (oraclePlannerLoading || oraclePlannerPending) {
-        setOracleLoading(true);
-        setOracleError(null);
-        return;
-      }
-
-      if (oraclePlannerError) {
-        setOracle(null);
-        setOracleLoading(false);
-        setOracleError(oraclePlannerError);
-        return;
-      }
-    }
+    // Planner renders its own scoped snapshot, without invalidating Today.
+    if (selectedDateInWeeklyPlanner) return;
 
     if (shouldDelayOracleForWeather) {
       setOracleLoading(true);
@@ -1691,10 +1656,6 @@ const Index = () => {
     selectedContext,
     selectedDate,
     selectedDateInWeeklyPlanner,
-    selectedWeeklyPlannerOracle,
-    oraclePlannerError,
-    oraclePlannerLoading,
-    oraclePlannerPending,
   ]);
 
   // Accept / Skip RPCs — guarded by canWrite
@@ -2470,9 +2431,15 @@ const Index = () => {
   return (
     <>
       <OdaraScreen
-        oracle={oracle}
-        oracleLoading={oracleLoading}
-        oracleError={oracleError}
+        oracle={selectedDateInWeeklyPlanner ? selectedWeeklyPlannerOracle : oracle}
+        oracleLoading={selectedDateInWeeklyPlanner ? oraclePlannerPending && !selectedWeeklyPlannerOracle : oracleLoading}
+        oracleError={selectedDateInWeeklyPlanner ? (selectedWeeklyPlannerOracle ? null : oraclePlannerError) : oracleError}
+        weeklyPlannerReadState={selectedDateInWeeklyPlanner ? {
+          loading: oraclePlannerPending,
+          error: !!oraclePlannerError,
+          layer: scopedPlannerSnapshot?.layerByDate[selectedDate],
+          retry: retryWeeklyPlanner,
+        } : undefined}
         onSignOut={handleSignOut}
         selectedContext={selectedContext}
         onContextChange={setSelectedContext}

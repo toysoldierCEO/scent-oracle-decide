@@ -170,4 +170,20 @@ Use both legitimate local sessions to test owner access, cross-account denial, a
 
 ## Preserved baseline limitations
 
-The source snapshot preserves existing unrelated RPC failures: `search_odara_v3` can return `42703` for missing `c.fragrance_id`; `get_fragrance_profile_v1` can return `22023` when attempting scalar element extraction. They are documented separately and are not silently patched by this bootstrap. External enrichment and SMS providers are not connected to this isolated runtime.
+Before the Phase 2 migration, the baseline probes reproduce search `42703`
+and profile `22023` with the existing authenticated fixture accounts. Use
+`node qa/local-supabase/phase2-functional-api.mjs --baseline` only on that
+pre-repair schema. The current bootstrap contains the two guarded read
+repairs. Verify it with `node qa/local-supabase/phase2-functional-api.mjs --verify`.
+Its explicit alias, concentration, and malformed-enrichment fixtures are
+created and checked inside a transaction that always rolls back.
+
+With the local frontend running, use `VESPER_QA_BROWSER_DATE=2026-10-26 node
+qa/local-supabase/browser-regression.mjs --run --fresh-only --planner-probe`
+on an unused synthetic date. This exercises a discarded planner read,
+actual retry, genuine exhausted response, stale-account protection, and
+Cairo Summer detail without observation writes.
+
+External enrichment and SMS providers are not connected to this isolated
+runtime. Optional Vesper Intelligence errors from that disconnected route
+must be recorded separately from search, profile, and planner assertions.

@@ -11,8 +11,9 @@ describe('Index weekly planner integration', () => {
     expect(source).toContain('buildForwardPlannerDateKeys(plannerTodayKey, WEEKLY_PLANNER_DAY_COUNT)');
     expect(source).toContain('buildWeeklyPlannerPlan({');
     expect(source).toContain('applyWeeklyPlanDayToOracle(');
-    expect(source).toContain('weeklyPlannerOracleByDate[selectedDate]');
-    expect(source).toContain('setOracle(selectedWeeklyPlannerOracle)');
+    expect(source).toContain('scopedPlannerSnapshot?.oracleByDate[selectedDate]');
+    expect(source).toContain('oracle={selectedDateInWeeklyPlanner ? selectedWeeklyPlannerOracle : oracle}');
+    expect(source).not.toContain('setOracle(selectedWeeklyPlannerOracle)');
   });
 
   it('requests canonical oracle and layer contracts with explicit target dates', () => {
@@ -45,5 +46,15 @@ describe('Index weekly planner integration', () => {
     expect(screenSource.includes('getAuthoritativeWeeklyPlannerQueue(oracle)')).toBe(true);
     expect(screenSource.includes('if (authoritativeQueue !== null)')).toBe(true);
     expect(screenSource.includes('return queueRowsToDisplay(authoritativeQueue, excludeId)')).toBe(true);
+  });
+
+  it('keeps snapshots scoped and distinguishes a failed layer read from an empty one', () => {
+    expect(source).toContain('weeklyPlannerSnapshot?.scope === weeklyPlannerScope');
+    expect(source).toContain('weeklyPlannerErrorKey === weeklyPlannerRequestKey');
+    expect(source).toContain('if (!isCurrent()) return;');
+    expect(source).toContain("fetchedLayer?.status === 'error' ? 'error'");
+    expect(source).toContain("fetchedLayer?.status === 'available' ? fetchedLayer.candidate : (sourceLayer ?? previousLayer)");
+    expect(screenSource).toContain('data-weekly-planner-error');
+    expect(screenSource).toContain('Retry planner');
   });
 });

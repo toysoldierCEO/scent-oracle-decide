@@ -21,7 +21,11 @@ const fnNames = new Set(schema.phaseOneBFunctions.map(f => f.name));
 function verifyCatalog() {
   assert.equal(schema.phaseOneBFunctions.length, 44);
   assert.equal(schema.phaseOneBFunctions.filter(f => f.category === 'F-20').length, 42);
-  const checks = [...schema.phaseOneBFunctions].map(f => '(' + q(f.signature) + ',' + q(f.hash) + ',' + f.anon + ')');
+  const checks = schema.phaseOneBFunctions.map(f => {
+    const overlay = schema.phaseTwoFunctions?.find(current => current.signature === f.signature);
+    if (overlay) assert.equal(overlay.previousMd5, f.hash, 'A functional repair must trace to its verified security baseline.');
+    return '(' + q(f.signature) + ',' + q(overlay?.md5 ?? f.hash) + ',' + f.anon + ')';
+  });
   const drift = json("SELECT coalesce(jsonb_agg(c.signature),'[]'::jsonb) FROM (VALUES " +
     checks.join(',') + ") c(signature,hash,anon) LEFT JOIN pg_proc p ON p.oid=to_regprocedure(c.signature) " +
     "WHERE md5(pg_get_functiondef(p.oid)) IS DISTINCT FROM c.hash " +

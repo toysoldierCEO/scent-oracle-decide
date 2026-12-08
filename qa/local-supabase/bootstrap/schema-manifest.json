@@ -1049,7 +1049,7 @@
       "schema": "public",
       "name": "get_fragrance_profile_v1",
       "arguments": "p_user uuid, p_fragrance_id uuid",
-      "sha256": "28d221bb6a1b0a8b3e08040ae44dc5e5524e48b6bfd64b1119f212070d080e2e"
+      "sha256": "b44daeb4f86dc47e75bc48ad2c64749a9cef56c0a1ecd48dce5dc0930f9b7103"
     },
     {
       "schema": "public",
@@ -3053,7 +3053,7 @@
       "schema": "public",
       "name": "search_odara_v1",
       "arguments": "p_user uuid, p_query text, p_in_collection_only boolean, p_limit_per_section integer",
-      "sha256": "6cbefd21d1a7ef43c818409ae91cd3f4e006eeaf589ad564b9d833571599d6d5"
+      "sha256": "59951ed24333dd84f685c795abd658f7241b93717466d5f57b4ebfd625fdae22"
     },
     {
       "schema": "public",
@@ -4252,5 +4252,31 @@
     "public.add_to_collection_v2(uuid,text,text,integer,text,text,smallint,smallint)",
     "public.add_to_collection_v2(uuid,text,text,integer,text,text,smallint,smallint,smallint,smallint)",
     "public.get_main_reason_chip_v1(uuid,uuid,text,numeric,text,numeric,numeric,numeric,numeric)"
+  ],
+  "phaseTwoMigration": {
+    "file": "supabase/migrations/20261208111829_repair_search_and_profile_read_contracts.sql",
+    "version": "20261208111829",
+    "sha256": "a238fbcfe2f957e7409af08bdbc6e63c71b808e813e823cc40f443f89bd12f62",
+    "scope": "Search and profile read contracts only"
+  },
+  "phaseTwoFunctions": [
+    {
+      "signature": "public.get_fragrance_profile_v1(uuid,uuid)",
+      "name": "get_fragrance_profile_v1",
+      "previousMd5": "72a3cd7304667b7281beb8921ae26b0c",
+      "md5": "a3cf18a666c54c30c49c3ab7987f4a42",
+      "sha256": "b44daeb4f86dc47e75bc48ad2c64749a9cef56c0a1ecd48dce5dc0930f9b7103",
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "signature": "public.search_odara_v1(uuid,text,boolean,integer)",
+      "name": "search_odara_v1",
+      "previousMd5": "375582c98cec7d31f721f92a0b06b556",
+      "md5": "b300812a5e996236f7576aa1e3c5feed",
+      "sha256": "59951ed24333dd84f685c795abd658f7241b93717466d5f57b4ebfd625fdae22",
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    }
   ]
 }

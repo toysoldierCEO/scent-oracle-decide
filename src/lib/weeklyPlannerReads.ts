@@ -1,5 +1,30 @@
 import type { FetchHomeOracleParams } from './oracle-access';
-import { assembleWeeklyPlannerQueue } from './weeklyPlanner';
+import { assembleWeeklyPlannerQueue, type WeeklyPlannerLayerCandidate } from './weeklyPlanner';
+
+export type WeeklyPlannerLayerRead =
+  | { status: 'available'; candidate: WeeklyPlannerLayerCandidate }
+  | { status: 'no-match' }
+  | { status: 'error' };
+
+export type WeeklyPlannerDayLayerStatus = {
+  anchorId: string;
+  status: WeeklyPlannerLayerRead['status'];
+};
+
+export async function readWeeklyPlannerLayer(
+  read: () => PromiseLike<{ data: unknown; error: unknown }>,
+  normalize: (row: unknown) => WeeklyPlannerLayerCandidate | null,
+): Promise<WeeklyPlannerLayerRead> {
+  try {
+    const { data, error } = await read();
+    if (error || !Array.isArray(data)) return { status: 'error' };
+    if (data.length === 0) return { status: 'no-match' };
+    const candidate = normalize(data[0]);
+    return candidate ? { status: 'available', candidate } : { status: 'error' };
+  } catch {
+    return { status: 'error' };
+  }
+}
 
 export interface WeeklyPlannerQueueArgs {
   p_user: string;
