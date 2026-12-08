@@ -29,6 +29,7 @@ export interface NormalizedHomeLayer {
   placementHint: string | null;
   sprayGuidance: string | null;
   layerMode: LayerMood | null;
+  isAuthoritativeBalance: boolean;
   layerScore: number | null;
   whyItWorks: string | null;
   interactionType: string | null;
@@ -92,6 +93,7 @@ function shapeLayer(raw: any, fallbackMode: LayerMood): NormalizedHomeLayer | nu
     placementHint: pickFirst<string>(raw.placement_hint),
     sprayGuidance: pickFirst<string>(raw.spray_guidance),
     layerMode: toLayerMood(raw.layer_mode ?? raw.mode) ?? fallbackMode,
+    isAuthoritativeBalance: raw.selection_authority === 'dated_v2' && raw.layer_mode === 'balance',
     layerScore: typeof raw.layer_score === 'number' ? raw.layer_score : null,
     whyItWorks: pickFirst<string>(raw.why_it_works),
     interactionType: pickFirst<string>(raw.interaction_type, raw.layer_mode, raw.mode),

@@ -54,12 +54,12 @@ describe('Today candidate-pool production wiring', () => {
     expect(alternateRequest).toContain('p_brand: null');
   });
 
-  it('does not change the dated Layer v2 brand boundary', () => {
+  it('requests dated Layer v2 without an implicit brand restriction', () => {
     const layerStart = odaraScreenSource.indexOf("odaraSupabase.rpc('get_layer_for_card_mode_v2'");
     const layerRequest = odaraScreenSource.slice(layerStart, layerStart + 600);
 
     expect(layerStart).toBeGreaterThan(-1);
-    expect(layerRequest).toContain("p_brand: 'Alexandria Fragrances'");
+    expect(layerRequest).toContain('p_brand: null');
   });
 
   it('uses genome-first canonical-axis fallback without inventing axis values', () => {

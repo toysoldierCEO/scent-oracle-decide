@@ -1273,17 +1273,19 @@ const Index = () => {
       mode: PlannerLayerMode,
       excludeFragranceIds: string[] = [],
     ) => readWeeklyPlannerLayer(
-      () => odaraSupabase.rpc('get_layer_for_card_mode_v1' as any, {
+      () => odaraSupabase.rpc('get_layer_for_card_mode_v2' as any, {
         p_user: access.signedInUserId,
         p_fragrance_id: anchorFragranceId,
         p_context: selectedContext,
         p_temperature: weeklyPlannerTemperaturesByDate[dateKey],
-        p_brand: 'Alexandria Fragrances',
+        p_brand: null,
         p_wear_date: dateKey,
         p_mode: mode,
         p_exclude_fragrance_ids: excludeFragranceIds.length > 0 ? excludeFragranceIds : undefined,
       }),
-      (row) => normalizePlannerLayerRow(anchorFragranceId, mode, row, 0),
+      (row) => row && typeof row === 'object'
+        ? normalizePlannerLayerRow(anchorFragranceId, mode, { ...row, selection_authority: 'dated_v2' }, 0)
+        : null,
     );
 
     (async () => {
@@ -1354,7 +1356,9 @@ const Index = () => {
           }
 
           const previousCompanionIds = usedLayerCompanionsByAnchor.get(anchorId) ?? [];
-          const sourceLayer = extractOracleLayerCandidate(sourceOracleByDate[day.dateKey], anchorId);
+          const embeddedLayer = extractOracleLayerCandidate(sourceOracleByDate[day.dateKey], anchorId);
+          const sourceLayer = (embeddedLayer?.payload as { selection_authority?: string } | null)?.selection_authority === 'dated_v2'
+            ? embeddedLayer : null;
           const sourceLayerPairKey = sourceLayer
             ? buildPlannerLayerPairKey(sourceLayer.anchorFragranceId, sourceLayer.companionFragranceId)
             : null;

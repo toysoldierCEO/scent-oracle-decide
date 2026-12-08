@@ -56,7 +56,9 @@ export interface FetchHomeOracleResult {
 function adaptSignedInV6ToOracleResult(v6: any): any {
   if (!v6 || typeof v6 !== 'object') return v6;
   const hero = v6.hero ?? null;
-  const layer = v6.layer ?? null;
+  const layer = v6.layer && v6.layer_selection_authority === 'dated_v2'
+    ? { ...v6.layer, selection_authority: 'dated_v2' }
+    : (v6.layer ?? null);
   const today_pick = hero
     ? {
         fragrance_id: hero.fragrance_id ?? hero.id ?? '',

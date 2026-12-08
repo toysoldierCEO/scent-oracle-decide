@@ -128,9 +128,8 @@ function harness() {
       bindings.signedInLayerIdxByMoodRef.current = state.indices;
     },
   };
-  bindings.collectLayerFeedbackImmediateExclusionIds = vi.fn(
-    bindProductionCallback('collectLayerFeedbackImmediateExclusionIds', bindings),
-  );
+  let collectExclusions: (anchorId: string) => string[];
+  bindings.collectLayerFeedbackImmediateExclusionIds = vi.fn((anchorId: string) => collectExclusions(anchorId));
   const render = () => {
     Object.assign(bindings, {
       userId: scope.userId, isGuestMode: scope.isGuestMode,
@@ -140,6 +139,7 @@ function harness() {
       layerFeedbackExclusionsReady: scope.isGuestMode || (bindings.layerFeedbackHydrationRef.current.userId === scope.userId
         && bindings.layerFeedbackHydrationRef.current.status === 'ready'),
     });
+    collectExclusions = bindProductionCallback('collectLayerFeedbackImmediateExclusionIds', bindings);
     for (const name of [
       'readMoodLaneStack', 'writeMoodLaneStack', 'syncMoodLaneSelectedEntry', 'getResolvedMoodLaneEntry',
       'updateMoodRequestState', 'ensureLayerFeedbackExclusionsReady', 'fetchMoodForCard', 'ensureMoodLaneDepth', 'handleMoodSelect', 'handleLayerFeedback',
@@ -753,7 +753,8 @@ describe('OdaraScreen layer mode request integration', () => {
     expect(h.rpc).not.toHaveBeenCalled();
     expect(h.resolved('balance')).toBeNull();
     expect(h.bindings.readAcknowledgedLayerFeedbackActions).toHaveBeenCalledTimes(1);
-    saved.resolve([{ p_anchor_fragrance_id: 'anchor-a', p_companion_fragrance_id: 'rejected-companion', p_feedback_type: 'too_weak' }]);
+    saved.resolve([{ p_anchor_fragrance_id: 'anchor-a', p_companion_fragrance_id: 'rejected-companion',
+      p_feedback_type: 'too_weak', p_wear_date: '2026-12-03', p_context: 'daily' }]);
     expect((await balance)?.layer_fragrance_id).toBe('balance-fresh');
     expect((await bold)[0].layer_fragrance_id).toBe('bold-fresh');
     expect(h.rpc).toHaveBeenCalledTimes(2);
@@ -765,10 +766,12 @@ describe('OdaraScreen layer mode request integration', () => {
     const h = harness();
     h.bindings.layerFeedbackHydrationRef.current.status = 'unloaded';
     h.bindings.layerFeedbackImmediateExclusionsRef.current = [
-      { anchorId: 'anchor-a', companionId: 'current-correction', feedbackType: 'too_strong' },
+      { anchorId: 'anchor-a', companionId: 'current-correction', feedbackType: 'too_strong',
+        wearDate: '2026-12-03', context: 'daily' },
     ];
     h.bindings.readAcknowledgedLayerFeedbackActions.mockResolvedValue([
-      { p_anchor_fragrance_id: 'anchor-a', p_companion_fragrance_id: 'saved-correction', p_feedback_type: 'too_weak' },
+      { p_anchor_fragrance_id: 'anchor-a', p_companion_fragrance_id: 'saved-correction',
+        p_feedback_type: 'too_weak', p_wear_date: '2026-12-03', p_context: 'daily' },
     ]);
     await h.render().ensureLayerFeedbackExclusionsReady();
     expect(h.bindings.collectLayerFeedbackImmediateExclusionIds('anchor-a')).toEqual([
@@ -776,18 +779,24 @@ describe('OdaraScreen layer mode request integration', () => {
     ]);
   });
 
-  it('preserves established correction direction and scope after reload, date, and context changes', async () => {
+  it('restores application corrections only in their slot, and hard feedback across slots and directions', async () => {
     const h = harness();
     h.bindings.layerFeedbackHydrationRef.current.status = 'unloaded';
     h.bindings.readAcknowledgedLayerFeedbackActions.mockResolvedValue([
-      { p_anchor_fragrance_id: 'anchor-a', p_companion_fragrance_id: 'forward-weak', p_feedback_type: 'too_weak' },
+      { p_anchor_fragrance_id: 'anchor-a', p_companion_fragrance_id: 'forward-weak',
+        p_feedback_type: 'too_weak', p_wear_date: '2026-12-03', p_context: 'daily' },
       { p_anchor_fragrance_id: 'reverse-rejected', p_companion_fragrance_id: 'anchor-a', p_feedback_type: 'doesnt_work' },
-      { p_anchor_fragrance_id: 'reverse-strong', p_companion_fragrance_id: 'anchor-a', p_feedback_type: 'too_strong' },
+      { p_anchor_fragrance_id: 'reverse-strong', p_companion_fragrance_id: 'anchor-a',
+        p_feedback_type: 'too_strong', p_wear_date: '2026-12-03', p_context: 'daily' },
     ]);
     await h.render().ensureLayerFeedbackExclusionsReady();
     expect(h.bindings.collectLayerFeedbackImmediateExclusionIds('anchor-a')).toEqual(['forward-weak', 'reverse-rejected']);
-    h.changeScope({ date: '2026-12-05', context: 'work' });
-    expect(h.bindings.collectLayerFeedbackImmediateExclusionIds('anchor-a')).toEqual(['forward-weak', 'reverse-rejected']);
+    h.changeScope({ date: '2026-12-05' });
+    h.render();
+    expect(h.bindings.collectLayerFeedbackImmediateExclusionIds('anchor-a')).toEqual(['reverse-rejected']);
+    h.changeScope({ date: '2026-12-03', context: 'work' });
+    h.render();
+    expect(h.bindings.collectLayerFeedbackImmediateExclusionIds('anchor-a')).toEqual(['reverse-rejected']);
     expect(h.bindings.readAcknowledgedLayerFeedbackActions).toHaveBeenCalledTimes(1);
   });
 
@@ -812,7 +821,8 @@ describe('OdaraScreen layer mode request integration', () => {
     h.bindings.layerFeedbackHydrationRef.current.status = 'unloaded';
     h.bindings.readAcknowledgedLayerFeedbackActions.mockImplementation((userId: string) => userId === 'account-a'
       ? accountA.promise : Promise.resolve([
-        { p_anchor_fragrance_id: 'anchor-a', p_companion_fragrance_id: 'account-b-correction', p_feedback_type: 'too_weak' },
+        { p_anchor_fragrance_id: 'anchor-a', p_companion_fragrance_id: 'account-b-correction',
+          p_feedback_type: 'too_weak', p_wear_date: '2026-12-03', p_context: 'daily' },
       ]));
     const stale = h.fetch('balance');
     await flushPromises();

@@ -70,7 +70,9 @@ describe('layer feedback memory UI plumbing', () => {
     expect(errorGuardIndex).toBeGreaterThan(submitIndex);
     expect(exclusionIndex).toBeGreaterThan(errorGuardIndex);
     expect(odaraScreenSource).toContain('collectLayerFeedbackImmediateExclusionIds(anchorId)');
-    expect(odaraScreenSource).toContain("event.feedbackType === 'doesnt_work' && event.companionId === anchorId");
+    expect(odaraScreenSource).toContain("const isHard = event.feedbackType === 'doesnt_work';");
+    expect(odaraScreenSource).toContain('isHard && event.companionId === anchorId');
+    expect(odaraScreenSource).toContain('event.wearDate === selectedDate && event.context === selectedContext');
     expect(odaraScreenSource).toContain('const replacementMoodOrder = [');
     expect(odaraScreenSource).toContain('...LAYER_MODE_ORDER.filter((candidateMood) => candidateMood !== mood)');
     expect(odaraScreenSource).toContain('const currentStack = readMoodLaneStack(targetMoodKey)');

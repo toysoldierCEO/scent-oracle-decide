@@ -18,7 +18,8 @@ describe('Index weekly planner integration', () => {
 
   it('requests canonical oracle and layer contracts with explicit target dates', () => {
     expect(source).toContain('wearDate: dateKey');
-    expect(source).toContain("odaraSupabase.rpc('get_layer_for_card_mode_v1' as any");
+    expect(source).toContain("odaraSupabase.rpc('get_layer_for_card_mode_v2' as any");
+    expect(source).not.toContain("p_brand: 'Alexandria Fragrances'");
     expect(source).toContain('p_wear_date: dateKey');
   });
 

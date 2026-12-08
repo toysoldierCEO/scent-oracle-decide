@@ -324,5 +324,11 @@
     "version": "20261208111829",
     "sha256": "a238fbcfe2f957e7409af08bdbc6e63c71b808e813e823cc40f443f89bd12f62",
     "scope": "Search and profile read contracts only"
+  },
+  "phaseThreeMigration": {
+    "file": "supabase/migrations/20261208191623_unify_dated_layer_authority_v1.sql",
+    "version": "20261208191623",
+    "sha256": "06af994a74e217c88f0151c2f10ae17c035ce56a976e917cc8f098dd8f1504bc",
+    "scope": "Dated signed-in layer selection, permanent pairing exclusion, and recommendation acceptance"
   }
 }

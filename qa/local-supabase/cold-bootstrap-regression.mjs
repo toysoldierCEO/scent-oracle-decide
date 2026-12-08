@@ -75,7 +75,12 @@ try{
      has_function_privilege('anon', signature, 'EXECUTE'),
      has_function_privilege('authenticated', signature, 'EXECUTE'),
      has_function_privilege('service_role', signature, 'EXECUTE')
-   )) FROM unnest(ARRAY[${expected.phaseOneBExecuteRestricted.map(signature => "'" + signature + "'").join(',')}]) signature)
+   )) FROM unnest(ARRAY[${expected.phaseOneBExecuteRestricted.map(signature => "'" + signature + "'").join(',')}]) signature),
+   'phaseThreePrivateHelpers', (SELECT jsonb_object_agg(signature, jsonb_build_array(
+     has_function_privilege('anon', signature, 'EXECUTE'),
+     has_function_privilege('authenticated', signature, 'EXECUTE'),
+     has_function_privilege('service_role', signature, 'EXECUTE')
+   )) FROM unnest(ARRAY[${expected.phaseThreePrivateHelpers.map(signature => "'" + signature + "'").join(',')}]) signature)
  );`;
  const access = JSON.parse(psql(db, accessSql));
  const normalizeAcl = acl => acl.slice(1, -1).split(',').sort().join(',');
@@ -89,6 +94,10 @@ try{
  report.accountScopedConstraints = access.constraints;
  report.loggingRowCount = access.loggingRowCount;
  report.phaseOneBRestrictedFunctions = access.restrictedFunctions;
+ report.phaseThreePrivateHelpers = access.phaseThreePrivateHelpers;
+ const privateHelpersCorrect = expected.phaseThreePrivateHelpers.length === 3
+   && expected.phaseThreePrivateHelpers.every(signature =>
+     JSON.stringify(access.phaseThreePrivateHelpers[signature]) === '[false,false,false]');
  const restrictedCorrect = expected.phaseOneBExecuteRestricted.length === 3
    && expected.phaseOneBExecuteRestricted.every(signature =>
      JSON.stringify(access.restrictedFunctions[signature]) === '[false,true,true]');
@@ -104,7 +113,8 @@ try{
  report.referenceRows=Object.values(counts).reduce((a,b)=>a+b,0);
  report.referenceCountMismatches=Object.entries(dataManifest.dataRowCounts).filter(([name,count])=>counts[name]!==count).map(([name,count])=>({name,expected:count,actual:counts[name]}));
  report.pass=actual.publicTables===190&&actual.views===113&&actual.catalogRows===52&&mismatch.length===0&&actual.authUsers===0&&actual.registeredQaAccounts===0&&actual.syntheticMarker&&Object.values(actual.observations).every(n=>n===0)&&report.referenceRows===3936&&report.referenceCountMismatches.length===0
-   && report.privateViewMismatches.length === 0 && constraintsCorrect && restrictedCorrect && access.loggingRowCount === 0;
+   && report.privateViewMismatches.length === 0 && constraintsCorrect && restrictedCorrect
+   && privateHelpersCorrect && access.loggingRowCount === 0;
 }catch(error){report.error=String(error.message??error).slice(0,6000);}
 finally{
  if(created){try{psql('postgres',`DROP DATABASE "${db}";`);report.temporaryDatabaseRemoved=true;}catch(error){report.cleanupError=String(error.message??error).slice(0,2000);}}

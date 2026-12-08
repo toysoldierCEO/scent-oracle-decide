@@ -16306,6 +16306,8 @@ const OdaraScreen = ({
     anchorId: string;
     companionId: string;
     feedbackType: LayerFeedbackType;
+    wearDate: string | null;
+    context: string | null;
   }>>([]);
   const layerFeedbackHydrationRef = useRef<{
     userId: string | null;
@@ -18474,16 +18476,18 @@ const OdaraScreen = ({
     const excluded = new Set<string>();
 
     for (const event of layerFeedbackImmediateExclusionsRef.current) {
-      if (event.anchorId === anchorId) {
+      const isHard = event.feedbackType === 'doesnt_work';
+      const isApplicationSlot = event.wearDate === selectedDate && event.context === selectedContext;
+      if (event.anchorId === anchorId && (isHard || isApplicationSlot)) {
         excluded.add(event.companionId);
       }
-      if (event.feedbackType === 'doesnt_work' && event.companionId === anchorId) {
+      if (isHard && event.companionId === anchorId) {
         excluded.add(event.anchorId);
       }
     }
 
     return Array.from(excluded);
-  }, []);
+  }, [selectedDate, selectedContext]);
 
   // Acknowledged local observations must be restored before any seed/cache or
   // fresh recommendation can expose the rejected pair after a reload.
@@ -18497,21 +18501,27 @@ const OdaraScreen = ({
     if (owner.status === 'error' && !retry) return false;
     owner.status = 'loading';
     owner.error = null;
+    const requestedScope = layerModeScopeRef.current;
     setMoodCacheVersion((version) => version + 1);
     const pending = readAcknowledgedLayerFeedbackActions(userId).then((actions) => {
       if (layerFeedbackHydrationRef.current !== owner) return false;
-      const merged = new Map<string, { anchorId: string; companionId: string; feedbackType: LayerFeedbackType }>();
+      const merged = new Map<string, (typeof layerFeedbackImmediateExclusionsRef.current)[number]>();
+      const feedbackKey = (event: (typeof layerFeedbackImmediateExclusionsRef.current)[number]) =>
+        JSON.stringify([event.anchorId, event.companionId, event.feedbackType, event.wearDate, event.context]);
       for (const action of actions) {
         const event = { anchorId: action.p_anchor_fragrance_id, companionId: action.p_companion_fragrance_id,
-          feedbackType: action.p_feedback_type };
-        merged.set(JSON.stringify([event.anchorId, event.companionId, event.feedbackType]), event);
+          feedbackType: action.p_feedback_type, wearDate: action.p_wear_date, context: action.p_context };
+        merged.set(feedbackKey(event), event);
       }
       for (const event of layerFeedbackImmediateExclusionsRef.current) {
-        merged.set(JSON.stringify([event.anchorId, event.companionId, event.feedbackType]), event);
+        merged.set(feedbackKey(event), event);
       }
       layerFeedbackImmediateExclusionsRef.current = [...merged.values()];
       const adjustedIndices: Partial<Record<LayerMood, number>> = {};
-      for (const key of new Set([...moodCacheRef.current.keys(), ...moodLaneStackRef.current.keys()])) {
+      const cachedKeys = layerModeScopeRef.current === requestedScope
+        ? new Set([...moodCacheRef.current.keys(), ...moodLaneStackRef.current.keys()])
+        : [];
+      for (const key of cachedKeys) {
         const modeSeparator = key.lastIndexOf('|');
         const anchorSeparator = key.lastIndexOf('|', modeSeparator - 1);
         const anchorId = key.slice(anchorSeparator + 1, modeSeparator);
@@ -18628,7 +18638,7 @@ const OdaraScreen = ({
           p_fragrance_id: fragranceId,
           p_context: selectedContext,
           p_temperature: resolvedTemperature,
-          p_brand: 'Alexandria Fragrances',
+          p_brand: null,
           p_wear_date: selectedDate,
           p_mode: mood,
           p_exclude_fragrance_ids: excludeIds.length > 0 ? excludeIds : undefined,
@@ -19404,7 +19414,11 @@ const OdaraScreen = ({
               ? (storedMoodCycleState?.layerIdxByMood?.balance ?? 0)
               : (signedInLayerIdxByMoodRef.current.balance ?? 0),
           );
-          seededHomeLayerLaneKeysRef.current.add(balanceCacheKey);
+          if (sb.isAuthoritativeBalance) {
+            updateMoodRequestState(balanceCacheKey, 'available');
+          } else {
+            seededHomeLayerLaneKeysRef.current.add(balanceCacheKey);
+          }
           odaraDebugLog('[Odara] pre-seeded balance from normalized.seededBalanceLayer', balanceEntry.layer_name);
         }
       }
@@ -19485,6 +19499,7 @@ const OdaraScreen = ({
       || effectiveWearMode !== 'layered'
       || signedInResolvedDayDecisionSource !== 'oracle'
       || !visibleCard?.fragrance_id
+      || !layerFeedbackExclusionsReady
     ) {
       return;
     }
@@ -19496,13 +19511,17 @@ const OdaraScreen = ({
       visibleCard.fragrance_id,
       mood,
     );
-    if (!seededHomeLayerLaneKeysRef.current.has(moodKey)) return;
-    if (seededHomeLayerRefreshAttemptedRef.current.has(moodKey)) return;
-    seededHomeLayerRefreshAttemptedRef.current.add(moodKey);
+    if (seededHomeLayerLaneKeysRef.current.has(moodKey)) {
+      if (seededHomeLayerRefreshAttemptedRef.current.has(moodKey)) return;
+      seededHomeLayerRefreshAttemptedRef.current.add(moodKey);
+    } else {
+      // A new immediate correction can make a previously valid dated result stale.
+      const exclusions = collectLayerFeedbackImmediateExclusionIds(visibleCard.fragrance_id);
+      const cachedId = moodCacheRef.current.get(moodKey)?.layer_fragrance_id;
+      if (!cachedId || !exclusions.includes(cachedId)
+        || moodRequestStateRef.current.get(moodKey)?.status !== 'available') return;
+    }
 
-    // The v7 home layer is a fast first-paint seed. Once Layered is opened,
-    // replace that seed with the dated backend mode identity while keeping the
-    // seed mounted until the request succeeds.
     void fetchMoodForCard(visibleCard.fragrance_id, mood);
   }, [
     isGuestMode,
@@ -19516,6 +19535,8 @@ const OdaraScreen = ({
     moodCacheVersion,
     fetchMoodForCard,
     plannedBalanceIssue,
+    layerFeedbackExclusionsReady,
+    collectLayerFeedbackImmediateExclusionIds,
   ]);
   const backendCardUnavailable = useMemo(() => {
     if (isGuestMode) return null;
@@ -21598,11 +21619,15 @@ const OdaraScreen = ({
         event.anchorId === anchorId
         && event.companionId === companionId
         && event.feedbackType === input.feedbackType
+        && event.wearDate === input.wearDate
+        && event.context === input.context
       )),
       {
         anchorId,
         companionId,
         feedbackType: input.feedbackType,
+        wearDate: input.wearDate ?? null,
+        context: input.context ?? null,
       },
     ];
 

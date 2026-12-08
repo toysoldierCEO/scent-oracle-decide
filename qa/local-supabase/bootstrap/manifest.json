@@ -1,11 +1,11 @@
 {
   "formatVersion": 1,
   "artifact": "bootstrap.sql.gz",
-  "compressedSha256": "37352cd8b48d9d45aff5755ae32527044519b3a36d4c7a7ae2579c39fb487119",
-  "uncompressedSha256": "b3b9e27e9a9ff22c494066db897b81cb2a451c16ed3a25e98ba36eceaee67f30",
-  "compressedBytes": 730173,
-  "uncompressedBytes": 6860637,
-  "source": "Sanitized read-only metadata and catalog/reference snapshot captured December 4–5, 2026; two observation guards reconciled to applied migration 20261206220519 on December 6, 2026. Phase 1 access and logging constraints reconciled on December 7, 2026. Phase 1B changed only owner authorization and scoped client grants. Phase 2 updated only the search and profile read contracts.",
+  "compressedSha256": "6f1ba476b9d30cc93ad7e89c8d94daf3de89cb0bf6fb7836805bc84f8b5496dd",
+  "uncompressedSha256": "f5769e108f58d9fd6b527c227e98b2a28f81b470b640ac652382c5a7c846fba8",
+  "compressedBytes": 727164,
+  "uncompressedBytes": 6836422,
+  "source": "Sanitized read-only metadata and catalog/reference snapshot captured December 4–5, 2026; two observation guards reconciled to applied migration 20261206220519 on December 6, 2026. Phase 1 access and logging constraints reconciled on December 7, 2026. Phase 1B changed only owner authorization and scoped client grants. Phase 2 updated only the search and profile read contracts. Phase 3 reconciled the signed-in dated layer and recommendation acceptance contracts.",
   "schemaTables": 190,
   "schemaFunctions": 559,
   "schemaViews": 113,
@@ -50,12 +50,12 @@
       "bytes": 7010
     },
     "reference-data-manifest.json": {
-      "sha256": "ebf2b4614ac353aacda53a0cf6c6da207ad78e1e1aa5a058cfea6ae5afd39fd4",
-      "bytes": 11213
+      "sha256": "8783d50b2bc62df4ed7f8278f0b36b72cbdb1b449273b6bada49698daec74ca9",
+      "bytes": 11552
     },
     "schema-manifest.json": {
-      "sha256": "63cbfc1bf1ddcd0096c616aa65d9f215e44d281115660b00ac259dd5d9c29c58",
-      "bytes": 180033
+      "sha256": "d49397fa17919824cf996ca0107a60efe0842978df411f5cdfaf6a8fcce745b8",
+      "bytes": 185909
     }
   },
   "unrelatedFunctionBodiesUnmodified": true,
@@ -138,5 +138,11 @@
     "version": "20261208111829",
     "sha256": "a238fbcfe2f957e7409af08bdbc6e63c71b808e813e823cc40f443f89bd12f62",
     "scope": "Search and profile read contracts only"
+  },
+  "phaseThreeMigration": {
+    "file": "supabase/migrations/20261208191623_unify_dated_layer_authority_v1.sql",
+    "version": "20261208191623",
+    "sha256": "06af994a74e217c88f0151c2f10ae17c035ce56a976e917cc8f098dd8f1504bc",
+    "scope": "Dated signed-in layer selection, permanent pairing exclusion, and recommendation acceptance"
   }
 }

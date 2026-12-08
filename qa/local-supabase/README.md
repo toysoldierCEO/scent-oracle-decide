@@ -138,7 +138,7 @@ The runtime keeps local keys, account passwords and evidence under `VESPER_QA_ST
 
 ## Bootstrap snapshot
 
-`bootstrap/bootstrap.sql.gz` contains the schema captured through read-only metadata inspection plus 3,936 catalog/reference rows. It includes 190 public tables, 559 application functions, 113 public/private views, constraints, indexes, triggers, RLS and grants. Of those function definitions, 511 remain unchanged from the original snapshot. The other 48 incorporate the December 6, Phase 1 and Phase 1B authorization repairs. Supabase supplies the local Auth, Storage and system schemas.
+`bootstrap/bootstrap.sql.gz` contains the schema captured through read-only metadata inspection plus 3,936 catalog/reference rows. It includes 190 public tables, 562 application functions, 113 public/private views, constraints, indexes, triggers, RLS and grants. The manifest retains the prior authorization and functional repairs. Phase 3 updates eight function definitions and adds three private helpers; the other 551 definitions match the Phase 2 snapshot. Supabase supplies the local Auth, Storage and system schemas.
 
 The snapshot has 52 catalog fragrances: 42 synthetic inventory candidates, including the twelve named QA anchors, plus catalog support for guest demos and references. The inventory was selected directly from catalog data; no person's collection was read or copied. Existing missing optional evidence remains missing. No sensory scores or qualification thresholds were invented or changed.
 
@@ -187,3 +187,37 @@ Cairo Summer detail without observation writes.
 External enrichment and SMS providers are not connected to this isolated
 runtime. Optional Vesper Intelligence errors from that disconnected route
 must be recorded separately from search, profile, and planner assertions.
+
+## Dated layer authority
+
+On the verified isolated stack, run:
+
+```sh
+node qa/local-supabase/phase3-selector-regression.mjs --verify --inventory
+node qa/local-supabase/phase3-wearable-regression.mjs --verify
+VESPER_QA_BROWSER_DATE=2026-09-23 node qa/local-supabase/browser-regression.mjs --mode-timings-only --fresh-only
+VESPER_QA_BROWSER_DATE=2026-09-27 node qa/local-supabase/browser-regression.mjs --run --fresh-only --cross-device-feedback
+```
+
+Use unused synthetic dates; the cross-device scenario records one marked
+feedback event and refuses to reset history. The wearable regression adds
+real catalog references and synthetic identity fixtures in a rollback-only
+transaction. The selector regression has a `--baseline` mode for the
+pre-migration snapshot. Report loopback timings separately from hosted
+timings; never use this harness as the hosted 1.2-second gate.
+
+Signed-in Balance in the home contract, mode requests, and planner layer
+reads use the same dated selector. Planner diversity and explicit cycling
+can supply exclusions; those are different inputs, not disagreements.
+Valid restored locks are historical decisions, not new recommendations.
+Does Not Work excludes the reviewed pairing in both directions on the
+server. Too Weak and Too Strong can replace an application in its own
+date/context without permanently banning the pair.
+
+Recommendation acceptance checks current effective possession and distinct
+identities for new observations. It no longer changes collection ownership.
+An already recorded exact wear remains retryable. The existing accept RPC
+does not receive a server-issued recommendation receipt or mode; its
+boundary is authorized wearable IDs, not proof that the pair was rendered
+by a particular server selection. Explicit collection-add and manual
+wear logging retain their separate contracts.

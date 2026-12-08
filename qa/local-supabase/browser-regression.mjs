@@ -17,6 +17,12 @@ const FRESH_ONLY = process.argv.includes('--fresh-only');
 const AUTHORIZATION_ONLY = process.argv.includes('--authorization-only');
 const PLANNER_PROBE = process.argv.includes('--planner-probe');
 const PLANNER_BASELINE = process.argv.includes('--planner-baseline');
+const MODE_TIMINGS_ONLY = process.argv.includes('--mode-timings-only');
+const CROSS_DEVICE_FEEDBACK = process.argv.includes('--cross-device-feedback');
+if (MODE_TIMINGS_ONLY && RUN) throw new Error('Mode timings must not enable observation writes.');
+if (CROSS_DEVICE_FEEDBACK && (!RUN || !FRESH_ONLY || PLANNER_PROBE || AUTHORIZATION_ONLY)) {
+  throw new Error('Use cross-device feedback only on an unused synthetic date.');
+}
 if (PLANNER_PROBE && (!RUN || !FRESH_ONLY || AUTHORIZATION_ONLY)) throw new Error('Use --planner-probe with --run --fresh-only.');
 const FEEDBACK_RETRY_ONLY = process.argv.includes('--feedback-retry-only');
 const DELAY_FEEDBACK_REHYDRATION = process.argv.includes('--delay-feedback-rehydration');
@@ -67,7 +73,7 @@ const evidence = {
 const safeFields = new Set(['p_user','p_user_id','p_fragrance_id','p_layer_fragrance_id','p_anchor_fragrance_id',
   'p_companion_fragrance_id','p_lead_fragrance_id','p_accent_fragrance_id','p_wear_date','p_context','p_mode',
   'p_layer_mode','p_ratio_label','p_anchor_sprays','p_companion_sprays','p_feedback_type','p_idempotency_key',
-  'p_exclude_fragrance_ids','p_temperature','p_acceptance_source','p_recommendation_identity']);
+  'p_exclude_fragrance_ids','p_temperature','p_brand','p_acceptance_source','p_recommendation_identity']);
 
 const quotedUsers = accounts.map(a => `'${a.id}'::uuid`).join(',');
 function counts(account) {
@@ -125,7 +131,7 @@ if (PLANNER_PROBE) {
     const result = await response.json();
     await route.fulfill({ response, json:{...result, layer:null, layer_modes:null, seeded_balance_mode:null} });
   });
-  await context.route(API + '/rest/v1/rpc/get_layer_for_card_mode_v1', async route => {
+  await context.route(API + '/rest/v1/rpc/get_layer_for_card_mode_v2', async route => {
     const params = route.request().postDataJSON();
     const date = params.p_wear_date;
     if (!params.p_user || date !== targetDate) return route.fallback();
@@ -167,6 +173,7 @@ page.on('request', request => {
   let params = {}; try { params=request.postDataJSON()??{}; } catch {}
   const row = { rpc:url.pathname.split('/').pop(), status:null, startedAt:new Date().toISOString(), startedMs:performance.now(),
     params:Object.fromEntries(Object.entries(params).filter(([key])=>safeFields.has(key))) };
+  if (MODE_TIMINGS_ONLY) row.dispatchMs = row.startedMs;
   if (row.rpc === 'submit_layer_recommendation_feedback_v1') {
     row.transportSha256 = createHash('sha256').update(request.postData() ?? '').digest('hex');
   }
@@ -265,7 +272,92 @@ async function mode(mood) {
   await expect(chip).toHaveAttribute('aria-pressed','true');
   await expect(chip).toHaveAttribute('data-mode-status','available');
   await expect(page.locator('[data-odara-layer-title-button]')).toBeVisible();
-  evidence.modeTimings.push({mode:mood,elapsedMs:performance.now()-start,requests:evidence.rpc.slice(before).filter(r=>r.rpc==='get_layer_for_card_mode_v2').length,anchor:await heroName(),companion:await layerName()});
+  await recordModeTiming(mood, before, start);
+}
+async function recordModeTiming(mood, before, start) {
+  const rendered = performance.now();
+  const requests = evidence.rpc.slice(before).filter(r=>r.rpc==='get_layer_for_card_mode_v2'
+    && r.params.p_wear_date === DATE && r.params.p_mode === mood);
+  evidence.modeTimings.push({mode:mood, elapsedMs:rendered-start, requests:requests.length,
+    core: requests.map(r => ({dispatchMs:r.dispatchMs-start, networkMs:r.elapsedMs,
+      renderAfterResponseMs:rendered-r.dispatchMs-r.elapsedMs, params:r.params, status:r.status})),
+    anchor:await heroName(),companion:await layerName()});
+}
+async function measureModes() {
+  const a = accounts.find(account => account.label === 'A');
+  const beforeCounts = counts(a);
+  for (let sample=0; sample<3; sample++) {
+    if (sample>0) await reloadHome();
+    const layered = page.getByRole('button',{name:'Layered',exact:true});
+    if (await layered.getAttribute('aria-pressed') === 'true') {
+      await page.getByRole('button',{name:'Solo',exact:true}).click();
+    }
+    const before=evidence.rpc.length, start=performance.now();
+    await layered.click();
+    await expect(page.locator('[data-mode-chip][aria-pressed="true"]')).toHaveText(/balance/i);
+    await expect(page.locator('[data-mode-chip][aria-pressed="true"]')).toHaveAttribute('data-mode-status','available');
+    await expect(page.locator('[data-odara-layer-title-button]')).toBeVisible();
+    await recordModeTiming('balance', before, start);
+    for (const mood of ['bold','smooth','balance','bold','smooth']) await mode(mood);
+  }
+  expect(counts(a)).toEqual(beforeCounts);
+  evidence.checks.push({ check:'Cold and cached mode timings without observation writes', status:'PASS' });
+}
+async function verifyCrossDeviceFeedback() {
+  const a = accounts.find(account => account.label === 'A');
+  const before = counts(a);
+  await page.getByRole('button',{name:'Layered',exact:true}).click();
+  await expect(page.locator('[data-odara-layer-title-button]')).toBeVisible();
+  const anchor = await heroName(), rejected = await layerName();
+  await expandLayer();
+  await page.locator('[data-layer-feedback-button]').click();
+  await page.getByRole('menuitem',{name:/^doesn.t work$/i}).click();
+  await expect.poll(() => feedbackCalls()[0]?.status).toBe(200);
+  const submitted = feedbackCalls()[0].params;
+  expect(submitted.p_user).toBe(a.id);
+  expect(submitted.p_feedback_type).toBe('doesnt_work');
+  await waitForLayerOutcome(rejected);
+  const expected = {...before,layer_recommendation_feedback_v1:before.layer_recommendation_feedback_v1+1};
+  await waitCounts(a, expected);
+
+  const fresh = await browser.newContext({viewport:evidence.viewport,isMobile:true,hasTouch:true,
+    timezoneId:'America/New_York',deviceScaleFactor:1,serviceWorkers:'block'});
+  try {
+    await fresh.route('**/*', async route => {
+      const {origin} = new URL(route.request().url());
+      return origin === UI || origin === API ? route.continue() : route.abort('blockedbyclient');
+    });
+    expect((await fresh.storageState()).origins).toEqual([]);
+    const freshPage = await fresh.newPage();
+    if (clockDate) await freshPage.clock.setFixedTime(new Date(clockDate + 'T16:00:00Z'));
+    const init = await freshPage.goto(UI,{waitUntil:'domcontentloaded'});
+    expect(init.headers()['x-vesper-environment']).toBe(PROJECT);
+    await freshPage.getByPlaceholder('Email',{exact:true}).fill(a.email);
+    await freshPage.getByPlaceholder('Password',{exact:true}).fill(a.password);
+    const isCurrentOracle = r => r.url() === API + '/rest/v1/rpc/get_signed_in_card_contract_v7'
+      && r.request().postDataJSON()?.p_user_id === a.id
+      && r.request().postDataJSON()?.p_wear_date === DATE;
+    const oracleRead = freshPage.waitForResponse(isCurrentOracle);
+    await freshPage.getByRole('button',{name:'Sign In',exact:true}).click();
+    const response = await oracleRead;
+    expect(response.ok()).toBe(true);
+    const oracle = await response.json();
+    expect(oracle.hero.fragrance_id).toBe(submitted.p_anchor_fragrance_id);
+    expect(oracle.layer?.fragrance_id).not.toBe(submitted.p_companion_fragrance_id);
+    await expect(freshPage.locator('[data-odara-hero-title-button]')).toHaveText(anchor);
+    await freshPage.getByRole('button',{name:'Layered',exact:true}).click();
+    expect(oracle.layer?.fragrance_id).toBeTruthy();
+    await expect(freshPage.locator('[data-odara-layer-title-button]')).toHaveText(oracle.layer.name);
+    const receiptCount = await freshPage.evaluate(() =>
+      Object.keys(localStorage).filter(key=>key.startsWith('odara.observation-action.v1:')).length);
+    expect(receiptCount).toBe(0);
+    expect(counts(a)).toEqual(expected);
+    evidence.checks.push({check:'Stored Does Not Work survives a fresh authenticated browser profile with no local ledger',
+      status:'PASS',anchor,anchorId:oracle.hero.fragrance_id,rejected,rejectedId:submitted.p_companion_fragrance_id,
+      rendered:oracle.layer.name,renderedId:oracle.layer.fragrance_id,persistedFeedbackDelta:1});
+  } finally {
+    await fresh.close();
+  }
 }
 async function restorePair(companion) {
   const seen=[];
@@ -600,7 +692,11 @@ try {
   };
   await signIn('A');
   await snapshot('initial-signed-in-A');
-  if (PLANNER_PROBE) {
+  if (MODE_TIMINGS_ONLY) {
+    await measureModes();
+  } else if (CROSS_DEVICE_FEEDBACK) {
+    await verifyCrossDeviceFeedback();
+  } else if (PLANNER_PROBE) {
     await verifyPlannerReadFailure();
   } else if (AUTHORIZATION_ONLY) {
     evidence.authorizationOnly = true;
@@ -634,7 +730,7 @@ try {
   evidence.publicDom = sanitize(await page.locator('body').innerText());
   evidence.buttons = await page.getByRole('button').allTextContents();
   evidence.buttonLabels = await page.getByRole('button').evaluateAll(buttons => buttons.map(b => ({ text: b.textContent, ariaLabel: b.getAttribute('aria-label') })));
-  evidence.status = RUN?'PASS':'PROBE';
+  evidence.status = RUN || MODE_TIMINGS_ONLY ? 'PASS' : 'PROBE';
 } catch (error) {
   evidence.status = 'FAIL'; evidence.failure = sanitize(error.stack ?? error.message);
   await snapshot('failure').catch(() => {});

@@ -4,7 +4,7 @@
   "dataHistoriesCopied": false,
   "authRecordsCopied": false,
   "functionBodiesUnmodified": false,
-  "functionCount": 559,
+  "functionCount": 562,
   "tableCount": 190,
   "viewCount": 113,
   "sequenceCount": 40,
@@ -29,7 +29,7 @@
       "schema": "private",
       "name": "get_layer_mode_candidate_scores_v1",
       "arguments": "p_user uuid, p_fragrance_id uuid, p_mode text, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_exclude_fragrance_ids uuid[], p_distinct_from_fragrance_id uuid",
-      "sha256": "7463f06912106ebd619d0a0db3e3dc75b39025f32c45288fa681d3bccb5f18b8"
+      "sha256": "564f1ade0b2f5f8708b1f1413889b129a3ae3e01b7245544cfa08afefc8de506"
     },
     {
       "schema": "private",
@@ -53,7 +53,7 @@
       "schema": "private",
       "name": "pick_layer_mode_candidate_v1",
       "arguments": "p_user uuid, p_fragrance_id uuid, p_mode text, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_exclude_fragrance_ids uuid[], p_distinct_from_fragrance_id uuid",
-      "sha256": "694c7fe55afecf6c913db7d704cbd91367dda50a3bed0f287430d43646273c69"
+      "sha256": "a505631e0718155cca996a694ee6a9c43075ce1bd6ab4263fb725d82e6d11ddd"
     },
     {
       "schema": "private",
@@ -215,7 +215,7 @@
       "schema": "public",
       "name": "accept_pick_with_layer_v2",
       "arguments": "p_user uuid, p_fragrance_id uuid, p_layer_fragrance_id uuid, p_context text, p_wear_date text",
-      "sha256": "d87e6d8d60e7dd0fa5c3088918c31e295198dc1b75bcde5cea05c4010fbd4263"
+      "sha256": "347b13097166b6903b76e3fd2922dd87d4746073e1cfea66c022e581533b89de"
     },
     {
       "schema": "public",
@@ -1283,7 +1283,7 @@
       "schema": "public",
       "name": "get_layer_for_card_mode_v1",
       "arguments": "p_user uuid, p_fragrance_id uuid, p_mode text, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_exclude_fragrance_ids uuid[]",
-      "sha256": "90019a53f73e2dce069fb84be9aa83d7dd013f03326539bcc07656a8ceac4fd3"
+      "sha256": "5d05b51b3bb0c45433b88f7adb12135146292ffceaefd01ae2de84f45be5df54"
     },
     {
       "schema": "public",
@@ -1295,19 +1295,19 @@
       "schema": "public",
       "name": "get_layer_for_card_v1",
       "arguments": "p_user uuid, p_fragrance_id uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text",
-      "sha256": "6c7475dd987ee12cb4fc258ad6a26edc5445201c5203099a2be1010ebd708c24"
+      "sha256": "ef3ce830cb03c0ad657dd025cd74dcdc6332af65c75f972ec15466ea30c57929"
     },
     {
       "schema": "public",
       "name": "get_layer_for_pick_v1",
       "arguments": "p_user_id uuid, p_anchor_fragrance_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text",
-      "sha256": "88035bd9212760da8e809d4b7d97cda40e6af7c555739b41b428e5c3db522cd5"
+      "sha256": "5dfa964fda22e67b3c4635198072f5ff721bad98e25e471d3f87ca27fef86e72"
     },
     {
       "schema": "public",
       "name": "get_layer_for_pick_v2",
       "arguments": "p_user uuid, p_pick_fragrance_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text",
-      "sha256": "567b7fe1cf42a58a8b80564d54993d959cdeb72412cbb5454d0b687234db57d8"
+      "sha256": "450734dbc328914177cb0cbbcabe080957099c1797f1324d8aa3aea864f5d101"
     },
     {
       "schema": "public",
@@ -1859,7 +1859,7 @@
       "schema": "public",
       "name": "get_signed_in_card_contract_v7",
       "arguments": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_queue_limit integer",
-      "sha256": "be6375d854569b89a4903bc36075c2aede7ac290fa43c245e32cc489c88a5d53"
+      "sha256": "6a0b4295233b3e82d2f3e5d3a45871d57a0895e2fc928b8626fecf73129a467b"
     },
     {
       "schema": "public",
@@ -3370,6 +3370,24 @@
       "name": "weather_match_score_v1",
       "arguments": "p_family_key text, p_temp_f numeric",
       "sha256": "e1d8c1e1e7387cb0c8a9ff6f50abf4da4fda1edb30271197b9d28f84be22f168"
+    },
+    {
+      "schema": "private",
+      "name": "is_recommendation_wearable_v1",
+      "arguments": "p_user uuid, p_id uuid",
+      "sha256": "3d0a18b0940b67919c483251e3ccced513ae744624b48c7e10de7a101f52fe74"
+    },
+    {
+      "schema": "private",
+      "name": "recommendation_blocked_identities_v1",
+      "arguments": "p_user uuid",
+      "sha256": "3f4710acd05dc66fdce8eb0e12f6e361972fa358c6074f5d71a7fc5f48e33877"
+    },
+    {
+      "schema": "private",
+      "name": "resolve_wearable_fragrance_identity_v1",
+      "arguments": "p_id uuid",
+      "sha256": "f11d489ff2ad2ed34b84fd02721a1aecb25ddc8aabcceeb318b5f56f11f007cb"
     }
   ],
   "sqlFiles": {
@@ -4278,5 +4296,117 @@
       "owner": "postgres",
       "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
     }
+  ],
+  "phaseThreeMigration": {
+    "file": "supabase/migrations/20261208191623_unify_dated_layer_authority_v1.sql",
+    "version": "20261208191623",
+    "sha256": "06af994a74e217c88f0151c2f10ae17c035ce56a976e917cc8f098dd8f1504bc",
+    "scope": "Dated signed-in layer selection, permanent pairing exclusion, and recommendation acceptance"
+  },
+  "phaseThreeFunctions": [
+    {
+      "signature": "private.get_layer_mode_candidate_scores_v1(uuid,uuid,text,text,numeric,text,text,uuid[],uuid)",
+      "name": "get_layer_mode_candidate_scores_v1",
+      "previousMd5": "2bf0b3010c19152ad8e0bccf8716e664",
+      "md5": "666a30ea393108f14a7e2d332f2bc99a",
+      "sha256": "564f1ade0b2f5f8708b1f1413889b129a3ae3e01b7245544cfa08afefc8de506",
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,=X/postgres}"
+    },
+    {
+      "signature": "private.is_recommendation_wearable_v1(uuid,uuid)",
+      "name": "is_recommendation_wearable_v1",
+      "previousMd5": null,
+      "md5": "b61d1250e2b802d6d46eacd080e85a5a",
+      "sha256": "3d0a18b0940b67919c483251e3ccced513ae744624b48c7e10de7a101f52fe74",
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres}"
+    },
+    {
+      "signature": "private.pick_layer_mode_candidate_v1(uuid,uuid,text,text,numeric,text,text,uuid[],uuid)",
+      "name": "pick_layer_mode_candidate_v1",
+      "previousMd5": "596d47bc2da890e34c9d4b0d5d448ab7",
+      "md5": "0b1f9730879dc53486de2363500950cc",
+      "sha256": "a505631e0718155cca996a694ee6a9c43075ce1bd6ab4263fb725d82e6d11ddd",
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,=X/postgres}"
+    },
+    {
+      "signature": "private.recommendation_blocked_identities_v1(uuid)",
+      "name": "recommendation_blocked_identities_v1",
+      "previousMd5": null,
+      "md5": "d4e30dbfa39c383dfba5661d43cba50b",
+      "sha256": "3f4710acd05dc66fdce8eb0e12f6e361972fa358c6074f5d71a7fc5f48e33877",
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres}"
+    },
+    {
+      "signature": "private.resolve_wearable_fragrance_identity_v1(uuid)",
+      "name": "resolve_wearable_fragrance_identity_v1",
+      "previousMd5": null,
+      "md5": "885bcd6c25d43ae44644def3942bf764",
+      "sha256": "f11d489ff2ad2ed34b84fd02721a1aecb25ddc8aabcceeb318b5f56f11f007cb",
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres}"
+    },
+    {
+      "signature": "public.accept_pick_with_layer_v2(uuid,uuid,uuid,text,text)",
+      "name": "accept_pick_with_layer_v2",
+      "previousMd5": "ca466164fadfc1511e09b978820c61d7",
+      "md5": "3e0da61beb6fa6387c343b99ca9fa28e",
+      "sha256": "347b13097166b6903b76e3fd2922dd87d4746073e1cfea66c022e581533b89de",
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres}"
+    },
+    {
+      "signature": "public.get_layer_for_card_mode_v1(uuid,uuid,text,text,numeric,text,text,uuid[])",
+      "name": "get_layer_for_card_mode_v1",
+      "previousMd5": "a2600a3e65d253428b55fbd048763d7a",
+      "md5": "0eada656d5ddc06009a73fa0a2c11060",
+      "sha256": "5d05b51b3bb0c45433b88f7adb12135146292ffceaefd01ae2de84f45be5df54",
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "signature": "public.get_layer_for_card_v1(uuid,uuid,text,numeric,text,text)",
+      "name": "get_layer_for_card_v1",
+      "previousMd5": "3e60614fd4d03ca335a9f0432de79117",
+      "md5": "4bc7446392718666ddbff8b8fee42ad9",
+      "sha256": "ef3ce830cb03c0ad657dd025cd74dcdc6332af65c75f972ec15466ea30c57929",
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "signature": "public.get_layer_for_pick_v1(uuid,uuid,numeric,text,text,text)",
+      "name": "get_layer_for_pick_v1",
+      "previousMd5": "05dbae23dacf6e7e7639b7c612a6c835",
+      "md5": "dc378ce6734393f87461cdb67d6b34e0",
+      "sha256": "5dfa964fda22e67b3c4635198072f5ff721bad98e25e471d3f87ca27fef86e72",
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "signature": "public.get_layer_for_pick_v2(uuid,uuid,numeric,text,text,text)",
+      "name": "get_layer_for_pick_v2",
+      "previousMd5": "afc24e95a580ec4aa96d0acbd724d54a",
+      "md5": "942e44189ad7091dafed1bbc3eb5d895",
+      "sha256": "450734dbc328914177cb0cbbcabe080957099c1797f1324d8aa3aea864f5d101",
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "signature": "public.get_signed_in_card_contract_v7(uuid,numeric,text,text,text,integer)",
+      "name": "get_signed_in_card_contract_v7",
+      "previousMd5": "a10398d3841653e1182ef4a929fb611a",
+      "md5": "e00a65cebf3d79896408cbb5ee910690",
+      "sha256": "6a0b4295233b3e82d2f3e5d3a45871d57a0895e2fc928b8626fecf73129a467b",
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    }
+  ],
+  "phaseThreePrivateHelpers": [
+    "private.resolve_wearable_fragrance_identity_v1(uuid)",
+    "private.recommendation_blocked_identities_v1(uuid)",
+    "private.is_recommendation_wearable_v1(uuid,uuid)"
   ]
 }
