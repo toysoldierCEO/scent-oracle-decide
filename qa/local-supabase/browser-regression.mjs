@@ -14,6 +14,8 @@ const CONTEXT = 'daily';
 const OUT = `${STATE}/evidence/browser/${new Date().toISOString().replace(/[:.]/g, '-')}`;
 const RUN = process.argv.includes('--run');
 const FRESH_ONLY = process.argv.includes('--fresh-only');
+const AUTHORIZATION_ONLY = process.argv.includes('--authorization-only');
+if (AUTHORIZATION_ONLY && (!RUN || !FRESH_ONLY)) throw new Error('Use --authorization-only with --run --fresh-only.');
 if (clockDate && (!FRESH_ONLY || !/^\d{4}-\d{2}-\d{2}$/.test(clockDate)
     || new Date(clockDate + 'T12:00:00Z').toISOString().slice(0, 10) !== clockDate)) {
   throw new Error('Use an ISO synthetic browser date only with --fresh-only.');
@@ -300,6 +302,10 @@ async function runFlows() {
   await reloadHome(); await expect(page.locator('[data-layer-no-match]')).toBeVisible();
   evidence.checks.push({check:'Real feedback pool exhaustion and blocked Layered acceptance/reload',status:'PASS',syntheticStressCorrections:corrections,before:stressBefore,after:exhausted});
 
+  await verifyAccountSwitches(a, b, solo.params.p_fragrance_id);
+}
+
+async function verifyAccountSwitches(a, b, priorAnchor = null) {
   await signOut(); const bStart=evidence.rpc.length; await signIn('B');
   await page.getByRole('button',{name:'Layered',exact:true}).click(); await mode('bold'); await expandLayer();
   const bReads=evidence.rpc.slice(bStart).filter(r=>r.rpc==='get_layer_for_card_mode_v2');
@@ -316,9 +322,9 @@ async function runFlows() {
   expect(aReturnReads.length).toBeGreaterThan(0);
   expect(aReturnReads.every(r=>r.params.p_user===a.id)).toBe(true);
   const rejectedIds=new Set(evidence.rpc.filter(r=>r.rpc==='submit_layer_recommendation_feedback_v1'
-    && r.params.p_user===a.id && r.params.p_anchor_fragrance_id===solo.params.p_fragrance_id)
+    && r.params.p_user===a.id && r.params.p_anchor_fragrance_id===priorAnchor)
     .map(r=>r.params.p_companion_fragrance_id));
-  const restored=aReturnReads.filter(r=>r.params.p_fragrance_id===solo.params.p_fragrance_id);
+  const restored=aReturnReads.filter(r=>r.params.p_fragrance_id===priorAnchor);
   expect(restored.every(r=>[...rejectedIds].every(id=>r.params.p_exclude_fragrance_ids?.includes(id)))).toBe(true);
   await snapshot('account-A-restored-after-B');
   evidence.checks.push({check:'Actual B→A return uses A recommendation/cache scope',status:'PASS',userId:a.id,
@@ -339,7 +345,15 @@ try {
   };
   await signIn('A');
   await snapshot('initial-signed-in-A');
-  if (RUN) {
+  if (AUTHORIZATION_ONLY) {
+    evidence.authorizationOnly = true;
+    const [a,b] = ['A','B'].map(label => accounts.find(account => account.label === label));
+    const before = [counts(a), counts(b)];
+    await verifyReadSurfaces();
+    await verifyAccountSwitches(a, b);
+    expect([counts(a), counts(b)]).toEqual(before);
+    evidence.checks.push({check:'Authorization browser scenarios made zero observation writes',status:'PASS'});
+  } else if (RUN) {
     if (FRESH_ONLY) await verifyReadSurfaces();
     await runFlows();
   }

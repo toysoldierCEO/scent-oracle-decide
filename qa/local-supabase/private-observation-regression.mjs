@@ -239,8 +239,9 @@ try {
   report.error = error.message;
   process.exitCode = 1;
 }
-writeFileSync(STATE + '/evidence/private-observation-regression.json', JSON.stringify(report, null, 2) + '\n');
+const evidence = STATE + '/evidence/private-observation-regression-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json';
+writeFileSync(evidence, JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify({
   status: report.status, views: report.viewChecks.length, rpcs: report.rpcChecks.length,
-  claimCases: report.claimChecks.length, before: report.before, after: report.after, error: report.error,
+  claimCases: report.claimChecks.length, before: report.before, after: report.after, evidence, error: report.error,
 }, null, 2));

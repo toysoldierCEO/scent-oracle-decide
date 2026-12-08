@@ -1,11 +1,11 @@
 {
   "formatVersion": 1,
   "artifact": "bootstrap.sql.gz",
-  "compressedSha256": "3c48419822603462ec07a1afeb539198101561d712d0d6a3be908dfc30261ecf",
-  "uncompressedSha256": "fd7039f96e3abf733d96d1af11eac21f0fa933931cd862bec45f2fb213326bce",
-  "compressedBytes": 728667,
-  "uncompressedBytes": 6859382,
-  "source": "Sanitized read-only metadata and catalog/reference snapshot captured December 4–5, 2026; two observation guards reconciled to applied migration 20261206220519 on December 6, 2026. Phase 1 access and logging constraints reconciled on December 7, 2026.",
+  "compressedSha256": "d6417c011ec6431064991c076f20b0bdf710c8227c40eeb8bab2062cca20ab73",
+  "uncompressedSha256": "17e8a1138d548cde6fbd057be7bdecad9b1f54642329ff02c1d4d7eaaaa7a474",
+  "compressedBytes": 729671,
+  "uncompressedBytes": 6858128,
+  "source": "Sanitized read-only metadata and catalog/reference snapshot captured December 4–5, 2026; two observation guards reconciled to applied migration 20261206220519 on December 6, 2026. Phase 1 access and logging constraints reconciled on December 7, 2026. Phase 1B changed only owner authorization and scoped client grants.",
   "schemaTables": 190,
   "schemaFunctions": 559,
   "schemaViews": 113,
@@ -50,16 +50,16 @@
       "bytes": 7010
     },
     "reference-data-manifest.json": {
-      "sha256": "acd619c3b9b0330f5fb555dc9778337616b8b93ff7de0a0c9b4978e9cf91d1e8",
-      "bytes": 10471
+      "sha256": "15a5a1751572e93130aea14d81b73c415c372fff42c7275d38c76094326a739f",
+      "bytes": 10919
     },
     "schema-manifest.json": {
-      "sha256": "9e3d193fe0d4822c72ac49e0f6c17974384a210dd5977cb1d4cec9b7fcb0ccaf",
-      "bytes": 148007
+      "sha256": "0133e9a7a2c92f8c4cb843ae528e2e351f84abff4c22f1026feca93b3b85abfe",
+      "bytes": 178838
     }
   },
   "unrelatedFunctionBodiesUnmodified": true,
-  "unchangedOriginalFunctionCount": 555,
+  "unchangedOriginalFunctionCount": 511,
   "authorizedGuardRepairs": [
     {
       "name": "submit_daily_layer_wear_memory_v1",
@@ -126,5 +126,11 @@
     "sha256": "5666c19077dec059da85b7a972e9af62435880bfc3ecd9c63b7a25651a65a424",
     "productionVersion": "20261207125127",
     "scope": "13 scoped private views, fail-closed logging, two owner-scoped idempotency constraints, owner-checked trial links."
+  },
+  "phaseOneBMigration": {
+    "file": "supabase/migrations/20261207133443_close_private_authorization_boundaries_v1.sql",
+    "sha256": "a937a4dc63805d5e33151076ec459016549fabb7c5f542dae066ecc69c87e3dd",
+    "productionVersion": "20261207133443",
+    "scope": "Closed three client-facing collection views, hardened 42 F-20 guards and two adjacent user-data authorization boundaries, and removed anonymous direct grants from three signatures."
   }
 }

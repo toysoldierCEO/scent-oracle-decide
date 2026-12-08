@@ -4,7 +4,7 @@ import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { assertIsolatedContainers,docker,DB,STATE } from './runtime.mjs';
 assertIsolatedContainers();
-const out=`${STATE}/evidence/cold-bootstrap-phase1.json`;
+const out=`${STATE}/evidence/cold-bootstrap-phase1b-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
 const db=`vesper_bootstrap_probe_${process.pid}_${Date.now()}`;
 if(!/^[a-z][a-z0-9_]+$/.test(db))throw new Error('Invalid temporary database name');
 const psql=(target,sql,{transaction=false,timeout=120000}={})=>docker(['exec','-i',DB,'sh','-c',`export PGPASSWORD="$POSTGRES_PASSWORD"; exec psql -X -q -A -t -v ON_ERROR_STOP=1 -U supabase_admin -d ${target} ${transaction?'--single-transaction ':''}-f -`],{input:sql,timeout,maxBuffer:16*1024*1024});
@@ -49,8 +49,8 @@ try{
  const actualMap=new Map(actual.functions.map(f=>[key(f),f]));
  const mismatch=expected.functions.filter(f=>{const a=actualMap.get(key(f));return !a||a.owner!=='postgres'||sha(a.definition)!==f.sha256;}).map(key);
  report.validation={publicTables:actual.publicTables,views:actual.views,catalogRows:actual.catalogRows,matchedExpectedFunctionDefinitions:expected.functions.length-mismatch.length,unchangedOriginalFunctionDefinitions:expected.unchangedOriginalFunctionCount??expected.functionCount,authorizedGuardRepairs:expected.authorizedGuardRepairs?.length??0,missingOrChangedFunctions:mismatch, firstMismatchDetails:actual.functions.filter(f=>mismatch.includes(key(f))).slice(0,2),authUsers:actual.authUsers,registeredQaAccounts:actual.registeredQaAccounts,syntheticMarker:actual.syntheticMarker,observations:actual.observations};
- const privateViews = expected.phaseOnePrivateViews;
- if (!Array.isArray(privateViews) || privateViews.length !== 13
+ const privateViews = [...expected.phaseOnePrivateViews, ...expected.phaseOneBPrivateViews];
+ if (privateViews.length !== 16
    || privateViews.some(v => !/^[a-z][a-z0-9_]+$/.test(v.name))) {
    throw new Error('Missing Phase 1 private view manifest');
  }
@@ -70,7 +70,12 @@ try{
                        'user_wear_trials_owner_decision_event_fkey', 'user_scent_decision_events_user_event_key',
                        'user_scent_decision_events_idempotency_key_key', 'user_wear_trials_idempotency_key_key',
                        'user_wear_trials_decision_event_id_fkey')),
-   'loggingRowCount', (SELECT count(*) FROM public.user_scent_decision_events) + (SELECT count(*) FROM public.user_wear_trials)
+   'loggingRowCount', (SELECT count(*) FROM public.user_scent_decision_events) + (SELECT count(*) FROM public.user_wear_trials),
+   'restrictedFunctions', (SELECT jsonb_object_agg(signature, jsonb_build_array(
+     has_function_privilege('anon', signature, 'EXECUTE'),
+     has_function_privilege('authenticated', signature, 'EXECUTE'),
+     has_function_privilege('service_role', signature, 'EXECUTE')
+   )) FROM unnest(ARRAY[${expected.phaseOneBExecuteRestricted.map(signature => "'" + signature + "'").join(',')}]) signature)
  );`;
  const access = JSON.parse(psql(db, accessSql));
  const normalizeAcl = acl => acl.slice(1, -1).split(',').sort().join(',');
@@ -83,6 +88,10 @@ try{
  }).map(v => v.name);
  report.accountScopedConstraints = access.constraints;
  report.loggingRowCount = access.loggingRowCount;
+ report.phaseOneBRestrictedFunctions = access.restrictedFunctions;
+ const restrictedCorrect = expected.phaseOneBExecuteRestricted.length === 3
+   && expected.phaseOneBExecuteRestricted.every(signature =>
+     JSON.stringify(access.restrictedFunctions[signature]) === '[false,true,true]');
  const constraintsCorrect = Object.keys(access.constraints).length === 4
    && access.constraints.user_scent_decision_events_user_idempotency_key === 'UNIQUE (user_id, idempotency_key)'
    && access.constraints.user_wear_trials_user_idempotency_key === 'UNIQUE (user_id, idempotency_key)'
@@ -95,13 +104,16 @@ try{
  report.referenceRows=Object.values(counts).reduce((a,b)=>a+b,0);
  report.referenceCountMismatches=Object.entries(dataManifest.dataRowCounts).filter(([name,count])=>counts[name]!==count).map(([name,count])=>({name,expected:count,actual:counts[name]}));
  report.pass=actual.publicTables===190&&actual.views===113&&actual.catalogRows===52&&mismatch.length===0&&actual.authUsers===0&&actual.registeredQaAccounts===0&&actual.syntheticMarker&&Object.values(actual.observations).every(n=>n===0)&&report.referenceRows===3936&&report.referenceCountMismatches.length===0
-   && report.privateViewMismatches.length === 0 && constraintsCorrect && access.loggingRowCount === 0;
+   && report.privateViewMismatches.length === 0 && constraintsCorrect && restrictedCorrect && access.loggingRowCount === 0;
 }catch(error){report.error=String(error.message??error).slice(0,6000);}
 finally{
  if(created){try{psql('postgres',`DROP DATABASE "${db}";`);report.temporaryDatabaseRemoved=true;}catch(error){report.cleanupError=String(error.message??error).slice(0,2000);}}
- report.activeAfter=JSON.parse(psql('postgres',activeMetadataSql));
- report.activeDatabaseIdentityUnchanged=report.activeBefore.databaseOid===report.activeAfter.databaseOid;
- report.activeAccountsCountUnchanged=report.activeBefore.authUsers===report.activeAfter.authUsers&&report.activeBefore.registeredQaAccounts===report.activeAfter.registeredQaAccounts;
+ try {
+   report.activeAfter=JSON.parse(psql('postgres',activeMetadataSql));
+   report.activeDatabaseIdentityUnchanged=report.activeBefore.databaseOid===report.activeAfter.databaseOid;
+   report.activeAccountsCountUnchanged=report.activeBefore.authUsers===report.activeAfter.authUsers&&report.activeBefore.registeredQaAccounts===report.activeAfter.registeredQaAccounts;
+ } catch(error) { report.activeVerificationError=String(error.message??error).slice(0,2000); }
+ report.pass=report.pass&&report.temporaryDatabaseRemoved&&report.activeDatabaseIdentityUnchanged===true&&report.activeAccountsCountUnchanged===true;
  report.completedAt=new Date().toISOString();
  writeFileSync(out,JSON.stringify(report,null,2)+'\n');
  console.log(JSON.stringify(report,null,2));

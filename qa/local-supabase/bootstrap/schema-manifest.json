@@ -209,7 +209,7 @@
       "schema": "public",
       "name": "accept_oracle_selection_v1",
       "arguments": "p_user uuid, p_fragrance_id uuid, p_layer_fragrance_id uuid, p_context text, p_wear_date text",
-      "sha256": "27a44ca06957ceead3f76500ad1394a01846c925c28ec8515dd5e252e0fd75ab"
+      "sha256": "b6b7165ea4dedb8206d15d36345ef723dbeadb2d6a95b481d00b177fd45a5568"
     },
     {
       "schema": "public",
@@ -257,7 +257,7 @@
       "schema": "public",
       "name": "add_to_collection_v2",
       "arguments": "p_user_id uuid, p_name text, p_brand text, p_release_year integer, p_concentration text, p_status text, p_love_level smallint, p_negative_level smallint, p_longevity_feedback smallint, p_projection_feedback smallint",
-      "sha256": "69e07086bda3538581c0c3e88b852d3a704f0566701a4f21747f5bb1cbb791c9"
+      "sha256": "21ae2576f362c4e5bfcc86dfa5512fa37822485b434b96e1638faaa6c5f2300c"
     },
     {
       "schema": "public",
@@ -785,7 +785,7 @@
       "schema": "public",
       "name": "get_alternates_for_card_v1",
       "arguments": "p_user uuid, p_fragrance_id uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text",
-      "sha256": "0bbd5ac2d45f46d98d6be6ac85e906a42840ae8f9df8e2ff254b95f2617fc763"
+      "sha256": "70e6dbfadddc93033f953e61d698a4bd1566bef0131c19dbdfaf20660de41fce"
     },
     {
       "schema": "public",
@@ -821,7 +821,7 @@
       "schema": "public",
       "name": "get_best_named_culinary_recipes_for_user_v1",
       "arguments": "p_user uuid, p_context text, p_temperature numeric, p_wear_date date, p_hour integer, p_is_rainy boolean, p_include_review boolean, p_limit integer",
-      "sha256": "1e1ec9236f176c5a33a0363112b4ea5226328d000e31fecdfa4f27fa997bcdc0"
+      "sha256": "6b996734e82a39545e5a3e664d7fe0085085b333e262abd9f6c9da9e6361701b"
     },
     {
       "schema": "public",
@@ -851,13 +851,13 @@
       "schema": "public",
       "name": "get_collection_wardrobe_v1",
       "arguments": "p_user uuid, p_filter text, p_sort text",
-      "sha256": "a6b48e039e934ff406a498a0c499619812c1b11dff641399fb851e20cee84fe8"
+      "sha256": "754b937ce2c20502be4c5f9b062cc486b67b6eb843ad37304f2d1f061979e8ea"
     },
     {
       "schema": "public",
       "name": "get_culinary_recipe_detail_v1",
       "arguments": "p_user uuid, p_target_id bigint",
-      "sha256": "4e226a31c131ddad8dcf42ea2ef7d7a61037d642cc05d1ef93ccd78e8082e68a"
+      "sha256": "bcace3bb2eedf3f5bbc10a06ba499184b312e77b4153eaadd88fe1ca1e350dcf"
     },
     {
       "schema": "public",
@@ -983,7 +983,7 @@
       "schema": "public",
       "name": "get_explore_feed_v1",
       "arguments": "p_user uuid, p_context text, p_limit integer",
-      "sha256": "7bf052da8986f1ef49ddb497881abba9a615f80b5466bce9990083f22acbffcc"
+      "sha256": "08fef5fdeaa02ebba1d11b1f699d794ffd07bbf9a35302b34febf8dca415be5e"
     },
     {
       "schema": "public",
@@ -1043,13 +1043,13 @@
       "schema": "public",
       "name": "get_fragrance_profile_card_v1",
       "arguments": "p_user uuid, p_fragrance_id uuid",
-      "sha256": "4346849ead91553688f143ce8b32b32d49b54aa5a094adfb584e79071f13eb40"
+      "sha256": "b01e1699e61b4f83e63d0f993f3daed300aa0f541fd1ac64d3bd3f3d3cf001e4"
     },
     {
       "schema": "public",
       "name": "get_fragrance_profile_v1",
       "arguments": "p_user uuid, p_fragrance_id uuid",
-      "sha256": "a3cbe03e05e57df31432e5163d3db1fc3df6d566bde14cf27f189e2f16f1ae4a"
+      "sha256": "28d221bb6a1b0a8b3e08040ae44dc5e5524e48b6bfd64b1119f212070d080e2e"
     },
     {
       "schema": "public",
@@ -1217,13 +1217,13 @@
       "schema": "public",
       "name": "get_home_card_queue_v1",
       "arguments": "p_user uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_limit integer",
-      "sha256": "2564481e6b9cd2adc9a7542c2363a30a6806f042ec668c93afbc943de10dbfe8"
+      "sha256": "0a8fad1472b1ce4c8bc2403de1df0fcf8af5252a8da29a8146a4636cd479c2f8"
     },
     {
       "schema": "public",
       "name": "get_home_payload_v1",
       "arguments": "p_user uuid, p_context text, p_temperature numeric, p_wear_date text, p_brand text, p_hour integer, p_is_rainy boolean",
-      "sha256": "78747108b2958163256d3d72fa85e2660164b91aaffc13bb33e7fed1f8c9a2ba"
+      "sha256": "ecc938fc13839d1b2bebb9edbff1c971af1486041b558b6eb55fc15d99fb2d8a"
     },
     {
       "schema": "public",
@@ -1247,31 +1247,31 @@
       "schema": "public",
       "name": "get_layer_baseline_choice_for_context_day_v1",
       "arguments": "p_user uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text",
-      "sha256": "ba2765df66976597867fa494c6b603615076b3a145c3178c825f6dd522ed086a"
+      "sha256": "e8162f65e13fa7304a9633a20a9fb448daa5c70922f040f0839a07eb93bb9f33"
     },
     {
       "schema": "public",
       "name": "get_layer_candidate_pool_v1",
       "arguments": "p_user uuid, p_pick_fragrance_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_limit integer",
-      "sha256": "01b5dfc9af3a133fb0a54bbf35ded654940d0c2fe47d004cf35a1524ae53c569"
+      "sha256": "741b3351d3065f8f87ce6d9b4b2306af9880a9e81128c6da9bbb9e43e20cff58"
     },
     {
       "schema": "public",
       "name": "get_layer_card_modes_v1",
       "arguments": "p_user uuid, p_fragrance_id uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text",
-      "sha256": "275ff50292dfe1b3be7e77ad15a231dfd3f9e581a86e8eef8724ca142d57194e"
+      "sha256": "a60b494a7655e2e3fd53a1d98d1af9c4c9a416b30393f124bf9737f20b776edf"
     },
     {
       "schema": "public",
       "name": "get_layer_choice_for_context_day_v1",
       "arguments": "p_user uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text",
-      "sha256": "af8d4bd0a7306d898e3507ce7bb4b87ec4b4d96dc379f940012a62da647a9eab"
+      "sha256": "e0dc06d84c37c4e6257826b5178832bdc99c9a45cb02a7de86c6b2f8f1262523"
     },
     {
       "schema": "public",
       "name": "get_layer_choice_for_context_day_v2",
       "arguments": "p_user uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_target_pick_fragrance_id uuid",
-      "sha256": "bd619134712a07f9bd029d7ed51bd474387252bdd89015f6b5e86bff3f463629"
+      "sha256": "f1b65e62f65f840ebc345801173aaa97ab01436cfa6ab0458db2bd98171b7dff"
     },
     {
       "schema": "public",
@@ -1295,7 +1295,7 @@
       "schema": "public",
       "name": "get_layer_for_card_v1",
       "arguments": "p_user uuid, p_fragrance_id uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text",
-      "sha256": "bb072bead47226b67cbc3256341d0ae102d16ece606cff956c1596ba92ec095a"
+      "sha256": "6c7475dd987ee12cb4fc258ad6a26edc5445201c5203099a2be1010ebd708c24"
     },
     {
       "schema": "public",
@@ -1307,7 +1307,7 @@
       "schema": "public",
       "name": "get_layer_for_pick_v2",
       "arguments": "p_user uuid, p_pick_fragrance_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text",
-      "sha256": "0e38c1c8d833b1b495b80245e80216f31bc096c20fa26b7e65e345554d4862f7"
+      "sha256": "567b7fe1cf42a58a8b80564d54993d959cdeb72412cbb5454d0b687234db57d8"
     },
     {
       "schema": "public",
@@ -1349,7 +1349,7 @@
       "schema": "public",
       "name": "get_main_reason_chip_v1",
       "arguments": "p_user_id uuid, p_fragrance_id uuid, p_context text, p_temperature numeric, p_wear_date text, p_identity_similarity numeric, p_weather_fit numeric, p_rotation_fit numeric, p_performance_fit numeric",
-      "sha256": "e0f38052b049e3700ac2a0d735547c5425d3e3253894f45082aa0275de0a81a7"
+      "sha256": "1c9e7510cd4cb7fee2843ff84411c2817cfe0c0d8c524039ae91aa80e569a2a6"
     },
     {
       "schema": "public",
@@ -1367,19 +1367,19 @@
       "schema": "public",
       "name": "get_named_culinary_recipes_for_user_v1",
       "arguments": "p_user uuid, p_include_review boolean, p_include_blocked boolean, p_limit integer",
-      "sha256": "36629bda8b9bdb608bd3f74ec97f5b84bb2b8493b533c4387eb19020ffb58dc0"
+      "sha256": "7bd96a78419baaced8cae4c4ced6242c0e2e60c16940e7334823032fff2bf230"
     },
     {
       "schema": "public",
       "name": "get_odara_profile_dossier_v1",
       "arguments": "p_user_id uuid, p_surface text",
-      "sha256": "247080249294ae81091cada7ff2dc905aca0c4d5b7365a5b6afe7a1fdf2bd8d3"
+      "sha256": "b84198e905c28d24ce4573969a17d258a4916e4e72b66e019771ae499b12a5ce"
     },
     {
       "schema": "public",
       "name": "get_odara_profile_saved_items_v1",
       "arguments": "p_user_id uuid",
-      "sha256": "5c85564791424549f80261352d4e99828622b2ad65a82436388a0fa6e7423d39"
+      "sha256": "6a2f0c940addbb6e157aae01f5d7d7cae02a67a35240d14eebff40da658ae66e"
     },
     {
       "schema": "public",
@@ -1427,7 +1427,7 @@
       "schema": "public",
       "name": "get_oracle_main_pick_v1",
       "arguments": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text",
-      "sha256": "f5bb4be47978f38f701233225ae10c6444505c8b40d89005b88290be9865221c"
+      "sha256": "738230b639f2c5e7e30a46e15fde4792739ecfcb5787172bcdcf7e7ab5b40f8f"
     },
     {
       "schema": "public",
@@ -1829,67 +1829,67 @@
       "schema": "public",
       "name": "get_signed_in_card_contract_v1",
       "arguments": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_queue_limit integer",
-      "sha256": "512462e8f2fc4e09d9fd8bb6d7e77c157808edaf692245cc4292f73a01a701b4"
+      "sha256": "c4fe54872c33726e48748062c73f0908e9ff0096198eac44eead42d76832f207"
     },
     {
       "schema": "public",
       "name": "get_signed_in_card_contract_v2",
       "arguments": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_queue_limit integer",
-      "sha256": "819f8e33560f46682f91451117db47eaef42b46b13bfc9c50f286a90ec789322"
+      "sha256": "02bb83c6de07224de2836768b728252765a405d59c958364176160b3c65d4efc"
     },
     {
       "schema": "public",
       "name": "get_signed_in_card_contract_v3",
       "arguments": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_queue_limit integer",
-      "sha256": "ffaa023e13f931774a19948ea1b6d459d2298a87a00a93c2362a39f191285ba3"
+      "sha256": "f6fa420a3479cb4666bcd48373e3ac287163a786ba027f5b806863eb4d02666b"
     },
     {
       "schema": "public",
       "name": "get_signed_in_card_contract_v4",
       "arguments": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_queue_limit integer",
-      "sha256": "a40e9f6b03a16f433e1d9e0c1de647fe993984c914c1a03e02abc0f0c7929247"
+      "sha256": "02373ca000ef13304bdc93cd4a7e4387611a991b60beb35b68241afcebca069a"
     },
     {
       "schema": "public",
       "name": "get_signed_in_card_contract_v6",
       "arguments": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_queue_limit integer",
-      "sha256": "4dc5e6c9ce3ea4838ef95968a622fb5d7cbb1368b0ceff4ff463faa73d997803"
+      "sha256": "aeedd2e4bfa0911a2e8a79837f100eefa07ef177afd18f534a2f12457c2b249c"
     },
     {
       "schema": "public",
       "name": "get_signed_in_card_contract_v7",
       "arguments": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_queue_limit integer",
-      "sha256": "d94179af76bf375c327ad038bb494d7355365304854477a2e0585841238d7fe7"
+      "sha256": "be6375d854569b89a4903bc36075c2aede7ac290fa43c245e32cc489c88a5d53"
     },
     {
       "schema": "public",
       "name": "get_signed_in_layer_mode_stacks_v1",
       "arguments": "p_user_id uuid, p_fragrance_id uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_depth integer",
-      "sha256": "4be9e6b088058c106aa76146b30c3d9dac17f8f61cedb75e46a0f3377b29fe72"
+      "sha256": "d7b6981d935d3eb3e64e3b6346b7c7c49ebd9674828ff279c5c21f9b4426e1e6"
     },
     {
       "schema": "public",
       "name": "get_signed_in_layer_mode_stacks_v2",
       "arguments": "p_user_id uuid, p_fragrance_id uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_depth integer",
-      "sha256": "f56f7dbf0d3f9de15e4d0c11181127a8e32a4dc9d7ddb5ee44f2f6a3f657f14d"
+      "sha256": "f4288a1a26e36c51b792b09ef67123637eb6f3e951cfe3f304c9a87018ec7d47"
     },
     {
       "schema": "public",
       "name": "get_signed_in_queue_json_v1",
       "arguments": "p_user_id uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_queue_limit integer",
-      "sha256": "9ca8adaea13c7ccc76bc46a0845621b9c27df0e4b48764daee9a4716df06f546"
+      "sha256": "476a97fc44f70352b5eb52702f74d35a9791ac109151a4c2b65838f111742303"
     },
     {
       "schema": "public",
       "name": "get_signed_in_recent_layer_rotation_exclusions_v1",
       "arguments": "p_user_id uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_lookback_days integer",
-      "sha256": "adf640d2e1044bae903d58dc32b41f6a17f3cdc5e71a7239e884d4baf4e0f786"
+      "sha256": "fd5253d900b4ee2650e42b0b2758b1924d99e70fa3b7c5031ad89b95ee93f776"
     },
     {
       "schema": "public",
       "name": "get_signed_in_recent_layer_rotation_exclusions_v2",
       "arguments": "p_user_id uuid, p_anchor_fragrance_id uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_lookback_days integer",
-      "sha256": "ba5c225b92b5275b7d03fb0c9233a7520e5755653f0b533537f887d8a5c68196"
+      "sha256": "3e5894035519d3b3541ac404ece48302b54bd0afaf10c5830106bebe445c127b"
     },
     {
       "schema": "public",
@@ -1907,7 +1907,7 @@
       "schema": "public",
       "name": "get_todays_culinary_recipe_v1",
       "arguments": "p_user uuid, p_context text, p_temperature numeric, p_wear_date date, p_hour integer, p_is_rainy boolean",
-      "sha256": "3f920e38b6238cf80c7616d663cfe66deaeaae4ec4d3ff5514163a28b0c10616"
+      "sha256": "3f515ffae2efe56747588a515f1dd06222f6b1b38da30fdf2d7cb38d2f784907"
     },
     {
       "schema": "public",
@@ -2087,25 +2087,25 @@
       "schema": "public",
       "name": "get_user_collection_preferences_v1",
       "arguments": "p_user_id uuid",
-      "sha256": "99c4d2a1156b5626cc4d1be960e47ea91ed624821ca51897d9c505c28876d5ac"
+      "sha256": "63e415941fd0eff7d3204791acac6fad8ea8898ff8d853417ce886f933bda1b3"
     },
     {
       "schema": "public",
       "name": "get_user_collection_taxonomy_v1",
       "arguments": "p_user uuid",
-      "sha256": "c0ee1f5dee9d6bb0fdb3e3daaec42e98e6638928d2cf9e4a463171f9db38e031"
+      "sha256": "9a857fd2b19e65e6e32ebe911d0210657f8cb4e792013bd48efa74e00b2898ae"
     },
     {
       "schema": "public",
       "name": "get_user_collection_wishlist_signals_v1",
       "arguments": "p_user_id uuid",
-      "sha256": "2aac5a36b6164e27ed513d27853a3d5cd30744ed9ab9f9f811b55a78b0562e60"
+      "sha256": "344ecad71b0b0f6df8f902e988de3ef29638958ef5c91be4e436e0c390c2b394"
     },
     {
       "schema": "public",
       "name": "get_user_dossier_taxonomy_v1",
       "arguments": "p_user uuid",
-      "sha256": "fa6ee34894141e8ce52ccd677a2abbb8ca580e76d0df5713ad5fb72f9baa6c59"
+      "sha256": "8b2f561eb7ce51c026aee24af790a24125767110948c35228645823c734dbbfa"
     },
     {
       "schema": "public",
@@ -2117,7 +2117,7 @@
       "schema": "public",
       "name": "get_user_fragrance_preference_signals_v1",
       "arguments": "p_user_id uuid",
-      "sha256": "f349a96f1e047f991d6acae319ec1844f274248a9bae02ef300ffbda5ddf7931"
+      "sha256": "0e06543b449796e8e094cee28d266abcedcdf63b52b368ff221de210db22d16f"
     },
     {
       "schema": "public",
@@ -3053,19 +3053,19 @@
       "schema": "public",
       "name": "search_odara_v1",
       "arguments": "p_user uuid, p_query text, p_in_collection_only boolean, p_limit_per_section integer",
-      "sha256": "a8c4c8827266a5614e7145edfa1be95d602ad4781d78710d645402e32fd99313"
+      "sha256": "6cbefd21d1a7ef43c818409ae91cd3f4e006eeaf589ad564b9d833571599d6d5"
     },
     {
       "schema": "public",
       "name": "search_odara_v2",
       "arguments": "p_user uuid, p_query text, p_in_collection_only boolean, p_limit_per_section integer",
-      "sha256": "196005b58181b6e0b2fff37dc71638e1063bff6c6ba78ab6e0552732e7c09646"
+      "sha256": "f573aa5040c09a4068f4739b49572c74865159902fbe163fb253d685c8de05b0"
     },
     {
       "schema": "public",
       "name": "search_odara_v3",
       "arguments": "p_user uuid, p_query text, p_in_collection_only boolean, p_limit_per_section integer",
-      "sha256": "e44814a6c2d0c966526c6b32972cf7f99a8584eae87bae5eccbe29ccb6a746f6"
+      "sha256": "8ee9338c48f6a66d0d2242408a1563b9993164ff3f6fa2c4776f7feb6514c905"
     },
     {
       "schema": "public",
@@ -3167,7 +3167,7 @@
       "schema": "public",
       "name": "skip_oracle_selection_v1",
       "arguments": "p_user uuid, p_fragrance_id uuid, p_context text, p_skip_date text",
-      "sha256": "4aa16434214b7c0793a8f911b348c8f73bd29e917508500c11b86667db393349"
+      "sha256": "b8e7fe895474ad70534a9863dfe8efeb47f2c8c477a0fca7191492a9e32724d7"
     },
     {
       "schema": "public",
@@ -3435,7 +3435,7 @@
     }
   },
   "unrelatedFunctionBodiesUnmodified": true,
-  "unchangedOriginalFunctionCount": 555,
+  "unchangedOriginalFunctionCount": 511,
   "authorizedGuardRepairs": [
     {
       "name": "submit_daily_layer_wear_memory_v1",
@@ -3600,5 +3600,657 @@
       "options": null,
       "authenticated": false
     }
+  ],
+  "phaseOneBMigration": {
+    "file": "supabase/migrations/20261207133443_close_private_authorization_boundaries_v1.sql",
+    "sha256": "a937a4dc63805d5e33151076ec459016549fabb7c5f542dae066ecc69c87e3dd",
+    "productionVersion": "20261207133443",
+    "scope": "Closed three client-facing collection views, hardened 42 F-20 guards and two adjacent user-data authorization boundaries, and removed anonymous direct grants from three signatures."
+  },
+  "phaseOneBFunctions": [
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": false,
+      "args": "p_user uuid, p_fragrance_id uuid, p_layer_fragrance_id uuid, p_context text, p_wear_date text",
+      "auth": true,
+      "hash": "393dbd6bee4498055069cb9589905e1e",
+      "name": "accept_oracle_selection_v1",
+      "schema": "public",
+      "sha256": "b6b7165ea4dedb8206d15d36345ef723dbeadb2d6a95b481d00b177fd45a5568",
+      "signature": "public.accept_oracle_selection_v1(uuid,uuid,uuid,text,text)",
+      "beforeMd5": "2021e611ba2e70b5bcb01cf9859e6886",
+      "target": "p_user",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": false,
+      "args": "p_user_id uuid, p_name text, p_brand text, p_release_year integer, p_concentration text, p_status text, p_love_level smallint, p_negative_level smallint, p_longevity_feedback smallint, p_projection_feedback smallint",
+      "auth": true,
+      "hash": "04d532ff04c2d7b3d7980b7552873888",
+      "name": "add_to_collection_v2",
+      "schema": "public",
+      "sha256": "21ae2576f362c4e5bfcc86dfa5512fa37822485b434b96e1638faaa6c5f2300c",
+      "signature": "public.add_to_collection_v2(uuid,text,text,integer,text,text,smallint,smallint,smallint,smallint)",
+      "beforeMd5": "09223d44edf5ef18456588e6157b295a",
+      "target": "p_user_id",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": true,
+      "args": "p_user uuid, p_fragrance_id uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text",
+      "auth": true,
+      "hash": "4287a07277424e5e3ebe6cfc0932db20",
+      "name": "get_alternates_for_card_v1",
+      "schema": "public",
+      "sha256": "70e6dbfadddc93033f953e61d698a4bd1566bef0131c19dbdfaf20660de41fce",
+      "signature": "public.get_alternates_for_card_v1(uuid,uuid,text,numeric,text,text)",
+      "beforeMd5": "c983ae3731b1ac8858460be01c71c6dd",
+      "target": "p_user",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": false,
+      "args": "p_user uuid, p_context text, p_temperature numeric, p_wear_date date, p_hour integer, p_is_rainy boolean, p_include_review boolean, p_limit integer",
+      "auth": true,
+      "hash": "9db06fd5a05f94784ea58ac33957cf4d",
+      "name": "get_best_named_culinary_recipes_for_user_v1",
+      "schema": "public",
+      "sha256": "6b996734e82a39545e5a3e664d7fe0085085b333e262abd9f6c9da9e6361701b",
+      "signature": "public.get_best_named_culinary_recipes_for_user_v1(uuid,text,numeric,date,integer,boolean,boolean,integer)",
+      "beforeMd5": "22e5281323cc74583bd43c7fc9887f02",
+      "target": "p_user",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": true,
+      "args": "p_user uuid, p_filter text, p_sort text",
+      "auth": true,
+      "hash": "4630da1b86b5fea3ef318546c5e58550",
+      "name": "get_collection_wardrobe_v1",
+      "schema": "public",
+      "sha256": "754b937ce2c20502be4c5f9b062cc486b67b6eb843ad37304f2d1f061979e8ea",
+      "signature": "public.get_collection_wardrobe_v1(uuid,text,text)",
+      "beforeMd5": "f0e493f9bd559c32f0bde99ad7b7866f",
+      "target": "v_user_id",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": false,
+      "args": "p_user uuid, p_target_id bigint",
+      "auth": true,
+      "hash": "8d2bb5456a7a1dd383f80211707c40b7",
+      "name": "get_culinary_recipe_detail_v1",
+      "schema": "public",
+      "sha256": "bcace3bb2eedf3f5bbc10a06ba499184b312e77b4153eaadd88fe1ca1e350dcf",
+      "signature": "public.get_culinary_recipe_detail_v1(uuid,bigint)",
+      "beforeMd5": "98848497a9180eb392617df31527178e",
+      "target": "p_user",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": false,
+      "args": "p_user uuid, p_context text, p_limit integer",
+      "auth": true,
+      "hash": "26abb5e950ac466e6e316f0b7973bc0c",
+      "name": "get_explore_feed_v1",
+      "schema": "public",
+      "sha256": "08fef5fdeaa02ebba1d11b1f699d794ffd07bbf9a35302b34febf8dca415be5e",
+      "signature": "public.get_explore_feed_v1(uuid,text,integer)",
+      "beforeMd5": "f1450ac311929924128aeeb772c903c3",
+      "target": "p_user",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": false,
+      "args": "p_user uuid, p_fragrance_id uuid",
+      "auth": true,
+      "hash": "e4a0a65150534422c57d189225f088d2",
+      "name": "get_fragrance_profile_card_v1",
+      "schema": "public",
+      "sha256": "b01e1699e61b4f83e63d0f993f3daed300aa0f541fd1ac64d3bd3f3d3cf001e4",
+      "signature": "public.get_fragrance_profile_card_v1(uuid,uuid)",
+      "beforeMd5": "f9e89264c3f98ab16d13292360d3a666",
+      "target": "p_user",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": true,
+      "args": "p_user uuid, p_fragrance_id uuid",
+      "auth": true,
+      "hash": "72a3cd7304667b7281beb8921ae26b0c",
+      "name": "get_fragrance_profile_v1",
+      "schema": "public",
+      "sha256": "28d221bb6a1b0a8b3e08040ae44dc5e5524e48b6bfd64b1119f212070d080e2e",
+      "signature": "public.get_fragrance_profile_v1(uuid,uuid)",
+      "beforeMd5": "235c6dbcda24c51967d472b458eceb5a",
+      "target": "v_user_id",
+      "category": "equivalent-null-guard"
+    },
+    {
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": true,
+      "args": "p_user uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_limit integer",
+      "auth": true,
+      "hash": "492a09d5f6f1618b9d9f84adeb0301d3",
+      "name": "get_home_card_queue_v1",
+      "schema": "public",
+      "sha256": "0a8fad1472b1ce4c8bc2403de1df0fcf8af5252a8da29a8146a4636cd479c2f8",
+      "signature": "public.get_home_card_queue_v1(uuid,text,numeric,text,text,integer)",
+      "beforeMd5": "165d2bfd66a9c66f49ffe14ff1a9a57c",
+      "target": "p_user",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": false,
+      "args": "p_user uuid, p_context text, p_temperature numeric, p_wear_date text, p_brand text, p_hour integer, p_is_rainy boolean",
+      "auth": true,
+      "hash": "d570381cc5a68bb73138be028f5e6e31",
+      "name": "get_home_payload_v1",
+      "schema": "public",
+      "sha256": "ecc938fc13839d1b2bebb9edbff1c971af1486041b558b6eb55fc15d99fb2d8a",
+      "signature": "public.get_home_payload_v1(uuid,text,numeric,text,text,integer,boolean)",
+      "beforeMd5": "5aa05fa0017d93526e9f409f253433bb",
+      "target": "p_user",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": true,
+      "args": "p_user uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text",
+      "auth": true,
+      "hash": "ccccd6badae333b1ef9b414119b1f59b",
+      "name": "get_layer_baseline_choice_for_context_day_v1",
+      "schema": "public",
+      "sha256": "e8162f65e13fa7304a9633a20a9fb448daa5c70922f040f0839a07eb93bb9f33",
+      "signature": "public.get_layer_baseline_choice_for_context_day_v1(uuid,numeric,text,text,text)",
+      "beforeMd5": "9dfd8b5b61d1521de1d4a7bfd9379fb3",
+      "target": "p_user",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": true,
+      "args": "p_user uuid, p_pick_fragrance_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_limit integer",
+      "auth": true,
+      "hash": "2effede2657e33e7c5ef9e2a99de34c0",
+      "name": "get_layer_candidate_pool_v1",
+      "schema": "public",
+      "sha256": "741b3351d3065f8f87ce6d9b4b2306af9880a9e81128c6da9bbb9e43e20cff58",
+      "signature": "public.get_layer_candidate_pool_v1(uuid,uuid,numeric,text,text,text,integer)",
+      "beforeMd5": "9cdf29edf652c93837ac696cde78b611",
+      "target": "p_user",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": false,
+      "args": "p_user uuid, p_fragrance_id uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text",
+      "auth": true,
+      "hash": "2d33f69b6a0dd2f58794eed54ceecdb6",
+      "name": "get_layer_card_modes_v1",
+      "schema": "public",
+      "sha256": "a60b494a7655e2e3fd53a1d98d1af9c4c9a416b30393f124bf9737f20b776edf",
+      "signature": "public.get_layer_card_modes_v1(uuid,uuid,text,numeric,text,text)",
+      "beforeMd5": "7ea073269c88a6ff92494632fa047979",
+      "target": "p_user",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": true,
+      "args": "p_user uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text",
+      "auth": true,
+      "hash": "7ba18791f33bb6a905e44521795e0d01",
+      "name": "get_layer_choice_for_context_day_v1",
+      "schema": "public",
+      "sha256": "e0dc06d84c37c4e6257826b5178832bdc99c9a45cb02a7de86c6b2f8f1262523",
+      "signature": "public.get_layer_choice_for_context_day_v1(uuid,numeric,text,text,text)",
+      "beforeMd5": "1c8a29e017e24e6127e0274f5183c192",
+      "target": "p_user",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": true,
+      "args": "p_user uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_target_pick_fragrance_id uuid",
+      "auth": true,
+      "hash": "4590f170d4a3d5a3d222a762dfe78eec",
+      "name": "get_layer_choice_for_context_day_v2",
+      "schema": "public",
+      "sha256": "f1b65e62f65f840ebc345801173aaa97ab01436cfa6ab0458db2bd98171b7dff",
+      "signature": "public.get_layer_choice_for_context_day_v2(uuid,numeric,text,text,text,uuid)",
+      "beforeMd5": "158189a637ecfe9d1706e34570ae42ff",
+      "target": "p_user",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": false,
+      "args": "p_user uuid, p_fragrance_id uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text",
+      "auth": true,
+      "hash": "3e60614fd4d03ca335a9f0432de79117",
+      "name": "get_layer_for_card_v1",
+      "schema": "public",
+      "sha256": "6c7475dd987ee12cb4fc258ad6a26edc5445201c5203099a2be1010ebd708c24",
+      "signature": "public.get_layer_for_card_v1(uuid,uuid,text,numeric,text,text)",
+      "beforeMd5": "3523808b5ae7d4999d2b8a268be171ee",
+      "target": "p_user",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": true,
+      "args": "p_user uuid, p_pick_fragrance_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text",
+      "auth": true,
+      "hash": "afc24e95a580ec4aa96d0acbd724d54a",
+      "name": "get_layer_for_pick_v2",
+      "schema": "public",
+      "sha256": "567b7fe1cf42a58a8b80564d54993d959cdeb72412cbb5454d0b687234db57d8",
+      "signature": "public.get_layer_for_pick_v2(uuid,uuid,numeric,text,text,text)",
+      "beforeMd5": "c2bec0fe074fd0b6e6ff486e497d60c6",
+      "target": "p_user",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": false,
+      "args": "p_user_id uuid, p_fragrance_id uuid, p_context text, p_temperature numeric, p_wear_date text, p_identity_similarity numeric, p_weather_fit numeric, p_rotation_fit numeric, p_performance_fit numeric",
+      "auth": true,
+      "hash": "4fdfceed2b5284c91fc2751a0dc41ed2",
+      "name": "get_main_reason_chip_v1",
+      "schema": "public",
+      "sha256": "1c9e7510cd4cb7fee2843ff84411c2817cfe0c0d8c524039ae91aa80e569a2a6",
+      "signature": "public.get_main_reason_chip_v1(uuid,uuid,text,numeric,text,numeric,numeric,numeric,numeric)",
+      "beforeMd5": "07f35b061041e3ba95a18c229f7ca94f",
+      "target": "p_user_id",
+      "category": "reason-chip-owner-boundary"
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": false,
+      "args": "p_user uuid, p_include_review boolean, p_include_blocked boolean, p_limit integer",
+      "auth": true,
+      "hash": "2cf8fbe02c4c8fed46ab91b3f76d21b4",
+      "name": "get_named_culinary_recipes_for_user_v1",
+      "schema": "public",
+      "sha256": "7bd96a78419baaced8cae4c4ced6242c0e2e60c16940e7334823032fff2bf230",
+      "signature": "public.get_named_culinary_recipes_for_user_v1(uuid,boolean,boolean,integer)",
+      "beforeMd5": "74b6cc9594918c9ba02dc633496097d4",
+      "target": "p_user",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": true,
+      "args": "p_user_id uuid, p_surface text",
+      "auth": true,
+      "hash": "7db7cd0375f516961b16fb29857309cb",
+      "name": "get_odara_profile_dossier_v1",
+      "schema": "public",
+      "sha256": "b84198e905c28d24ce4573969a17d258a4916e4e72b66e019771ae499b12a5ce",
+      "signature": "public.get_odara_profile_dossier_v1(uuid,text)",
+      "beforeMd5": "6d4a002258d72d8ef4c8994b79b478df",
+      "target": "v_user_id",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": false,
+      "args": "p_user_id uuid",
+      "auth": true,
+      "hash": "1a3d957c5130d178967be537cb19bca2",
+      "name": "get_odara_profile_saved_items_v1",
+      "schema": "public",
+      "sha256": "6a2f0c940addbb6e157aae01f5d7d7cae02a67a35240d14eebff40da658ae66e",
+      "signature": "public.get_odara_profile_saved_items_v1(uuid)",
+      "beforeMd5": "f6075b132da86cc6aea4b45853c6d0c8",
+      "target": "v_user_id",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": true,
+      "args": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text",
+      "auth": true,
+      "hash": "21a0cf1eec070d7f322ee2341267e398",
+      "name": "get_oracle_main_pick_v1",
+      "schema": "public",
+      "sha256": "738230b639f2c5e7e30a46e15fde4792739ecfcb5787172bcdcf7e7ab5b40f8f",
+      "signature": "public.get_oracle_main_pick_v1(uuid,numeric,text,text,text)",
+      "beforeMd5": "37ee64dfc8a1bb2bfe97d708f1c37661",
+      "target": "p_user_id",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": true,
+      "args": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_queue_limit integer",
+      "auth": true,
+      "hash": "3e652123272d79b8b509168c662102f2",
+      "name": "get_signed_in_card_contract_v1",
+      "schema": "public",
+      "sha256": "c4fe54872c33726e48748062c73f0908e9ff0096198eac44eead42d76832f207",
+      "signature": "public.get_signed_in_card_contract_v1(uuid,numeric,text,text,text,integer)",
+      "beforeMd5": "b8f0b9dbb52a9e0447f4fd8d2643e3a2",
+      "target": "p_user_id",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": true,
+      "args": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_queue_limit integer",
+      "auth": true,
+      "hash": "1ed9449df85ce0ead5505c5cdead1ae8",
+      "name": "get_signed_in_card_contract_v2",
+      "schema": "public",
+      "sha256": "02bb83c6de07224de2836768b728252765a405d59c958364176160b3c65d4efc",
+      "signature": "public.get_signed_in_card_contract_v2(uuid,numeric,text,text,text,integer)",
+      "beforeMd5": "aae705309cf4be9b75a192de0b5cdd18",
+      "target": "p_user_id",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": true,
+      "args": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_queue_limit integer",
+      "auth": true,
+      "hash": "d16a48465955710f2274856af54787dd",
+      "name": "get_signed_in_card_contract_v3",
+      "schema": "public",
+      "sha256": "f6fa420a3479cb4666bcd48373e3ac287163a786ba027f5b806863eb4d02666b",
+      "signature": "public.get_signed_in_card_contract_v3(uuid,numeric,text,text,text,integer)",
+      "beforeMd5": "a4174e01887e4f0dd43cf2d73e99b261",
+      "target": "p_user_id",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": true,
+      "args": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_queue_limit integer",
+      "auth": true,
+      "hash": "a76fdeb3a5f0870cc48928314256e046",
+      "name": "get_signed_in_card_contract_v4",
+      "schema": "public",
+      "sha256": "02373ca000ef13304bdc93cd4a7e4387611a991b60beb35b68241afcebca069a",
+      "signature": "public.get_signed_in_card_contract_v4(uuid,numeric,text,text,text,integer)",
+      "beforeMd5": "94ccc1dec519d636248ff9443babded4",
+      "target": "p_user_id",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": true,
+      "args": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_queue_limit integer",
+      "auth": true,
+      "hash": "5c0456ba21d4afac260f50a72d20070b",
+      "name": "get_signed_in_card_contract_v6",
+      "schema": "public",
+      "sha256": "aeedd2e4bfa0911a2e8a79837f100eefa07ef177afd18f534a2f12457c2b249c",
+      "signature": "public.get_signed_in_card_contract_v6(uuid,numeric,text,text,text,integer)",
+      "beforeMd5": "01bc40c3c053c0de431f0af2d00e127f",
+      "target": "p_user_id",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": true,
+      "args": "p_user_id uuid, p_temperature numeric, p_context text, p_brand text, p_wear_date text, p_queue_limit integer",
+      "auth": true,
+      "hash": "a10398d3841653e1182ef4a929fb611a",
+      "name": "get_signed_in_card_contract_v7",
+      "schema": "public",
+      "sha256": "be6375d854569b89a4903bc36075c2aede7ac290fa43c245e32cc489c88a5d53",
+      "signature": "public.get_signed_in_card_contract_v7(uuid,numeric,text,text,text,integer)",
+      "beforeMd5": "3fac4dd06b6f340282d25e2edb54a315",
+      "target": "p_user_id",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": true,
+      "args": "p_user_id uuid, p_fragrance_id uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_depth integer",
+      "auth": true,
+      "hash": "02279bab90a57b30cd6c72816526be22",
+      "name": "get_signed_in_layer_mode_stacks_v1",
+      "schema": "public",
+      "sha256": "d7b6981d935d3eb3e64e3b6346b7c7c49ebd9674828ff279c5c21f9b4426e1e6",
+      "signature": "public.get_signed_in_layer_mode_stacks_v1(uuid,uuid,text,numeric,text,text,integer)",
+      "beforeMd5": "17c1fe28ba74dc761f537f160e4d04b0",
+      "target": "p_user_id",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": true,
+      "args": "p_user_id uuid, p_fragrance_id uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_depth integer",
+      "auth": true,
+      "hash": "0c30461f588037696494ea2e63c1331d",
+      "name": "get_signed_in_layer_mode_stacks_v2",
+      "schema": "public",
+      "sha256": "f4288a1a26e36c51b792b09ef67123637eb6f3e951cfe3f304c9a87018ec7d47",
+      "signature": "public.get_signed_in_layer_mode_stacks_v2(uuid,uuid,text,numeric,text,text,integer)",
+      "beforeMd5": "c13c9f72992b66ab6299429c4976f07d",
+      "target": "p_user_id",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": true,
+      "args": "p_user_id uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_queue_limit integer",
+      "auth": true,
+      "hash": "d746a27f002d9a12994310961f72bbbe",
+      "name": "get_signed_in_queue_json_v1",
+      "schema": "public",
+      "sha256": "476a97fc44f70352b5eb52702f74d35a9791ac109151a4c2b65838f111742303",
+      "signature": "public.get_signed_in_queue_json_v1(uuid,text,numeric,text,text,integer)",
+      "beforeMd5": "cfe330e121a24d9ecc9b9454dc87057a",
+      "target": "p_user_id",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": true,
+      "args": "p_user_id uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_lookback_days integer",
+      "auth": true,
+      "hash": "2156accabe1c592387799247b62da583",
+      "name": "get_signed_in_recent_layer_rotation_exclusions_v1",
+      "schema": "public",
+      "sha256": "fd5253d900b4ee2650e42b0b2758b1924d99e70fa3b7c5031ad89b95ee93f776",
+      "signature": "public.get_signed_in_recent_layer_rotation_exclusions_v1(uuid,text,numeric,text,text,integer)",
+      "beforeMd5": "00e25c02f9767512e975a175a3ca3fbd",
+      "target": "p_user_id",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": true,
+      "args": "p_user_id uuid, p_anchor_fragrance_id uuid, p_context text, p_temperature numeric, p_brand text, p_wear_date text, p_lookback_days integer",
+      "auth": true,
+      "hash": "a19d59c0c91caa43bdb95c76e1d85455",
+      "name": "get_signed_in_recent_layer_rotation_exclusions_v2",
+      "schema": "public",
+      "sha256": "3e5894035519d3b3541ac404ece48302b54bd0afaf10c5830106bebe445c127b",
+      "signature": "public.get_signed_in_recent_layer_rotation_exclusions_v2(uuid,uuid,text,numeric,text,text,integer)",
+      "beforeMd5": "5d4b7cba4d67ed7b9e9a1e7e1e1a17ba",
+      "target": "p_user_id",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": false,
+      "args": "p_user uuid, p_context text, p_temperature numeric, p_wear_date date, p_hour integer, p_is_rainy boolean",
+      "auth": true,
+      "hash": "b1f00b2de41542ef06ed568cf9f52de8",
+      "name": "get_todays_culinary_recipe_v1",
+      "schema": "public",
+      "sha256": "3f515ffae2efe56747588a515f1dd06222f6b1b38da30fdf2d7cb38d2f784907",
+      "signature": "public.get_todays_culinary_recipe_v1(uuid,text,numeric,date,integer,boolean)",
+      "beforeMd5": "90fe9c8747bc1d0698227f1fb8ae1bef",
+      "target": "p_user",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": true,
+      "args": "p_user_id uuid",
+      "auth": true,
+      "hash": "23c4a8de06e7dfbe61e1a7f2768b868a",
+      "name": "get_user_collection_preferences_v1",
+      "schema": "public",
+      "sha256": "63e415941fd0eff7d3204791acac6fad8ea8898ff8d853417ce886f933bda1b3",
+      "signature": "public.get_user_collection_preferences_v1(uuid)",
+      "beforeMd5": "47ac0f2335cceec541fdace29d6f3995",
+      "target": "v_user_id",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": false,
+      "args": "p_user uuid",
+      "auth": true,
+      "hash": "5dbad3c1868d894e318b5d8cd91af92c",
+      "name": "get_user_collection_taxonomy_v1",
+      "schema": "public",
+      "sha256": "9a857fd2b19e65e6e32ebe911d0210657f8cb4e792013bd48efa74e00b2898ae",
+      "signature": "public.get_user_collection_taxonomy_v1(uuid)",
+      "beforeMd5": "687efe6ea0394515955287544ef6d241",
+      "target": "v_user_id",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": true,
+      "args": "p_user_id uuid",
+      "auth": true,
+      "hash": "79ebc41c4bfd34ec1955b6f35ea9fc50",
+      "name": "get_user_collection_wishlist_signals_v1",
+      "schema": "public",
+      "sha256": "344ecad71b0b0f6df8f902e988de3ef29638958ef5c91be4e436e0c390c2b394",
+      "signature": "public.get_user_collection_wishlist_signals_v1(uuid)",
+      "beforeMd5": "858ffde0ed2949de9234e4fb852a5242",
+      "target": "v_user_id",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": false,
+      "args": "p_user uuid",
+      "auth": true,
+      "hash": "2d114a0e54d88f878975e7f5ca1152fc",
+      "name": "get_user_dossier_taxonomy_v1",
+      "schema": "public",
+      "sha256": "8b2f561eb7ce51c026aee24af790a24125767110948c35228645823c734dbbfa",
+      "signature": "public.get_user_dossier_taxonomy_v1(uuid)",
+      "beforeMd5": "76ea439bc6c0e745a9fbaf3c23c2af73",
+      "target": "v_user_id",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": true,
+      "args": "p_user_id uuid",
+      "auth": true,
+      "hash": "e977a093916140aa71bc789aaff6b5db",
+      "name": "get_user_fragrance_preference_signals_v1",
+      "schema": "public",
+      "sha256": "0e06543b449796e8e094cee28d266abcedcdf63b52b368ff221de210db22d16f",
+      "signature": "public.get_user_fragrance_preference_signals_v1(uuid)",
+      "beforeMd5": "f2c21152d24d6359add7861d3c9b84f5",
+      "target": "v_user_id",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": false,
+      "args": "p_user uuid, p_query text, p_in_collection_only boolean, p_limit_per_section integer",
+      "auth": true,
+      "hash": "375582c98cec7d31f721f92a0b06b556",
+      "name": "search_odara_v1",
+      "schema": "public",
+      "sha256": "6cbefd21d1a7ef43c818409ae91cd3f4e006eeaf589ad564b9d833571599d6d5",
+      "signature": "public.search_odara_v1(uuid,text,boolean,integer)",
+      "beforeMd5": "7093870fa6add1e658ea4263933fb5ec",
+      "target": "p_user",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": false,
+      "args": "p_user uuid, p_query text, p_in_collection_only boolean, p_limit_per_section integer",
+      "auth": true,
+      "hash": "74cb29191c26b670940524b721774060",
+      "name": "search_odara_v2",
+      "schema": "public",
+      "sha256": "f573aa5040c09a4068f4739b49572c74865159902fbe163fb253d685c8de05b0",
+      "signature": "public.search_odara_v2(uuid,text,boolean,integer)",
+      "beforeMd5": "8fe42db7b2ffba7c9474f1edd93f3f40",
+      "target": "p_user",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": false,
+      "args": "p_user uuid, p_query text, p_in_collection_only boolean, p_limit_per_section integer",
+      "auth": true,
+      "hash": "707389709d9c7b591df15a7b9f765cdc",
+      "name": "search_odara_v3",
+      "schema": "public",
+      "sha256": "8ee9338c48f6a66d0d2242408a1563b9993164ff3f6fa2c4776f7feb6514c905",
+      "signature": "public.search_odara_v3(uuid,text,boolean,integer)",
+      "beforeMd5": "ce25b59a04b90f0974e6a9173229cc37",
+      "target": "p_user",
+      "category": "F-20"
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "anon": false,
+      "args": "p_user uuid, p_fragrance_id uuid, p_context text, p_skip_date text",
+      "auth": true,
+      "hash": "4249847b1695b298f9f0d29c28937dd5",
+      "name": "skip_oracle_selection_v1",
+      "schema": "public",
+      "sha256": "b8e7fe895474ad70534a9863dfe8efeb47f2c8c477a0fca7191492a9e32724d7",
+      "signature": "public.skip_oracle_selection_v1(uuid,uuid,text,text)",
+      "beforeMd5": "2455e17eccec05e01e56f4458d26e1af",
+      "target": "p_user",
+      "category": "F-20"
+    }
+  ],
+  "phaseOneBPrivateViews": [
+    {
+      "name": "user_collection_conflict_items_v2",
+      "hash": "33d34c5738adc9ca34b004f5aba653de",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+      "options": null,
+      "authenticated": false
+    },
+    {
+      "name": "user_collection_effective_items_v2",
+      "hash": "7812ca4b31c61993e4bbf569f6ca97c6",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+      "options": null,
+      "authenticated": false
+    },
+    {
+      "name": "user_collection_truth_rollup_v2",
+      "hash": "25dd2dc5fa2d7fda6eaad01c8ec921ce",
+      "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+      "options": null,
+      "authenticated": false
+    }
+  ],
+  "phaseOneBExecuteRestricted": [
+    "public.add_to_collection_v2(uuid,text,text,integer,text,text,smallint,smallint)",
+    "public.add_to_collection_v2(uuid,text,text,integer,text,text,smallint,smallint,smallint,smallint)",
+    "public.get_main_reason_chip_v1(uuid,uuid,text,numeric,text,numeric,numeric,numeric,numeric)"
   ]
 }

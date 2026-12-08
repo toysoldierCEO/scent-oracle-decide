@@ -100,6 +100,23 @@ For an additional run, set `VESPER_QA_BROWSER_DATE` to a verified empty
 synthetic date along with `--fresh-only`. This fixes the browser's date only
 and preserves the backend's real clock and the earlier run's observations.
 
+For Phase 1B, use the reviewed migration or its reconciled bootstrap, then run:
+
+```sh
+node qa/local-supabase/phase1b-security-regression.mjs --run
+node qa/local-supabase/cold-bootstrap-regression.mjs
+VESPER_QA_BROWSER_DATE=<unused-date> node qa/local-supabase/browser-regression.mjs --run --fresh-only --authorization-only
+```
+
+Run these checks serially. The Phase 1B suite verifies the three private
+collection view grants, both collection-add overloads, reason-chip callers,
+and the installed claim guards. Invalid claim and positive write cases run in
+rollback-only transactions; owner and guest API checks use the loopback stack.
+Each run saves timestamped evidence, including failed runs.
+The authorization-only browser run checks the signed-in read surfaces,
+both account switches, and guest access without any observation writes. It
+does not replace the full browser acceptance and feedback retry run.
+
 The cold-bootstrap regression creates a separate temporary local database, copies only local Auth schema definitions, verifies every application function and reference count, and removes the temporary database. The active QA database and accounts remain intact.
 
 The runtime keeps local keys, account passwords and evidence under `VESPER_QA_STATE`, defaulting to `/private/tmp/vesper-isolated-qa`. Keep that directory outside the repository. Do not commit `status.private.json`, `accounts.private.json`, browser storage or credentials.
@@ -108,7 +125,7 @@ The runtime keeps local keys, account passwords and evidence under `VESPER_QA_ST
 
 ## Bootstrap snapshot
 
-`bootstrap/bootstrap.sql.gz` contains the schema captured through read-only metadata inspection plus 3,936 catalog/reference rows. It includes 190 public tables, 559 application functions, 113 public/private views, constraints, indexes, triggers, RLS and grants. Of those function definitions, 555 remain unchanged. The four revised functions are the two December 6 memory/feedback RPCs and the two Phase 1 decision/trial loggers. Supabase supplies the local Auth, Storage and system schemas.
+`bootstrap/bootstrap.sql.gz` contains the schema captured through read-only metadata inspection plus 3,936 catalog/reference rows. It includes 190 public tables, 559 application functions, 113 public/private views, constraints, indexes, triggers, RLS and grants. Of those function definitions, 511 remain unchanged from the original snapshot. The other 48 incorporate the December 6, Phase 1 and Phase 1B authorization repairs. Supabase supplies the local Auth, Storage and system schemas.
 
 The snapshot has 52 catalog fragrances: 42 synthetic inventory candidates, including the twelve named QA anchors, plus catalog support for guest demos and references. The inventory was selected directly from catalog data; no person's collection was read or copied. Existing missing optional evidence remains missing. No sensory scores or qualification thresholds were invented or changed.
 
@@ -117,7 +134,7 @@ The loader connects as the container's local `supabase_admin`, uses `SET ROLE po
 The archive is deterministic gzip. `manifest.json` records compressed and
 uncompressed SHA-256 hashes and checksums for the companion files.
 `schema-manifest.json` records the function fingerprints, repaired private
-view ACLs and both migration identities, including the December 6 migration
+view ACLs and the security migration identities, including the December 6 migration
 `20261206220519_repair_observation_rpc_authorization_fail_closed_v1.sql`.
 The cold-import check verifies the Phase 1 owner-scoped uniqueness and foreign
 key in addition to the repaired grants. `reference-data-manifest.json` records

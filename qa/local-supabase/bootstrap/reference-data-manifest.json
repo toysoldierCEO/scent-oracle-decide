@@ -312,5 +312,11 @@
     "sha256": "5666c19077dec059da85b7a972e9af62435880bfc3ecd9c63b7a25651a65a424",
     "productionVersion": "20261207125127",
     "scope": "13 scoped private views, fail-closed logging, two owner-scoped idempotency constraints, owner-checked trial links."
+  },
+  "phaseOneBMigration": {
+    "file": "supabase/migrations/20261207133443_close_private_authorization_boundaries_v1.sql",
+    "sha256": "a937a4dc63805d5e33151076ec459016549fabb7c5f542dae066ecc69c87e3dd",
+    "productionVersion": "20261207133443",
+    "scope": "Closed three client-facing collection views, hardened 42 F-20 guards and two adjacent user-data authorization boundaries, and removed anonymous direct grants from three signatures."
   }
 }
