@@ -1746,6 +1746,7 @@ const Index = () => {
       temperature: stableOracleTemperature,
       context: selectedContext,
       wearDate: selectedDate,
+      refresh: true,
     });
     return data as unknown as OracleResult;
   }, [user, access, selectedContext, selectedDate, stableOracleTemperature]);

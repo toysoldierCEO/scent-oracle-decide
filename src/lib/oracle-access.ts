@@ -16,6 +16,8 @@ export interface FetchHomeOracleParams {
   context: string;
   brand?: string | null;
   wearDate: string;
+  // A post-mutation refresh must not join a read started before the mutation.
+  refresh?: boolean;
   diagnostic?: {
     oracleKey?: string | null;
     requestGeneration?: number;
@@ -109,7 +111,7 @@ export function fetchHomeOracle(params: FetchHomeOracleParams): Promise<FetchHom
     params.access.isGuestMode, params.access.isSignedIn, params.access.signedInUserId,
     params.temperature, params.context, resolveHomeOracleBrand(params.access, params.brand), params.wearDate,
   ]);
-  const existing = homeOracleInFlight.get(key);
+  const existing = params.refresh ? undefined : homeOracleInFlight.get(key);
   if (existing) return existing;
   const request = readHomeOracle(params).finally(() => {
     if (homeOracleInFlight.get(key) === request) homeOracleInFlight.delete(key);
