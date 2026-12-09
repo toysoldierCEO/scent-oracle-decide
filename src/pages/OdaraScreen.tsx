@@ -15793,6 +15793,7 @@ const OdaraScreen = ({
   const [searchError, setSearchError] = useState<string | null>(null);
   const [lastCompletedSearchQuery, setLastCompletedSearchQuery] = useState('');
   const [searchAddPendingFragranceId, setSearchAddPendingFragranceId] = useState<string | null>(null);
+  const searchPreviewRequestIdRef = useRef(0);
   const [searchAddFeedback, setSearchAddFeedback] = useState<{ fragranceId: string; text: string } | null>(null);
   const [missingIntakeOpen, setMissingIntakeOpen] = useState(false);
   const [missingIntakeForm, setMissingIntakeForm] = useState(buildEmptyMissingFragranceForm);
@@ -18738,7 +18739,7 @@ const OdaraScreen = ({
     }
   }, [isGuestMode, layerModeScopeKey, readMoodLaneStack, writeMoodLaneStack, fetchMoodForCard, ensureLayerFeedbackExclusionsReady]);
 
-  const resolveAlternatesForCard = useCallback(async (card: DisplayCard) => {
+  const resolveAlternatesForCard = useCallback(async (card: Pick<DisplayCard, 'fragrance_id'>) => {
     // GUEST MODE: source alternates directly from raw payload — no signed-in RPC.
     // Null fragrance_id is valid (pending_catalog) — keep the row visible, only id-dependent actions are gated.
     if (isGuestMode) {
@@ -18939,10 +18940,10 @@ const OdaraScreen = ({
     }
   }, [clearLockedSelection, getBetaSafeLayerMood, resolveActiveSignedInDefaultMood, setLockState]);
 
-  const primeSignedInPreviewTopCard = useCallback(async (heroCard: DisplayCard) => {
+  const primeSignedInPreviewTopCard = useCallback(async (fragranceId: string) => {
     const [prefetchedAlternates] = await Promise.all([
-      resolveAlternatesForCard(heroCard),
-      fetchMoodForCard(heroCard.fragrance_id, 'balance'),
+      resolveAlternatesForCard({ fragrance_id: fragranceId }),
+      fetchMoodForCard(fragranceId, 'balance'),
     ]);
     return prefetchedAlternates;
   }, [resolveAlternatesForCard, fetchMoodForCard]);
@@ -18979,7 +18980,7 @@ const OdaraScreen = ({
 
     if (decision?.visibleCard) {
       const prefetchedAlternates = decision.source === 'manual' && decision.forcedLayerCarryCard === null
-        ? await primeSignedInPreviewTopCard(decision.visibleCard)
+        ? await primeSignedInPreviewTopCard(decision.visibleCard.fragrance_id)
         : await resolveAlternatesForCard(decision.visibleCard);
       if (activeSlotRef.current !== capturedSlot) return true;
       setCurrentCardAlternates(prefetchedAlternates);
@@ -19013,6 +19014,7 @@ const OdaraScreen = ({
       return;
     }
 
+    const requestId = ++searchPreviewRequestIdRef.current;
     const current = signedInDayStateMapRef.current[currentDayStateKey] ?? createDefaultSignedInDayState();
     const isActiveTop = current.manualHeroCard?.fragrance_id === result.fragrance_id;
     const isActiveLayer = current.manualLayerCard?.fragrance_id === result.fragrance_id;
@@ -19031,15 +19033,26 @@ const OdaraScreen = ({
     }
 
     const capturedSlot = stateKey;
+    const capturedEpoch = layerModeScopeRef.current.epoch;
+    const isCurrent = () => activeSlotRef.current === capturedSlot
+      && layerModeScopeRef.current.epoch === capturedEpoch
+      && searchPreviewRequestIdRef.current === requestId;
     setSearchAddPendingFragranceId(result.fragrance_id);
 
     try {
-      const detail = await fetchFragranceDetail(result.fragrance_id);
+      // Both reads use the canonical search-result identity. Enrichment does
+      // not choose the recommendation; still wait for it before rendering.
+      const [detail, primedAlternates] = await Promise.all([
+        fetchFragranceDetail(result.fragrance_id),
+        !isActiveTop && !current.manualHeroCard
+          ? primeSignedInPreviewTopCard(result.fragrance_id)
+          : Promise.resolve(null),
+      ]);
       const resolvedCard = resolveDisplayCardWithDetails(
         searchResultToDisplayCard(result),
         detail,
       );
-      if (activeSlotRef.current !== capturedSlot) return;
+      if (!isCurrent()) return;
 
       if (!current.manualHeroCard && !current.manualLayerCard) {
         captureSignedInSearchPreviewSnapshot(currentDayStateKey);
@@ -19073,7 +19086,7 @@ const OdaraScreen = ({
           manualHeroCard: resolvedCard,
           manualLayerCard: null,
         };
-        prefetchedAlternates = await primeSignedInPreviewTopCard(resolvedCard);
+        prefetchedAlternates = primedAlternates;
         feedbackText = 'Added as top';
       } else {
         nextDayState = {
@@ -19084,12 +19097,12 @@ const OdaraScreen = ({
         feedbackText = 'Added as layer';
       }
 
-      if (activeSlotRef.current !== capturedSlot) return;
+      if (!isCurrent()) return;
 
       const decision = resolveSearchPreviewDecision(nextDayState);
       if (!prefetchedAlternates && decision?.visibleCard) {
         prefetchedAlternates = await resolveAlternatesForCard(decision.visibleCard);
-        if (activeSlotRef.current !== capturedSlot) return;
+        if (!isCurrent()) return;
       }
 
       updateSignedInDayState(currentDayStateKey, () => nextDayState);
@@ -19097,9 +19110,11 @@ const OdaraScreen = ({
       showSearchFeedback(result.fragrance_id, feedbackText);
       haptic('success');
     } finally {
-      setSearchAddPendingFragranceId((currentPending) => (
-        currentPending === result.fragrance_id ? null : currentPending
-      ));
+      if (searchPreviewRequestIdRef.current === requestId) {
+        setSearchAddPendingFragranceId((currentPending) => (
+          currentPending === result.fragrance_id ? null : currentPending
+        ));
+      }
     }
   }, [
     applySignedInSearchPreviewDecision,
@@ -19133,10 +19148,18 @@ const OdaraScreen = ({
     }
 
     const capturedSlot = stateKey;
+    const requestId = ++searchPreviewRequestIdRef.current;
+    const capturedEpoch = layerModeScopeRef.current.epoch;
+    const isCurrent = () => activeSlotRef.current === capturedSlot
+      && layerModeScopeRef.current.epoch === capturedEpoch
+      && searchPreviewRequestIdRef.current === requestId;
     const current = signedInDayStateMapRef.current[currentDayStateKey] ?? createDefaultSignedInDayState();
-    const detailHydration = await fetchFragranceDetail(anchorCard.fragrance_id);
+    const [detailHydration, prefetchedAlternates] = await Promise.all([
+      fetchFragranceDetail(anchorCard.fragrance_id),
+      primeSignedInPreviewTopCard(anchorCard.fragrance_id),
+    ]);
     const resolvedCard = resolveDisplayCardWithDetails(anchorCard, detailHydration);
-    if (activeSlotRef.current !== capturedSlot) return;
+    if (!isCurrent()) return;
 
     if (!current.manualHeroCard && !current.manualLayerCard) {
       captureSignedInSearchPreviewSnapshot(currentDayStateKey);
@@ -19155,9 +19178,6 @@ const OdaraScreen = ({
       lockedMood: 'balance',
       lockedPromotedAltId: null,
     };
-
-    const prefetchedAlternates = await primeSignedInPreviewTopCard(resolvedCard);
-    if (activeSlotRef.current !== capturedSlot) return;
 
     const decision = resolveSearchPreviewDecision(nextDayState);
     updateSignedInDayState(currentDayStateKey, () => nextDayState);

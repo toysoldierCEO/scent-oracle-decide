@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { resolveAccessMode } from './access-mode';
 import { buildPlannerSnapshotKey, buildWeeklyPlannerPlan, WEEKLY_PLANNER_VERSION } from './weeklyPlanner';
-import { fetchWeeklyPlannerDayInputs, readWeeklyPlannerLayer, type WeeklyPlannerReadServices } from './weeklyPlannerReads';
+import { fetchWeeklyPlannerDayInputs, readWeeklyPlannerDays, readWeeklyPlannerLayer, type WeeklyPlannerReadServices } from './weeklyPlannerReads';
 
 const access = resolveAccessMode({ id: 'fixture-user' }, false);
 const input = { access, context: 'daily', temperature: 60, wearDate: '2026-11-27' };
@@ -33,6 +33,34 @@ describe('planner layer transport contract', () => {
 });
 
 describe('weekly main-scent request boundary', () => {
+  it('bounds dated work to one day and stops dispatching superseded dates', async () => {
+    let current = true;
+    let release!: (value: string) => void;
+    const held = new Promise<string>(r => { release = r; });
+    const read = vi.fn(() => held);
+    const pending = readWeeklyPlannerDays(['one','two','three'], read, () => current);
+    expect(read).toHaveBeenCalledExactlyOnceWith('one');
+    current = false;
+    release('one');
+    await expect(pending).resolves.toBeNull();
+    expect(read).toHaveBeenCalledTimes(1);
+    await expect(readWeeklyPlannerDays(['one','two'], async date => date, () => true))
+      .resolves.toEqual(['one','two']);
+  });
+
+  it('joins pending queue reads and retries failures without caching them', async () => {
+    let release!: (value: {data:unknown;error:unknown}) => void;
+    const queue = new Promise<{data:unknown;error:unknown}>(r => {release=r;});
+    const services = {fetchOracle:vi.fn(async()=>({data:null})),
+      fetchQueue:vi.fn().mockReturnValueOnce(queue).mockResolvedValue({data:[],error:null})};
+    const pending = Promise.allSettled([fetchWeeklyPlannerDayInputs(input,services),fetchWeeklyPlannerDayInputs(input,services)]);
+    await Promise.resolve();
+    expect(services.fetchQueue).toHaveBeenCalledTimes(1);
+    release({data:null,error:new Error('transient')});
+    expect((await pending).every(r=>r.status==='rejected')).toBe(true);
+    await fetchWeeklyPlannerDayInputs(input,services);
+    expect(services.fetchQueue).toHaveBeenCalledTimes(2);
+  });
   it('does not reuse the old brand-restricted planner identity', () => {
     const scope = { userId: 'fixture-user', dateKey: input.wearDate, contextKey: input.context };
     const key = buildPlannerSnapshotKey(scope);

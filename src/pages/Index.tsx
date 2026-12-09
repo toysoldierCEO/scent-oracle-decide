@@ -42,7 +42,7 @@ import type { OracleResult } from './OdaraScreen';
 import { useWeather } from '@/hooks/useWeather';
 import { readGuestOverride, resolveAccessMode, writeGuestOverride } from '@/lib/access-mode';
 import { fetchHomeOracle } from '@/lib/oracle-access';
-import { fetchWeeklyPlannerDayInputs, readWeeklyPlannerLayer, type WeeklyPlannerDayLayerStatus } from '@/lib/weeklyPlannerReads';
+import { fetchWeeklyPlannerDayInputs, readWeeklyPlannerDays, readWeeklyPlannerLayer, type WeeklyPlannerDayLayerStatus } from '@/lib/weeklyPlannerReads';
 import {
   PLANNER_LAYER_MODES,
   WEEKLY_PLANNER_VERSION,
@@ -439,9 +439,10 @@ const Index = () => {
   // Recipe Mode state removed — v6 backend decides card_type ("standard" | "recipe").
 
   // Oracle state
-  const [oracle, setOracle] = useState<OracleResult | null>(null);
+  const [oracleResult, setOracle] = useState<OracleResult | null>(null);
   const [oracleLoading, setOracleLoading] = useState(false);
   const [oracleError, setOracleError] = useState<string | null>(null);
+  const [oracleSettledKey, setOracleSettledKey] = useState<string | null>(null);
   const [selectedContext, setSelectedContext] = useState('daily');
   const [selectedDate, setSelectedDate] = useState(() => {
     const now = new Date();
@@ -457,6 +458,7 @@ const Index = () => {
   const oracleRequestIdRef = useRef(0);
   const oracleInFlightKeyRef = useRef<string | null>(null);
   const oracleSuccessKeyRef = useRef<string | null>(null);
+  const oracleResultKeyRef = useRef<string | null>(null);
   const oracleTemperatureBySlotRef = useRef<Record<string, number>>({});
   const weeklyPlannerRequestIdRef = useRef(0);
   const [weeklyPlannerSnapshot, setWeeklyPlannerSnapshot] = useState<{
@@ -1000,6 +1002,14 @@ const Index = () => {
   const oracleKey = oracleSlotKey
     ? `${oracleSlotKey}|${stableOracleTemperature}`
     : null;
+  // A completed result belongs to its exact request, including its account.
+  // Never hand the previous owner's payload to the new screen while it loads.
+  const oracle = oracleResultKeyRef.current === oracleKey ? oracleResult : null;
+  const activeOracleError = oracleSettledKey === oracleKey ? oracleError : null;
+  const activeOracleLoading = oracleLoading || (!!oracleKey && oracleSettledKey !== oracleKey);
+  const plannerMayStart = !isSelectedDateToday || oracleSettledKey === oracleKey;
+  const plannerTodayKeyForOracle = `${access.signedInUserId}|${selectedContext}|${plannerTodayKey}|${weeklyPlannerTemperaturesByDate[plannerTodayKey]}`;
+  const plannerTodayOracle = oracleSuccessKeyRef.current === plannerTodayKeyForOracle ? oracleResult : null;
 
   // --- Auth bootstrap ---
   useEffect(() => {
@@ -1261,6 +1271,9 @@ const Index = () => {
     }
 
     if (weatherLoading || weeklyPlannerReadyKey === weeklyPlannerRequestKey) return;
+    // First paint owns Today. Do not compete with it or independently recompute
+    // its full contract while it is still loading.
+    if (!plannerMayStart) return;
 
     const requestId = ++weeklyPlannerRequestIdRef.current;
 
@@ -1293,14 +1306,18 @@ const Index = () => {
         const dayInputs: WeeklyPlannerDayInput[] = [];
         const sourceOracleByDate: Record<string, any> = {};
 
-        const fetchedDays = await Promise.all(weeklyPlannerDateKeys.map(async (dateKey) => {
+        const fetchedDays = await readWeeklyPlannerDays(weeklyPlannerDateKeys, async (dateKey) => {
           const { data, queueCandidates, candidateUniverse } = await fetchWeeklyPlannerDayInputs({
             access,
             temperature: weeklyPlannerTemperaturesByDate[dateKey],
             context: selectedContext,
             wearDate: dateKey,
           }, {
-            fetchOracle: fetchHomeOracle,
+            fetchOracle: (params) => {
+              return dateKey === plannerTodayKey && plannerTodayOracle
+                ? Promise.resolve({ data: plannerTodayOracle })
+                : fetchHomeOracle(params);
+            },
             fetchQueue: (args) => odaraSupabase.rpc('get_weekly_planner_candidates_v1' as any, args),
           });
 
@@ -1322,9 +1339,9 @@ const Index = () => {
             : data;
 
           return { dateKey, tagged, queueCandidates, candidateUniverse };
-        }));
+        }, isCurrent);
 
-        if (!isCurrent()) return;
+        if (!fetchedDays || !isCurrent()) return;
 
         for (const { dateKey, tagged, queueCandidates, candidateUniverse } of fetchedDays) {
           sourceOracleByDate[dateKey] = tagged;
@@ -1421,6 +1438,9 @@ const Index = () => {
     scopedPlannerSnapshot,
     weeklyPlannerTemperaturesByDate,
     weeklyPlannerWeatherSourcesByDate,
+    plannerMayStart,
+    plannerTodayOracle,
+    plannerTodayKey,
   ]);
 
   // --- Oracle effect: keyed state machine ---
@@ -1443,6 +1463,8 @@ const Index = () => {
       setOracleError(null);
       oracleInFlightKeyRef.current = null;
       oracleSuccessKeyRef.current = null;
+      oracleResultKeyRef.current = null;
+      setOracleSettledKey(null);
       return;
     }
 
@@ -1576,11 +1598,13 @@ const Index = () => {
               }
             : data;
 
+          oracleResultKeyRef.current = oracleKey;
           setOracle(slotTaggedData as unknown as OracleResult);
           setOracleError(null);
           setOracleLoading(false);
           oracleSuccessKeyRef.current = oracleKey;
           oracleInFlightKeyRef.current = null;
+          setOracleSettledKey(oracleKey);
           recordOdaraAuthTrace({
             accessMode: diagnosticAccessMode,
             authReady: authReadyRef.current,
@@ -1609,6 +1633,7 @@ const Index = () => {
           setOracleError(e?.message || 'Unknown error');
           setOracleLoading(false);
           oracleInFlightKeyRef.current = null;
+          setOracleSettledKey(oracleKey);
           recordOdaraAuthTrace({
             accessMode: diagnosticAccessMode,
             authReady: authReadyRef.current,
@@ -2436,8 +2461,8 @@ const Index = () => {
     <>
       <OdaraScreen
         oracle={selectedDateInWeeklyPlanner ? selectedWeeklyPlannerOracle : oracle}
-        oracleLoading={selectedDateInWeeklyPlanner ? oraclePlannerPending && !selectedWeeklyPlannerOracle : oracleLoading}
-        oracleError={selectedDateInWeeklyPlanner ? (selectedWeeklyPlannerOracle ? null : oraclePlannerError) : oracleError}
+        oracleLoading={selectedDateInWeeklyPlanner ? oraclePlannerPending && !selectedWeeklyPlannerOracle : activeOracleLoading}
+        oracleError={selectedDateInWeeklyPlanner ? (selectedWeeklyPlannerOracle ? null : oraclePlannerError) : activeOracleError}
         weeklyPlannerReadState={selectedDateInWeeklyPlanner ? {
           loading: oraclePlannerPending,
           error: !!oraclePlannerError,

@@ -190,6 +190,16 @@ must be recorded separately from search, profile, and planner assertions.
 
 ## Dated layer authority
 
+For the home-reliability frontend closeout, first reverify isolation, then run
+`node qa/local-supabase/home-read-regression.mjs --verify`. This uses the two
+existing local accounts, checks the reviewed function fingerprints, exercises
+dated home/queue/profile/search reads and compares home Balance identity, ratio
+and placement with the dated authority. It checks unchanged observation totals
+and never submits wear, memory or feedback. Run the Vitest home-coordination and
+search-priming tests for pending-request deduplication, retries and stale scope
+completion. Hosted latency acceptance remains a separate restricted-preview
+workload; loopback results are not hosted performance evidence.
+
 On the verified isolated stack, run:
 
 ```sh

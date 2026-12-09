@@ -39,6 +39,35 @@ export interface WeeklyPlannerReadServices {
   fetchQueue: (args: WeeklyPlannerQueueArgs) => PromiseLike<{ data: unknown; error: unknown }>;
 }
 
+const queueInFlight = new Map<string, Promise<{ data: unknown; error: unknown }>>();
+
+function readSharedQueue(args: WeeklyPlannerQueueArgs, services: WeeklyPlannerReadServices) {
+  const key = JSON.stringify([args.p_user, args.p_context, args.p_temperature, args.p_brand, args.p_wear_date]);
+  const existing = queueInFlight.get(key);
+  if (existing) return existing;
+  const request = Promise.resolve().then(() => services.fetchQueue(args)).finally(() => {
+    if (queueInFlight.get(key) === request) queueInFlight.delete(key);
+  });
+  queueInFlight.set(key, request);
+  return request;
+}
+
+// Keep the dated inputs in their original order without launching seven full
+// home contracts and seven ranked queues at once. Stop dispatching old work as
+// soon as its account/context/weather generation has been superseded.
+export async function readWeeklyPlannerDays<T>(
+  dates: readonly string[],
+  read: (date: string) => Promise<T>,
+  isCurrent: () => boolean,
+): Promise<T[] | null> {
+  const results: T[] = [];
+  for (const date of dates) {
+    if (!isCurrent()) return null;
+    results.push(await read(date));
+  }
+  return isCurrent() ? results : null;
+}
+
 // Shared by Index and executable request-boundary tests. The backend still owns eligibility.
 export async function fetchWeeklyPlannerDayInputs(
   input: Omit<FetchHomeOracleParams, 'brand' | 'diagnostic'>,
@@ -56,13 +85,13 @@ export async function fetchWeeklyPlannerDayInputs(
       brand: null,
       wearDate: input.wearDate,
     }),
-    services.fetchQueue({
+    readSharedQueue({
       p_user: input.access.signedInUserId,
       p_context: input.context,
       p_temperature: input.temperature,
       p_brand: null,
       p_wear_date: input.wearDate,
-    }),
+    }, services),
   ]);
   if (queue.error) throw queue.error;
   return { data, queueCandidates: assembleWeeklyPlannerQueue(queue.data),
