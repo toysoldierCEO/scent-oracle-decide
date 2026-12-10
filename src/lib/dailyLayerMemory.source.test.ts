@@ -75,16 +75,17 @@ describe('daily layer wear memory schema and RLS', () => {
 describe('daily layer wear memory UI plumbing', () => {
   it('writes positive memory only after signed-in layered wear confirmation succeeds', () => {
     const submitIndex = odaraScreenSource.indexOf('submit_daily_layer_wear_memory_v1');
-    const acceptIndex = odaraScreenSource.indexOf('await onAccept(visibleHeroId, visibleLayerId);');
-    const acceptFlagIndex = odaraScreenSource.indexOf('acceptPersisted = true;', acceptIndex);
-    const persistIndex = odaraScreenSource.indexOf('persistDailyLayerWearMemoryRef.current(dailyLayerMemoryInput)', acceptFlagIndex);
+    const prepareIndex = odaraScreenSource.indexOf("await prepareDailyLayerWearAction(selection.userId, dailyLayerMemoryInput, { applicationIdentity: 'recommendation' })");
+    const acceptIndex = odaraScreenSource.indexOf('await onAccept(visibleHeroId, visibleLayerId, selection);');
+    const persistIndex = odaraScreenSource.indexOf('persistDailyLayerWearMemoryRef.current(preparedMemory)', acceptIndex);
 
     expect(indexSource).toContain('accept_oracle_selection_v1');
     expect(submitIndex).toBeGreaterThan(-1);
     expect(acceptIndex).toBeGreaterThan(-1);
-    expect(acceptFlagIndex).toBeGreaterThan(acceptIndex);
-    expect(persistIndex).toBeGreaterThan(acceptFlagIndex);
-    expect(odaraScreenSource).toContain('acceptPersisted && dailyLayerMemoryInput');
+    expect(prepareIndex).toBeGreaterThan(-1);
+    expect(acceptIndex).toBeGreaterThan(prepareIndex);
+    expect(persistIndex).toBeGreaterThan(acceptIndex);
+    expect(odaraScreenSource).toContain('if (preparedMemory) await persistDailyLayerWearMemoryRef.current(preparedMemory)');
     expect(odaraScreenSource).toContain('buildCurrentDailyLayerMemoryInputRef.current = buildCurrentDailyLayerMemoryInput');
     expect(odaraScreenSource).toContain('persistDailyLayerWearMemoryRef.current = persistDailyLayerWearMemory');
   });

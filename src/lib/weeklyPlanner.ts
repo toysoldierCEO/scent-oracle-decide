@@ -584,6 +584,7 @@ function plannerLayerCandidateToOracleLayer(candidate: WeeklyPlannerLayerCandida
     why_it_works: payload.why_it_works ?? undefined,
     layer_score: payload.layer_score ?? undefined,
     layer_mode: candidate.mode,
+    selection_authority: payload.selection_authority === 'dated_v2' ? 'dated_v2' : undefined,
     spray_pattern: payload.spray_pattern ?? null,
     spray_pattern_key: payload.spray_pattern_key ?? null,
     spray_pattern_name: payload.spray_pattern_name ?? null,

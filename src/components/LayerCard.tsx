@@ -1,6 +1,6 @@
 import React from "react";
 import { MoreHorizontal } from "lucide-react";
-import ModeSelector, { type LayerMood, type LayerModes, type InteractionType, type SprayPattern, LAYER_MOODS } from "./ModeSelector";
+import ModeSelector, { type LayerMood, type LayerModes, type LayerModeStatus, type InteractionType, type SprayPattern, LAYER_MOODS } from "./ModeSelector";
 import { SprayDots, deriveSprayCountsFromLayerMode } from "@/components/card-system/SprayDots";
 import SprayGuide, { type SprayGuideItem } from "@/components/SprayGuide";
 import {
@@ -699,6 +699,7 @@ interface LayerCardProps {
   consumeLockedMoodTap?: boolean;
   loadingMood?: LayerMood | null;
   modeLoading?: Record<LayerMood, boolean>;
+  modeStatuses?: Partial<Record<LayerMood, LayerModeStatus>>;
   modeErrors?: Record<LayerMood, string | null>;
   onRetryMood?: (mood: LayerMood) => void;
   disabledMoodReasons?: Partial<Record<LayerMood, string>>;
@@ -760,6 +761,7 @@ const LayerCard = ({
   consumeLockedMoodTap = false,
   loadingMood = null,
   modeLoading,
+  modeStatuses,
   modeErrors,
   onRetryMood,
   disabledMoodReasons,
@@ -786,8 +788,11 @@ const LayerCard = ({
   const [feedbackSubmitting, setFeedbackSubmitting] = React.useState<LayerFeedbackType | null>(null);
   const [feedbackError, setFeedbackError] = React.useState('');
   const feedbackSubmittingRef = React.useRef(false);
-  const activeModeEntry = visibleLayerMode;
-  const isLoadingSelectedMood = modeLoading?.[selectedMood] ?? loadingMood === selectedMood;
+  const selectedModeStatus = modeStatuses?.[selectedMood];
+  const hasNoMatch = selectedModeStatus === 'no-match';
+  const activeModeEntry = hasNoMatch ? null : visibleLayerMode;
+  const isLoadingSelectedMood = selectedModeStatus === 'loading'
+    || (selectedModeStatus === undefined && (modeLoading?.[selectedMood] ?? loadingMood === selectedMood));
   const moodError = modeErrors?.[selectedMood] ?? null;
   const layerPoolRetryFailed = moodError === EXHAUSTED_LAYER_POOL_RETRY_FAILED_MESSAGE;
   const layerPoolExhausted = moodError === EXHAUSTED_LAYER_POOL_MESSAGE || layerPoolRetryFailed;
@@ -1397,7 +1402,22 @@ const LayerCard = ({
                 Loading {selectedMood} layer…
               </p>
             </>
-          ) : moodError ? (
+          ) : hasNoMatch ? (
+            <>
+              <p className="text-left text-sm font-serif leading-tight tracking-wide text-white/60" data-layer-no-match role="status">
+                No compatible {selectedMood} layer right now.
+              </p>
+              {onRetryMood && !locked && !disabledMoodReasons?.[selectedMood] && (
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); onRetryMood(selectedMood); }}
+                  className="text-[11px] text-white/60 underline hover:text-white/80 transition-colors"
+                >
+                  Try again
+                </button>
+              )}
+            </>
+          ) : moodError || selectedModeStatus === 'error' ? (
             <>
               <p className="text-left text-sm font-serif leading-tight tracking-wide text-white/60">
                 {layerPoolExhausted ? EXHAUSTED_LAYER_POOL_MESSAGE : `Couldn't load ${selectedMood} layer`}
@@ -1407,7 +1427,7 @@ const LayerCard = ({
                   Couldn&apos;t refresh. Try again.
                 </p>
               ) : null}
-              {onRetryMood && (
+              {onRetryMood && !locked && !disabledMoodReasons?.[selectedMood] && (
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); onRetryMood(selectedMood); }}
@@ -1439,7 +1459,9 @@ const LayerCard = ({
           lockPulse={lockPulse}
           locked={locked}
           consumeLockedTap={consumeLockedMoodTap}
-          loadingMood={modeLoading ? (['balance', 'bold', 'smooth', 'wild'] as LayerMood[]).find(m => modeLoading[m]) ?? loadingMood : loadingMood}
+          loadingMood={loadingMood}
+          modeLoading={modeLoading}
+          modeStatuses={modeStatuses}
           disabledMoodReasons={disabledMoodReasons}
         />
       </div>

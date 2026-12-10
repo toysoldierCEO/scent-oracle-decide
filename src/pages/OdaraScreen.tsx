@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useEffect, useMemo, useDeferredValue, ty
 import type { User } from "@supabase/supabase-js";
 import { normalizeNotes } from "@/lib/normalizeNotes";
 import { getAuthoritativeWeeklyPlannerQueue } from "@/lib/weeklyPlanner";
+import type { WeeklyPlannerDayLayerStatus } from "@/lib/weeklyPlannerReads";
 import {
   buildFragranceCardDisplayModel,
   buildFragranceDetailDisplayModel,
@@ -47,17 +48,25 @@ import {
   type OdaraSignOutRequest,
 } from "@/lib/auth-sign-out-guard";
 import { updateOdaraReloadCrashContext } from "@/lib/page-reload-crash-recorder";
-import { collectSameCardModeCompanionExclusionIds } from "@/lib/layerModeCompanionDiversity";
+import { collectLayerModeExclusionIds } from "@/lib/layerModeExclusions";
 import {
   shouldCommitLayerModeSelection,
-  shouldWaitForPriorLayerModeRequest,
+  buildLayerModeScopeKey,
+  ownsLayerModeRequest,
 } from "@/lib/layerModeSwitchOrchestration";
 import {
-  buildDailyLayerWearMemoryRpcParams,
+  prepareDailyLayerWearAction,
   type DailyLayerWearMemoryDisplayInput,
 } from "@/lib/dailyLayerMemory";
+import { submitPreparedObservationAction } from "@/lib/observationActionLedger";
 import {
-  buildLayerFeedbackRpcParams,
+  resolveVisibleLayerFeedback,
+  resolveVisibleWearAcceptance,
+  type WearAcceptanceSelection,
+} from "@/lib/wearAcceptance";
+import {
+  prepareLayerFeedbackAction,
+  readAcknowledgedLayerFeedbackActions,
   type LayerFeedbackDisplayInput,
   type LayerFeedbackType,
 } from "@/lib/layerFeedbackMemory";
@@ -111,7 +120,7 @@ import SprayPlacementVisuals from "@/components/SprayPlacementVisuals";
 import HeartReactionButton, { type HeartState } from "@/components/card-system/HeartReactionButton";
 import FloatingActionLabel from "@/components/card-system/FloatingActionLabel";
 import { SprayDots, deriveSprayCountsFromLayerMode } from "@/components/card-system/SprayDots";
-import { LAYER_MODE_ORDER, type LayerMood, type LayerModes, type InteractionType, type SprayPattern } from "@/components/ModeSelector";
+import { LAYER_MODE_ORDER, type LayerMood, type LayerModes, type LayerModeStatus, type InteractionType, type SprayPattern } from "@/components/ModeSelector";
 import { normalizeOracleHomePayload } from "@/lib/normalizeOracleHomePayload";
 import { odaraDebugLog } from "@/lib/odara-debug";
 import { haptic } from "@/lib/haptics";
@@ -1845,12 +1854,18 @@ interface OdaraScreenProps {
   oracle: OracleResult | null;
   oracleLoading: boolean;
   oracleError: string | null;
+  weeklyPlannerReadState?: {
+    loading: boolean;
+    error: boolean;
+    layer?: WeeklyPlannerDayLayerStatus;
+    retry: () => void;
+  };
   onSignOut: (request: OdaraSignOutRequest) => void;
   selectedContext: string;
   onContextChange: (ctx: string) => void;
   selectedDate: string;
   onDateChange: (date: string) => void;
-  onAccept: (fragranceId: string, layerFragranceId: string | null) => Promise<void>;
+  onAccept: (fragranceId: string, layerFragranceId: string | null, selection: WearAcceptanceSelection) => Promise<void>;
   onSkip: (fragranceId: string) => Promise<OracleResult | null>;
   userId: string | null;
   resolvedTemperature: number;
@@ -2617,49 +2632,12 @@ const DEFAULT_LAYER_INDEX_MAP: Record<LayerMood, number> = {
   wild: 0,
 };
 
-const DEFAULT_MODE_LOADING_STATE: Record<LayerMood, boolean> = {
-  balance: false,
-  bold: false,
-  smooth: false,
-  wild: false,
-};
-
-const DEFAULT_MODE_ERROR_STATE: Record<LayerMood, string | null> = {
-  balance: null,
-  bold: null,
-  smooth: null,
-  wild: null,
-};
 const EXHAUSTED_LAYER_POOL_MESSAGE = 'No other layer is ready right now.';
 const EXHAUSTED_LAYER_POOL_RETRY_FAILED_MESSAGE = "No other layer is ready right now. Couldn't refresh. Try again.";
 
 function isExhaustedLayerPoolError(value: string | null | undefined) {
   return value === EXHAUSTED_LAYER_POOL_MESSAGE
     || value === EXHAUSTED_LAYER_POOL_RETRY_FAILED_MESSAGE;
-}
-
-function areSameModeLoadingMap(
-  current: Record<LayerMood, boolean>,
-  next: Record<LayerMood, boolean>,
-) {
-  return (
-    current.balance === next.balance
-    && current.bold === next.bold
-    && current.smooth === next.smooth
-    && current.wild === next.wild
-  );
-}
-
-function areSameModeErrorMap(
-  current: Record<LayerMood, string | null>,
-  next: Record<LayerMood, string | null>,
-) {
-  return (
-    current.balance === next.balance
-    && current.bold === next.bold
-    && current.smooth === next.smooth
-    && current.wild === next.wild
-  );
 }
 
 function areSameStringLists(
@@ -15763,7 +15741,7 @@ const OdaraMenuDestination: React.FC<{
 };
 
 const OdaraScreen = ({
-  oracle, oracleLoading, oracleError, onSignOut,
+  oracle, oracleLoading, oracleError, weeklyPlannerReadState, onSignOut,
   selectedContext, onContextChange,
   selectedDate, onDateChange,
   onAccept, onSkip, userId,
@@ -15815,6 +15793,7 @@ const OdaraScreen = ({
   const [searchError, setSearchError] = useState<string | null>(null);
   const [lastCompletedSearchQuery, setLastCompletedSearchQuery] = useState('');
   const [searchAddPendingFragranceId, setSearchAddPendingFragranceId] = useState<string | null>(null);
+  const searchPreviewRequestIdRef = useRef(0);
   const [searchAddFeedback, setSearchAddFeedback] = useState<{ fragranceId: string; text: string } | null>(null);
   const [missingIntakeOpen, setMissingIntakeOpen] = useState(false);
   const [missingIntakeForm, setMissingIntakeForm] = useState(buildEmptyMissingFragranceForm);
@@ -16302,13 +16281,25 @@ const OdaraScreen = ({
   const [visibleCard, setVisibleCard] = useState<DisplayCard | null>(null);
   const [promotedAltId, setPromotedAltId] = useState<string | null>(null);
 
+  const layerModeScopeKey = buildLayerModeScopeKey({
+    userId, isGuestMode, date: selectedDate, context: selectedContext, temperature: resolvedTemperature,
+  });
+  const layerModeScopeRef = useRef({ key: layerModeScopeKey, epoch: 0 });
+  if (layerModeScopeRef.current.key !== layerModeScopeKey) {
+    layerModeScopeRef.current = { key: layerModeScopeKey, epoch: layerModeScopeRef.current.epoch + 1 };
+  }
+  const layerModeScopeEpoch = layerModeScopeRef.current.epoch;
+
   // ── Slot-scoped layer caches (lazy, from get_layer_for_card_mode_v2) ──
-  // Key: `${date}|${context}|${fragranceId}|${mood}` → BackendModeEntry (never null — failures go to modeErrors)
+  // Keys include account, date, context, temperature, anchor and mood.
   const moodCacheRef = useRef<Map<string, BackendModeEntry>>(new Map());
   const moodInFlightRef = useRef<Map<string, Promise<BackendModeEntry | null>>>(new Map());
   const moodLaneStackRef = useRef<Map<string, BackendModeEntry[]>>(new Map());
   const moodLaneInFlightRef = useRef<Map<string, Promise<BackendModeEntry[]>>>(new Map());
   const moodSelectionRequestIdRef = useRef(0);
+  const pendingMoodSelectionRef = useRef<{
+    requestId: number; anchorId: string; scope: string; epoch: number; resume: () => void;
+  } | null>(null);
   const visibleCardIdRef = useRef<string | null>(null);
   const seededHomeLayerLaneKeysRef = useRef<Set<string>>(new Set());
   const seededHomeLayerRefreshAttemptedRef = useRef<Set<string>>(new Set());
@@ -16316,11 +16307,37 @@ const OdaraScreen = ({
     anchorId: string;
     companionId: string;
     feedbackType: LayerFeedbackType;
+    wearDate: string | null;
+    context: string | null;
   }>>([]);
+  const layerFeedbackHydrationRef = useRef<{
+    userId: string | null;
+    status: 'unloaded' | 'loading' | 'ready' | 'error';
+    promise: Promise<boolean> | null;
+    error: string | null;
+  }>({ userId: null, status: 'unloaded', promise: null, error: null });
+  const feedbackOwner = isGuestMode ? null : userId ?? null;
+  if (layerFeedbackHydrationRef.current.userId !== feedbackOwner) {
+    layerFeedbackHydrationRef.current = { userId: feedbackOwner, status: 'unloaded', promise: null, error: null };
+    layerFeedbackImmediateExclusionsRef.current = [];
+  }
+  const layerFeedbackExclusionsReady = isGuestMode || (!!userId
+    && layerFeedbackHydrationRef.current.userId === userId
+    && layerFeedbackHydrationRef.current.status === 'ready');
   const [moodCacheVersion, setMoodCacheVersion] = useState(0); // bump to trigger re-render
-  const [modeLoading, setModeLoading] = useState<Record<LayerMood, boolean>>({ balance: false, bold: false, smooth: false, wild: false });
-  const [modeErrors, setModeErrors] = useState<Record<LayerMood, string | null>>({ balance: null, bold: null, smooth: null, wild: null });
-  const modeErrorsRef = useRef(modeErrors);
+  const moodRequestStateRef = useRef(new Map<string, { status: LayerModeStatus; error: string | null }>());
+  const updateMoodRequestState = useCallback((key: string, status: LayerModeStatus, error: string | null = null) => {
+    moodRequestStateRef.current.set(key, { status, error });
+    setMoodCacheVersion((version) => version + 1);
+  }, []);
+  const modeLoading = Object.fromEntries(LAYER_MODE_ORDER.map((mood) => [
+    mood, mood !== 'wild' && ((!layerFeedbackExclusionsReady && layerFeedbackHydrationRef.current.status === 'loading')
+      || moodRequestStateRef.current.get(buildMoodLaneKey(layerModeScopeKey, visibleCard?.fragrance_id ?? '', mood))?.status === 'loading'),
+  ])) as Record<LayerMood, boolean>;
+  const modeErrors = Object.fromEntries(LAYER_MODE_ORDER.map((mood) => [
+    mood, (!layerFeedbackExclusionsReady ? layerFeedbackHydrationRef.current.error : null)
+      ?? moodRequestStateRef.current.get(buildMoodLaneKey(layerModeScopeKey, visibleCard?.fragrance_id ?? '', mood))?.error ?? null,
+  ])) as Record<LayerMood, string | null>;
   const [layerDebugSource, setLayerDebugSource] = useState<string>('none');
   // Key: `${date}|${context}|${fragranceId}` → OracleAlternate[]
   const alternatesCacheRef = useRef<Map<string, OracleAlternate[]>>(new Map());
@@ -16340,9 +16357,16 @@ const OdaraScreen = ({
 
   visibleCardIdRef.current = visibleCard?.fragrance_id ?? null;
 
-  useEffect(() => {
-    modeErrorsRef.current = modeErrors;
-  }, [modeErrors]);
+  const layerModeViewRef = useRef({ key: '', editable: true });
+  const layerModeViewKey = `${layerModeScopeKey}|${visibleCard?.fragrance_id ?? ''}`;
+  if (layerModeViewRef.current.key !== layerModeViewKey) {
+    layerModeViewRef.current.key = layerModeViewKey;
+    moodSelectionRequestIdRef.current += 1;
+  }
+  useEffect(() => () => {
+    layerModeScopeRef.current = { ...layerModeScopeRef.current, epoch: layerModeScopeRef.current.epoch + 1 };
+    moodSelectionRequestIdRef.current += 1;
+  }, []);
 
   useEffect(() => {
     updateOdaraReloadCrashContext({
@@ -16435,14 +16459,32 @@ const OdaraScreen = ({
     layerIdxByMood: Record<LayerMood, number>;
   }>>({});
 
+  useEffect(() => {
+    moodCacheRef.current.clear();
+    moodInFlightRef.current.clear();
+    moodLaneStackRef.current.clear();
+    moodLaneInFlightRef.current.clear();
+    moodRequestStateRef.current.clear();
+    pendingMoodSelectionRef.current = null;
+    seededHomeLayerLaneKeysRef.current.clear();
+    seededHomeLayerRefreshAttemptedRef.current.clear();
+    setMoodCacheVersion((version) => version + 1);
+  }, [layerModeScopeKey]);
+
+  useEffect(() => {
+    layerFeedbackImmediateExclusionsRef.current = [];
+    signedInMoodCycleMemoryRef.current = {};
+    signedInMoodCycleScopeRef.current = null;
+  }, [isGuestMode, userId]);
+
   const getResolvedMoodLaneEntry = useCallback((
     fragranceId: string | null | undefined,
     mood: LayerMood | null | undefined,
     explicitIndex?: number | null,
   ) => {
-    if (!fragranceId) return null;
+    if (!fragranceId || !layerFeedbackExclusionsReady) return null;
     const resolvedMood = mood ?? 'balance';
-    const moodKey = buildMoodLaneKey(`${selectedDate}|${selectedContext}`, fragranceId, resolvedMood);
+    const moodKey = buildMoodLaneKey(layerModeScopeKey, fragranceId, resolvedMood);
     const stack = readMoodLaneStack(moodKey);
     if (stack.length === 0) {
       return moodCacheRef.current.get(moodKey) ?? null;
@@ -16450,7 +16492,7 @@ const OdaraScreen = ({
     const laneIndex = explicitIndex ?? (signedInLayerIdxByMood[resolvedMood] ?? 0);
     const safeIndex = Math.min(Math.max(laneIndex, 0), stack.length - 1);
     return stack[safeIndex] ?? stack[0] ?? null;
-  }, [readMoodLaneStack, selectedContext, selectedDate, signedInLayerIdxByMood]);
+  }, [readMoodLaneStack, layerModeScopeKey, signedInLayerIdxByMood, layerFeedbackExclusionsReady]);
 
   const commitSignedInQueuedHero = useCallback((card: DisplayCard, detail: FragranceDetail | null | undefined) => {
     if (isGuestMode || card.isHero) {
@@ -16690,7 +16732,7 @@ const OdaraScreen = ({
     return normalizedRows.map((row) => commitSignedInQueuedHero(queueCardToDisplay(row), null));
   }, [commitSignedInQueuedHero]);
 
-  const stateKey = `${selectedDate}:${selectedContext}`;
+  const stateKey = layerModeScopeKey;
 
   // Fetch queue from backend — background only, never blocks hero.
   // GUEST MODE: skip — queue is signed-in only.
@@ -17237,16 +17279,16 @@ const OdaraScreen = ({
           p_limit_per_section: 8,
         });
 
-        if (error) {
+        if (error || !Array.isArray(data)) {
           searchRpcAvailableRef.current = false;
         } else {
           searchRpcAvailableRef.current = true;
-          const rpcResults = (Array.isArray(data) ? data : [])
+          // Successful signed-in search owns alias resolution and ranking.
+          // Raw catalog fallback here would resurrect collapsed alias rows.
+          return data
             .filter((row: any) => row?.section_key === 'fragrances' && row?.fragrance_id)
             .map((row: any) => normalizeOdaraSearchFragranceResult(row, 'search_rpc'))
             .filter((row): row is OdaraSearchFragranceResult => !!row);
-          const fallbackResults = await runFallbackFragranceSearch(normalizedQuery);
-          return mergeOdaraSearchResults(normalizedQuery, rpcResults, fallbackResults);
         }
       } catch {
         searchRpcAvailableRef.current = false;
@@ -17309,11 +17351,14 @@ const OdaraScreen = ({
 
   // Interactive state
   const [wearMode, setWearMode] = useState<WearMode>(() => readStoredWearModePreference());
+  const [wearAcceptanceError, setWearAcceptanceError] = useState<string | null>(null);
   const [selectedMood, setSelectedMood] = useState<LayerMood>('balance');
   const [selectedRatio, setSelectedRatio] = useState('1:1');
   const [layerExpanded, setLayerExpanded] = useState(false);
   const [signedInModeHistory, setSignedInModeHistory] = useState<LocalModeHistoryEntry<LayerMood>[]>([]);
   const [signedInWearModeCollectionItems, setSignedInWearModeCollectionItems] = useState<LayeringEligibilityInput[]>([]);
+  const [signedInWearModeCollectionOwner, setSignedInWearModeCollectionOwner] = useState<string | null>(null);
+  const signedInWearModeCollectionReady = !isGuestMode && !!userId && signedInWearModeCollectionOwner === userId;
   const signedInLayeringEligibility = useMemo(
     () => resolveLayeringEligibility(signedInWearModeCollectionItems),
     [signedInWearModeCollectionItems],
@@ -17333,8 +17378,11 @@ const OdaraScreen = ({
     if (signedInLayerEligibleFragranceIds.size === 0) return true;
     return signedInLayerEligibleFragranceIds.has(fragranceId);
   }, [isGuestMode, signedInLayerEligibleFragranceIds]);
-  const isWearModeLayeringUnlocked = !isGuestMode && signedInLayeringEligibility.isLayeringUnlocked;
+  const isWearModeLayeringUnlocked = signedInWearModeCollectionReady && signedInLayeringEligibility.isLayeringUnlocked;
   const effectiveWearMode: WearMode = isWearModeLayeringUnlocked ? wearMode : 'solo';
+  useEffect(() => {
+    setWearAcceptanceError(null);
+  }, [layerModeScopeKey, visibleCard?.fragrance_id, effectiveWearMode, selectedMood]);
   const signedInModeHistoryRef = useRef<LocalModeHistoryEntry<LayerMood>[]>([]);
   const getBetaSafeLayerMood = useCallback((mood: LayerMood | null | undefined): LayerMood => {
     const normalized = normalizeLayerMoodKey(mood) ?? 'balance';
@@ -17356,19 +17404,21 @@ const OdaraScreen = ({
   }, [isGuestMode]);
 
   useEffect(() => {
+    if (signedInMoodCycleScopeRef.current?.slot !== layerModeScopeKey
+      || signedInMoodCycleScopeRef.current?.anchorId !== visibleCard?.fragrance_id) return;
     persistSignedInMoodCycleMemory(
-      `${selectedDate}|${selectedContext}`,
+      layerModeScopeKey,
       visibleCard?.fragrance_id ?? null,
       betaSafeSignedInMood,
       signedInLayerIdxByMood,
     );
-  }, [betaSafeSignedInMood, persistSignedInMoodCycleMemory, visibleCard?.fragrance_id, selectedDate, selectedContext, signedInLayerIdxByMood]);
+  }, [betaSafeSignedInMood, persistSignedInMoodCycleMemory, visibleCard?.fragrance_id, layerModeScopeKey, signedInLayerIdxByMood]);
 
   useEffect(() => {
-    if (!isWearModeLayeringUnlocked && wearMode !== 'solo') {
+    if (signedInWearModeCollectionReady && !isWearModeLayeringUnlocked && wearMode !== 'solo') {
       setWearMode('solo');
     }
-  }, [isWearModeLayeringUnlocked, wearMode]);
+  }, [signedInWearModeCollectionReady, isWearModeLayeringUnlocked, wearMode]);
 
   useEffect(() => {
     if (!isWearModeLayeringUnlocked) return;
@@ -18075,6 +18125,7 @@ const OdaraScreen = ({
   }, [isGuestMode, userId]);
 
   useEffect(() => {
+    setSignedInWearModeCollectionOwner(null);
     if (isGuestMode || !userId) {
       setSignedInFavoriteByFragranceId((current) => (Object.keys(current).length === 0 ? current : {}));
       setSignedInHeartStateByFragranceId((current) => (Object.keys(current).length === 0 ? current : {}));
@@ -18111,6 +18162,7 @@ const OdaraScreen = ({
           ...item,
           owned: item.collection_status ? undefined : true,
         })));
+        setSignedInWearModeCollectionOwner(userId);
       } catch (error) {
         if (!cancelled) {
           console.error('[Odara] signed-in action-state hydrate failed', error);
@@ -18425,16 +18477,91 @@ const OdaraScreen = ({
     const excluded = new Set<string>();
 
     for (const event of layerFeedbackImmediateExclusionsRef.current) {
-      if (event.anchorId === anchorId) {
+      const isHard = event.feedbackType === 'doesnt_work';
+      const isApplicationSlot = event.wearDate === selectedDate && event.context === selectedContext;
+      if (event.anchorId === anchorId && (isHard || isApplicationSlot)) {
         excluded.add(event.companionId);
       }
-      if (event.feedbackType === 'doesnt_work' && event.companionId === anchorId) {
+      if (isHard && event.companionId === anchorId) {
         excluded.add(event.anchorId);
       }
     }
 
     return Array.from(excluded);
-  }, []);
+  }, [selectedDate, selectedContext]);
+
+  // Acknowledged local observations must be restored before any seed/cache or
+  // fresh recommendation can expose the rejected pair after a reload.
+  const ensureLayerFeedbackExclusionsReady = useCallback(async (retry = false) => {
+    if (isGuestMode) return true;
+    if (!userId) return false;
+    const owner = layerFeedbackHydrationRef.current;
+    if (owner.userId !== userId) return false;
+    if (owner.status === 'ready') return true;
+    if (owner.promise) return owner.promise;
+    if (owner.status === 'error' && !retry) return false;
+    owner.status = 'loading';
+    owner.error = null;
+    const requestedScope = layerModeScopeRef.current;
+    setMoodCacheVersion((version) => version + 1);
+    const pending = readAcknowledgedLayerFeedbackActions(userId).then((actions) => {
+      if (layerFeedbackHydrationRef.current !== owner) return false;
+      const merged = new Map<string, (typeof layerFeedbackImmediateExclusionsRef.current)[number]>();
+      const feedbackKey = (event: (typeof layerFeedbackImmediateExclusionsRef.current)[number]) =>
+        JSON.stringify([event.anchorId, event.companionId, event.feedbackType, event.wearDate, event.context]);
+      for (const action of actions) {
+        const event = { anchorId: action.p_anchor_fragrance_id, companionId: action.p_companion_fragrance_id,
+          feedbackType: action.p_feedback_type, wearDate: action.p_wear_date, context: action.p_context };
+        merged.set(feedbackKey(event), event);
+      }
+      for (const event of layerFeedbackImmediateExclusionsRef.current) {
+        merged.set(feedbackKey(event), event);
+      }
+      layerFeedbackImmediateExclusionsRef.current = [...merged.values()];
+      const adjustedIndices: Partial<Record<LayerMood, number>> = {};
+      const cachedKeys = layerModeScopeRef.current === requestedScope
+        ? new Set([...moodCacheRef.current.keys(), ...moodLaneStackRef.current.keys()])
+        : [];
+      for (const key of cachedKeys) {
+        const modeSeparator = key.lastIndexOf('|');
+        const anchorSeparator = key.lastIndexOf('|', modeSeparator - 1);
+        const anchorId = key.slice(anchorSeparator + 1, modeSeparator);
+        const mood = key.slice(modeSeparator + 1) as LayerMood;
+        const excluded = collectLayerFeedbackImmediateExclusionIds(anchorId);
+        const stack = readMoodLaneStack(key);
+        const remaining = stack.filter((entry) => !excluded.includes(entry.layer_fragrance_id));
+        if (remaining.length === stack.length) continue;
+        const currentIndex = signedInLayerIdxByMoodRef.current[mood] ?? 0;
+        const previous = stack[Math.min(currentIndex, stack.length - 1)];
+        const nextIndex = Math.max(0, remaining.findIndex((entry) => isSameBackendModeEntryIdentity(entry, previous)));
+        writeMoodLaneStack(key, remaining, nextIndex);
+        if (anchorId === visibleCardIdRef.current) adjustedIndices[mood] = nextIndex;
+        updateMoodRequestState(key, remaining.length > 0 ? 'available' : 'unloaded');
+      }
+      if (Object.keys(adjustedIndices).length > 0) {
+        signedInLayerIdxByMoodRef.current = { ...signedInLayerIdxByMoodRef.current, ...adjustedIndices };
+        setSignedInLayerIdxByMood((current) => ({ ...current, ...adjustedIndices }));
+      }
+      owner.status = 'ready';
+      owner.error = null;
+      setMoodCacheVersion((version) => version + 1);
+      return true;
+    }).catch(() => {
+      if (layerFeedbackHydrationRef.current !== owner) return false;
+      owner.status = 'error';
+      owner.error = 'Could not restore saved pairing corrections. Try again.';
+      setMoodCacheVersion((version) => version + 1);
+      return false;
+    }).finally(() => {
+      if (layerFeedbackHydrationRef.current === owner) owner.promise = null;
+    });
+    owner.promise = pending;
+    return pending;
+  }, [isGuestMode, userId, collectLayerFeedbackImmediateExclusionIds, readMoodLaneStack, writeMoodLaneStack, updateMoodRequestState]);
+
+  useEffect(() => {
+    if (!isGuestMode && userId) void ensureLayerFeedbackExclusionsReady();
+  }, [isGuestMode, userId, ensureLayerFeedbackExclusionsReady]);
 
   // Hoisted above lazy mood fetcher and signed-in resolvers to avoid TDZ on
   // `signedInResolvedOracle` (previously declared later in render but read in
@@ -18448,321 +18575,171 @@ const OdaraScreen = ({
       : null;
   }, [isGuestMode, activeOracle, oracle, selectedContext, selectedDate]);
 
-  // ── Lazy per-mood fetcher via get_layer_for_card_mode_v2 (slot-scoped) ──
+  // Each mode owns its request and exclusions. Other modes can resolve in parallel.
   const fetchMoodForCard = useCallback(async (
     fragranceId: string,
     mood: LayerMood,
     isRetry = false,
     extraExcludeIds: string[] = [],
   ) => {
-    if (isGuestMode) {
-      odaraDebugLog('[Odara][Guest] mood fetch skipped (read-only)', { mood, fragranceId });
+    if (isGuestMode || !userId || mood === 'wild') return null;
+    const moodKey = buildMoodLaneKey(layerModeScopeKey, fragranceId, mood);
+    const capturedEpoch = layerModeScopeRef.current.epoch;
+    if (!await ensureLayerFeedbackExclusionsReady(isRetry)) {
+      if (layerModeScopeRef.current.key === layerModeScopeKey && layerModeScopeRef.current.epoch === capturedEpoch) {
+        updateMoodRequestState(moodKey, 'error', layerFeedbackHydrationRef.current.error);
+      }
       return null;
     }
-    const slotPrefix = `${selectedDate}|${selectedContext}`;
-    const moodKey = buildMoodLaneKey(slotPrefix, fragranceId, mood);
-
-    // Keep exclusion scoped to this mood lane. The top-level oracle layer is
-    // the seeded balance candidate, so do not exclude it from balance itself.
-    // Cross-mode diversity is scoped to this card identity (slot + anchor
-    // fragrance) instead of the global active oracle layer so queued/promoted
-    // cards exclude their own already-loaded companions.
-    const waitForPriorMoodRequests = async () => {
-      const targetMoodIndex = LAYER_MODE_ORDER.indexOf(mood);
-      if (targetMoodIndex <= 0) return;
-
-      const waits: Promise<unknown>[] = [];
-      for (const priorMood of LAYER_MODE_ORDER.slice(0, targetMoodIndex)) {
-        const priorMoodKey = buildMoodLaneKey(slotPrefix, fragranceId, priorMood);
-        const priorMoodFetch = moodInFlightRef.current.get(priorMoodKey);
-        const priorLaneFetch = moodLaneInFlightRef.current.get(priorMoodKey);
-        const shouldWait = shouldWaitForPriorLayerModeRequest({
-          resolvedCandidateCount: readMoodLaneStack(priorMoodKey).length,
-          hasMoodRequestInFlight: !!priorMoodFetch,
-          hasLaneRequestInFlight: !!priorLaneFetch,
-        });
-        if (!shouldWait) continue;
-        if (priorMoodFetch) waits.push(priorMoodFetch.catch(() => null));
-        if (priorLaneFetch) waits.push(priorLaneFetch.catch(() => []));
-      }
-      if (waits.length > 0) await Promise.all(waits);
-    };
-
-    const collectExcludeIds = () => {
-      const excludeIds = collectSameCardModeCompanionExclusionIds({
-        slotPrefix,
-        fragranceId,
-        targetMood: mood,
-        moodOrder: LAYER_MODE_ORDER,
-        buildMoodLaneKey,
-        readMoodLaneStack,
-        extraExcludeIds,
-      });
-      for (const feedbackExcludedId of collectLayerFeedbackImmediateExclusionIds(fragranceId)) {
-        if (!excludeIds.includes(feedbackExcludedId)) {
-          excludeIds.push(feedbackExcludedId);
-        }
-      }
-      for (const existing of readMoodLaneStack(moodKey)) {
-        if (existing?.layer_fragrance_id && !excludeIds.includes(existing.layer_fragrance_id)) {
-          excludeIds.push(existing.layer_fragrance_id);
-        }
-      }
-      return excludeIds;
-    };
-
-    await waitForPriorMoodRequests();
-    const excludeIds = collectExcludeIds();
-
-    const cached = moodCacheRef.current.get(moodKey);
+    if (layerModeScopeRef.current.key !== layerModeScopeKey || layerModeScopeRef.current.epoch !== capturedEpoch) return null;
+    const excludeIds = collectLayerModeExclusionIds({
+      cycleExcludeIds: extraExcludeIds,
+      feedbackExcludeIds: collectLayerFeedbackImmediateExclusionIds(fragranceId),
+    });
+    const allowed = (entry: BackendModeEntry | null | undefined) => !!entry?.layer_fragrance_id
+      && entry.layer_fragrance_id !== fragranceId
+      && !excludeIds.includes(entry.layer_fragrance_id)
+      && isLayerCompanionInCurrentWardrobe(entry.layer_fragrance_id);
     const hasSeededHomeLayer = seededHomeLayerLaneKeysRef.current.has(moodKey);
-    if (cached !== undefined && !isRetry && !hasSeededHomeLayer) {
-      if (
-        !cached.layer_fragrance_id
-        || (
-          !excludeIds.includes(cached.layer_fragrance_id)
-          && isLayerCompanionInCurrentWardrobe(cached.layer_fragrance_id)
-        )
-      ) {
-        odaraDebugLog('[Odara] mood cache hit', moodKey);
-        return cached;
-      }
+    const cached = moodCacheRef.current.get(moodKey);
+    if (!isRetry && !hasSeededHomeLayer && allowed(cached)) return cached!;
+    if (!isRetry && !hasSeededHomeLayer && moodRequestStateRef.current.get(moodKey)?.status === 'no-match') return null;
 
-      const prunedStack = readMoodLaneStack(moodKey)
-        .filter((entry) => (
-          entry?.layer_fragrance_id
-          && !excludeIds.includes(entry.layer_fragrance_id)
-          && isLayerCompanionInCurrentWardrobe(entry.layer_fragrance_id)
-        ));
-      if (prunedStack.length > 0) {
-        moodLaneStackRef.current.set(moodKey, prunedStack);
-        moodCacheRef.current.set(moodKey, prunedStack[0]);
-        setMoodCacheVersion((version) => version + 1);
-        odaraDebugLog('[Odara] mood cache hit pruned excluded companion', moodKey, cached.layer_name);
-        return prunedStack[0];
-      }
-
-      moodLaneStackRef.current.delete(moodKey);
-      moodCacheRef.current.delete(moodKey);
-      odaraDebugLog('[Odara] mood cache invalidated excluded companion', moodKey, cached.layer_name);
-    }
-
-    // In-flight dedupe: reuse pending promise for same key
+    // Same-lane retries share a pending request; unrelated lanes never wait.
     const inFlight = moodInFlightRef.current.get(moodKey);
-    if (inFlight && !isRetry) {
-      odaraDebugLog('[Odara] mood in-flight reuse', moodKey);
-      return inFlight;
-    }
+    if (inFlight) return inFlight;
 
-    odaraDebugLog('[Odara] mood cache miss', moodKey, isRetry ? '(retry)' : '');
-
-    // Capture slot at launch for stale guard
-    const capturedSlot = stateKey;
-    const preserveExhaustedLayerFallback = isRetry
-      && isExhaustedLayerPoolError(modeErrorsRef.current[mood]);
-    const restoreExhaustedLayerFallback = (retryFailed = false) => {
-      if (!preserveExhaustedLayerFallback) return;
-      setModeErrors(prev => ({
-        ...prev,
-        [mood]: retryFailed
-          ? EXHAUSTED_LAYER_POOL_RETRY_FAILED_MESSAGE
-          : EXHAUSTED_LAYER_POOL_MESSAGE,
-      }));
+    const priorError = moodRequestStateRef.current.get(moodKey)?.error;
+    const preserveExhaustedLayerFallback = isRetry && isExhaustedLayerPoolError(priorError);
+    const isCurrentScope = () => layerModeScopeRef.current.key === layerModeScopeKey
+      && layerModeScopeRef.current.epoch === capturedEpoch;
+    const finishEmpty = () => {
+      // An exhausted cycle keeps its current candidate. An initial empty lookup
+      // supersedes a fast home seed and persists as a real no-match state.
+      const feedbackExcludedIds = collectLayerFeedbackImmediateExclusionIds(fragranceId);
+      const hasCandidate = readMoodLaneStack(moodKey).some((entry) => entry.layer_fragrance_id
+        && entry.layer_fragrance_id !== fragranceId
+        && !feedbackExcludedIds.includes(entry.layer_fragrance_id)
+        && isLayerCompanionInCurrentWardrobe(entry.layer_fragrance_id));
+      if (hasSeededHomeLayer) {
+        writeMoodLaneStack(moodKey, []);
+        seededHomeLayerLaneKeysRef.current.delete(moodKey);
+      }
+      updateMoodRequestState(moodKey, hasCandidate && !hasSeededHomeLayer ? 'available' : 'no-match',
+        preserveExhaustedLayerFallback ? EXHAUSTED_LAYER_POOL_MESSAGE : null);
     };
-
-    const fetchPromise = (async (): Promise<BackendModeEntry | null> => {
+    updateMoodRequestState(moodKey, 'loading');
+    const fetchPromise = Promise.resolve().then(async (): Promise<BackendModeEntry | null> => {
+      const isCurrentRequest = () => isCurrentScope()
+        && ownsLayerModeRequest(moodInFlightRef.current, moodKey, fetchPromise);
       try {
-        odaraDebugLog('[Odara] lazy mood fetch start', mood, fragranceId, 'slot', capturedSlot);
-        setModeLoading(prev => ({ ...prev, [mood]: true }));
-        setModeErrors(prev => ({ ...prev, [mood]: null }));
-        setLayerDebugSource(`rpc:${mood}…`);
+        if (!isCurrentRequest()) return null;
         const { data, error } = await odaraSupabase.rpc('get_layer_for_card_mode_v2' as any, {
           p_user: userId,
           p_fragrance_id: fragranceId,
           p_context: selectedContext,
           p_temperature: resolvedTemperature,
-          p_brand: 'Alexandria Fragrances',
+          p_brand: null,
           p_wear_date: selectedDate,
           p_mode: mood,
           p_exclude_fragrance_ids: excludeIds.length > 0 ? excludeIds : undefined,
         });
-
-        if (activeSlotRef.current !== capturedSlot) {
-          odaraDebugLog('[Odara] ignoring stale mood result for old slot', capturedSlot, '→ current', activeSlotRef.current);
-          return null;
-        }
-
-        if (error) {
-          console.error('[Odara] lazy mood fetch fail', mood, error.message);
-          // Fallback: if the home payload pre-seeded this mood block, hydrate
-          // from there instead of surfacing a hard error to the user. This
-          // keeps mode buttons functional even when the per-mode RPC is
-          // unavailable on the backend.
-          const hp: any = signedInResolvedOracle ?? {};
-          const heroIdHp = hp?.today_pick?.fragrance_id ?? null;
-          const seed: any = heroIdHp === fragranceId
-            ? getNormalizedLayerModeBlock(hp?.layer_modes ?? null, mood)
-            : null;
-          let fbEntry = modeValueToBackendModeEntry(seed, mood);
-          if (
-            fbEntry?.layer_fragrance_id
-            && (
-              excludeIds.includes(fbEntry.layer_fragrance_id)
-              || !isLayerCompanionInCurrentWardrobe(fbEntry.layer_fragrance_id)
-            )
-          ) {
-            fbEntry = null;
-          }
-          if (fbEntry) {
-            if (!isRetry) {
-              const seededStack = appendUniqueBackendModeEntries(readMoodLaneStack(moodKey), [fbEntry]);
-              moodLaneStackRef.current.set(moodKey, seededStack);
-            }
-            moodCacheRef.current.set(moodKey, fbEntry);
-            setModeErrors(prev => ({ ...prev, [mood]: null }));
-            setLayerDebugSource(`fallback:${mood}`);
-            setModeLoading(prev => ({ ...prev, [mood]: false }));
-            setMoodCacheVersion(v => v + 1);
-            odaraDebugLog('[Odara] mood RPC failed → seeded from home payload', mood);
-            return fbEntry;
-          }
-          if (preserveExhaustedLayerFallback) {
-            restoreExhaustedLayerFallback(true);
-          } else {
-            setModeErrors(prev => ({ ...prev, [mood]: error.message }));
-          }
-          setLayerDebugSource(`err:${error.message}`);
-          setModeLoading(prev => ({ ...prev, [mood]: false }));
-          setMoodCacheVersion(v => v + 1);
-          return null;
-        }
-
+        if (!isCurrentRequest()) return null;
+        if (error) throw error;
         const row = Array.isArray(data) ? data[0] : data;
-        if (!row || !row.layer_fragrance_id) {
-          // Empty result — no layer available for this mode. Not an error, just empty.
-          restoreExhaustedLayerFallback(false);
-          setLayerDebugSource(`rpc:${mood}(empty)`);
-          setModeLoading(prev => ({ ...prev, [mood]: false }));
-          setMoodCacheVersion(v => v + 1);
-          return null;
-        }
-
         const entry = modeValueToBackendModeEntry(row, mood);
-        if (!entry) {
-          restoreExhaustedLayerFallback(false);
-          setLayerDebugSource(`rpc:${mood}(empty)`);
-          setModeLoading(prev => ({ ...prev, [mood]: false }));
-          setMoodCacheVersion(v => v + 1);
-          return null;
-        }
-        if (entry.layer_fragrance_id && !isLayerCompanionInCurrentWardrobe(entry.layer_fragrance_id)) {
-          restoreExhaustedLayerFallback(false);
-          setLayerDebugSource(`rpc:${mood}(ineligible)`);
-          setModeLoading(prev => ({ ...prev, [mood]: false }));
-          setMoodCacheVersion(v => v + 1);
+        if (!allowed(entry)) {
+          finishEmpty();
           return null;
         }
 
-        // The dated RPC owns identity. Commit it immediately; the existing
-        // visible-layer detail effect hydrates notes, imagery, and optional
-        // intelligence afterward without delaying the mode switch.
+        // The dated RPC owns identity; optional detail enrichment follows later.
         if (hasSeededHomeLayer) {
           writeMoodLaneStack(moodKey, [entry], 0);
           seededHomeLayerLaneKeysRef.current.delete(moodKey);
         } else if (!isRetry) {
-          const nextStack = appendUniqueBackendModeEntries(readMoodLaneStack(moodKey), [entry]);
-          moodLaneStackRef.current.set(moodKey, nextStack);
+          writeMoodLaneStack(moodKey, appendUniqueBackendModeEntries(readMoodLaneStack(moodKey), [entry]));
         }
         moodCacheRef.current.set(moodKey, entry);
-        odaraDebugLog('[Odara] lazy mood fetch success', mood, entry.layer_name, 'slot', capturedSlot);
-        setLayerDebugSource(`rpc:${mood}`);
-        setModeLoading(prev => ({ ...prev, [mood]: false }));
-        setMoodCacheVersion(v => v + 1);
+        updateMoodRequestState(moodKey, 'available');
+        if (visibleCardIdRef.current === fragranceId) setLayerDebugSource(`rpc:${mood}`);
         return entry;
-      } catch (e: any) {
-        if (activeSlotRef.current !== capturedSlot) {
-          odaraDebugLog('[Odara] ignoring stale mood error for old slot', capturedSlot);
-          return null;
-        }
-        if (preserveExhaustedLayerFallback) {
-          restoreExhaustedLayerFallback(true);
-        } else {
-          setModeErrors(prev => ({ ...prev, [mood]: e?.message ?? 'Fetch failed' }));
-        }
-        setLayerDebugSource(`err:${e?.message}`);
-        setModeLoading(prev => ({ ...prev, [mood]: false }));
-        setMoodCacheVersion(v => v + 1);
+      } catch (error: unknown) {
+        if (!isCurrentRequest()) return null;
+        const message = error instanceof Error ? error.message
+          : (error as { message?: string })?.message ?? 'Could not load this mode. Try again.';
+        updateMoodRequestState(moodKey, 'error', preserveExhaustedLayerFallback
+          ? EXHAUSTED_LAYER_POOL_RETRY_FAILED_MESSAGE : message);
         return null;
       } finally {
-        moodInFlightRef.current.delete(moodKey);
+        if (ownsLayerModeRequest(moodInFlightRef.current, moodKey, fetchPromise)) {
+          moodInFlightRef.current.delete(moodKey);
+        }
       }
-    })();
-
+    });
     moodInFlightRef.current.set(moodKey, fetchPromise);
     return fetchPromise;
-  }, [userId, selectedContext, selectedDate, resolvedTemperature, signedInResolvedOracle, stateKey, isGuestMode, readMoodLaneStack, writeMoodLaneStack, collectLayerFeedbackImmediateExclusionIds, isLayerCompanionInCurrentWardrobe]);
+  }, [userId, selectedContext, selectedDate, resolvedTemperature, layerModeScopeKey, isGuestMode,
+    readMoodLaneStack, writeMoodLaneStack, updateMoodRequestState,
+    collectLayerFeedbackImmediateExclusionIds, isLayerCompanionInCurrentWardrobe, ensureLayerFeedbackExclusionsReady]);
 
   const ensureMoodLaneDepth = useCallback(async (
     fragranceId: string,
     mood: LayerMood,
     targetIndex: number,
     extraExcludeIds: string[] = [],
+    retryEmpty = false,
   ) => {
-    if (isGuestMode) return [];
-
-    const slotPrefix = `${selectedDate}|${selectedContext}`;
-    const moodKey = buildMoodLaneKey(slotPrefix, fragranceId, mood);
-    let currentStack = readMoodLaneStack(moodKey);
-    if (currentStack.length > targetIndex) {
-      return currentStack;
+    if (isGuestMode || mood === 'wild') return [];
+    const moodKey = buildMoodLaneKey(layerModeScopeKey, fragranceId, mood);
+    const capturedEpoch = layerModeScopeRef.current.epoch;
+    const isCurrentScope = () => layerModeScopeRef.current.key === layerModeScopeKey
+      && layerModeScopeRef.current.epoch === capturedEpoch;
+    if (!await ensureLayerFeedbackExclusionsReady(retryEmpty) || !isCurrentScope()) return [];
+    if (seededHomeLayerLaneKeysRef.current.has(moodKey)) {
+      await fetchMoodForCard(fragranceId, mood, false, extraExcludeIds);
+      if (!isCurrentScope()) return [];
     }
-
+    if (readMoodLaneStack(moodKey).length > targetIndex) return readMoodLaneStack(moodKey);
     const existingInFlight = moodLaneInFlightRef.current.get(moodKey);
     if (existingInFlight) {
-      const resolvedStack = await existingInFlight;
-      if (resolvedStack.length > targetIndex) {
-        return resolvedStack;
-      }
-      currentStack = resolvedStack;
+      const stack = await existingInFlight;
+      if (!isCurrentScope()) return [];
+      if (stack.length > targetIndex) return stack;
     }
-
-    const lanePromise = (async () => {
+    const lanePromise = Promise.resolve().then(async () => {
       let nextStack = [...readMoodLaneStack(moodKey)];
-
-      while (nextStack.length <= targetIndex) {
+      const isCurrentRequest = () => isCurrentScope()
+        && ownsLayerModeRequest(moodLaneInFlightRef.current, moodKey, lanePromise);
+      while (nextStack.length <= targetIndex && isCurrentRequest()) {
         const excludeIds = Array.from(new Set([
           ...extraExcludeIds,
           ...nextStack.map((entry) => entry.layer_fragrance_id).filter(Boolean),
         ]));
-        const nextEntry = await fetchMoodForCard(
-          fragranceId,
-          mood,
-          nextStack.length > 0,
-          excludeIds,
-        );
+        const nextEntry = await fetchMoodForCard(fragranceId, mood, retryEmpty || nextStack.length > 0, excludeIds);
+        if (!isCurrentRequest()) return [];
         if (!nextEntry) break;
-
-        const appendedStack = appendUniqueBackendModeEntries(nextStack, [nextEntry]);
-        if (appendedStack.length === nextStack.length) break;
-        nextStack = appendedStack;
-        moodLaneStackRef.current.set(moodKey, nextStack);
-        const safeIndex = Math.min(targetIndex, nextStack.length - 1);
-        moodCacheRef.current.set(moodKey, nextStack[safeIndex] ?? nextStack[0]);
+        const appended = appendUniqueBackendModeEntries(nextStack, [nextEntry]);
+        if (appended.length === nextStack.length) break;
+        nextStack = appended;
+        // Warm only this lane. The selected index is committed by the latest
+        // user intent, never by completion order of background requests.
+        writeMoodLaneStack(moodKey, nextStack, signedInLayerIdxByMoodRef.current[mood] ?? 0);
         setMoodCacheVersion((version) => version + 1);
       }
-
-      return nextStack;
-    })();
-
+      return isCurrentRequest() ? nextStack : [];
+    });
     moodLaneInFlightRef.current.set(moodKey, lanePromise);
     try {
       return await lanePromise;
     } finally {
-      moodLaneInFlightRef.current.delete(moodKey);
+      if (ownsLayerModeRequest(moodLaneInFlightRef.current, moodKey, lanePromise)) {
+        moodLaneInFlightRef.current.delete(moodKey);
+      }
     }
-  }, [isGuestMode, selectedDate, selectedContext, readMoodLaneStack, fetchMoodForCard]);
+  }, [isGuestMode, layerModeScopeKey, readMoodLaneStack, writeMoodLaneStack, fetchMoodForCard, ensureLayerFeedbackExclusionsReady]);
 
-  const resolveAlternatesForCard = useCallback(async (card: DisplayCard) => {
+  const resolveAlternatesForCard = useCallback(async (card: Pick<DisplayCard, 'fragrance_id'>) => {
     // GUEST MODE: source alternates directly from raw payload — no signed-in RPC.
     // Null fragrance_id is valid (pending_catalog) — keep the row visible, only id-dependent actions are gated.
     if (isGuestMode) {
@@ -18963,10 +18940,10 @@ const OdaraScreen = ({
     }
   }, [clearLockedSelection, getBetaSafeLayerMood, resolveActiveSignedInDefaultMood, setLockState]);
 
-  const primeSignedInPreviewTopCard = useCallback(async (heroCard: DisplayCard) => {
+  const primeSignedInPreviewTopCard = useCallback(async (fragranceId: string) => {
     const [prefetchedAlternates] = await Promise.all([
-      resolveAlternatesForCard(heroCard),
-      fetchMoodForCard(heroCard.fragrance_id, 'balance'),
+      resolveAlternatesForCard({ fragrance_id: fragranceId }),
+      fetchMoodForCard(fragranceId, 'balance'),
     ]);
     return prefetchedAlternates;
   }, [resolveAlternatesForCard, fetchMoodForCard]);
@@ -19003,7 +18980,7 @@ const OdaraScreen = ({
 
     if (decision?.visibleCard) {
       const prefetchedAlternates = decision.source === 'manual' && decision.forcedLayerCarryCard === null
-        ? await primeSignedInPreviewTopCard(decision.visibleCard)
+        ? await primeSignedInPreviewTopCard(decision.visibleCard.fragrance_id)
         : await resolveAlternatesForCard(decision.visibleCard);
       if (activeSlotRef.current !== capturedSlot) return true;
       setCurrentCardAlternates(prefetchedAlternates);
@@ -19037,6 +19014,7 @@ const OdaraScreen = ({
       return;
     }
 
+    const requestId = ++searchPreviewRequestIdRef.current;
     const current = signedInDayStateMapRef.current[currentDayStateKey] ?? createDefaultSignedInDayState();
     const isActiveTop = current.manualHeroCard?.fragrance_id === result.fragrance_id;
     const isActiveLayer = current.manualLayerCard?.fragrance_id === result.fragrance_id;
@@ -19055,15 +19033,26 @@ const OdaraScreen = ({
     }
 
     const capturedSlot = stateKey;
+    const capturedEpoch = layerModeScopeRef.current.epoch;
+    const isCurrent = () => activeSlotRef.current === capturedSlot
+      && layerModeScopeRef.current.epoch === capturedEpoch
+      && searchPreviewRequestIdRef.current === requestId;
     setSearchAddPendingFragranceId(result.fragrance_id);
 
     try {
-      const detail = await fetchFragranceDetail(result.fragrance_id);
+      // Both reads use the canonical search-result identity. Enrichment does
+      // not choose the recommendation; still wait for it before rendering.
+      const [detail, primedAlternates] = await Promise.all([
+        fetchFragranceDetail(result.fragrance_id),
+        !isActiveTop && !current.manualHeroCard
+          ? primeSignedInPreviewTopCard(result.fragrance_id)
+          : Promise.resolve(null),
+      ]);
       const resolvedCard = resolveDisplayCardWithDetails(
         searchResultToDisplayCard(result),
         detail,
       );
-      if (activeSlotRef.current !== capturedSlot) return;
+      if (!isCurrent()) return;
 
       if (!current.manualHeroCard && !current.manualLayerCard) {
         captureSignedInSearchPreviewSnapshot(currentDayStateKey);
@@ -19097,7 +19086,7 @@ const OdaraScreen = ({
           manualHeroCard: resolvedCard,
           manualLayerCard: null,
         };
-        prefetchedAlternates = await primeSignedInPreviewTopCard(resolvedCard);
+        prefetchedAlternates = primedAlternates;
         feedbackText = 'Added as top';
       } else {
         nextDayState = {
@@ -19108,12 +19097,12 @@ const OdaraScreen = ({
         feedbackText = 'Added as layer';
       }
 
-      if (activeSlotRef.current !== capturedSlot) return;
+      if (!isCurrent()) return;
 
       const decision = resolveSearchPreviewDecision(nextDayState);
       if (!prefetchedAlternates && decision?.visibleCard) {
         prefetchedAlternates = await resolveAlternatesForCard(decision.visibleCard);
-        if (activeSlotRef.current !== capturedSlot) return;
+        if (!isCurrent()) return;
       }
 
       updateSignedInDayState(currentDayStateKey, () => nextDayState);
@@ -19121,9 +19110,11 @@ const OdaraScreen = ({
       showSearchFeedback(result.fragrance_id, feedbackText);
       haptic('success');
     } finally {
-      setSearchAddPendingFragranceId((currentPending) => (
-        currentPending === result.fragrance_id ? null : currentPending
-      ));
+      if (searchPreviewRequestIdRef.current === requestId) {
+        setSearchAddPendingFragranceId((currentPending) => (
+          currentPending === result.fragrance_id ? null : currentPending
+        ));
+      }
     }
   }, [
     applySignedInSearchPreviewDecision,
@@ -19157,10 +19148,18 @@ const OdaraScreen = ({
     }
 
     const capturedSlot = stateKey;
+    const requestId = ++searchPreviewRequestIdRef.current;
+    const capturedEpoch = layerModeScopeRef.current.epoch;
+    const isCurrent = () => activeSlotRef.current === capturedSlot
+      && layerModeScopeRef.current.epoch === capturedEpoch
+      && searchPreviewRequestIdRef.current === requestId;
     const current = signedInDayStateMapRef.current[currentDayStateKey] ?? createDefaultSignedInDayState();
-    const detailHydration = await fetchFragranceDetail(anchorCard.fragrance_id);
+    const [detailHydration, prefetchedAlternates] = await Promise.all([
+      fetchFragranceDetail(anchorCard.fragrance_id),
+      primeSignedInPreviewTopCard(anchorCard.fragrance_id),
+    ]);
     const resolvedCard = resolveDisplayCardWithDetails(anchorCard, detailHydration);
-    if (activeSlotRef.current !== capturedSlot) return;
+    if (!isCurrent()) return;
 
     if (!current.manualHeroCard && !current.manualLayerCard) {
       captureSignedInSearchPreviewSnapshot(currentDayStateKey);
@@ -19179,9 +19178,6 @@ const OdaraScreen = ({
       lockedMood: 'balance',
       lockedPromotedAltId: null,
     };
-
-    const prefetchedAlternates = await primeSignedInPreviewTopCard(resolvedCard);
-    if (activeSlotRef.current !== capturedSlot) return;
 
     const decision = resolveSearchPreviewDecision(nextDayState);
     updateSignedInDayState(currentDayStateKey, () => nextDayState);
@@ -19208,12 +19204,6 @@ const OdaraScreen = ({
   useEffect(() => {
     if (prevSlotRef.current === stateKey) return; // same slot, no-op
     const oldSlot = prevSlotRef.current;
-    persistSignedInMoodCycleMemory(
-      oldSlot,
-      visibleCard?.fragrance_id ?? null,
-      betaSafeSignedInMood,
-      signedInLayerIdxByMood,
-    );
     prevSlotRef.current = stateKey;
 
     odaraDebugLog('[Odara] slot change -> clearing ALL state', oldSlot, '→', stateKey);
@@ -19252,8 +19242,6 @@ const OdaraScreen = ({
     setSignedInLayerIdxByMood({ balance: 0, bold: 0, smooth: 0, wild: 0 });
     setSignedInForcedLayerCarryCard(null);
     setSignedInResolvedDayDecisionSource('oracle');
-    setModeLoading({ balance: false, bold: false, smooth: false, wild: false });
-    setModeErrors({ balance: null, bold: null, smooth: null, wild: null });
     moodCacheRef.current.clear();
     moodInFlightRef.current.clear();
     moodLaneStackRef.current.clear();
@@ -19315,13 +19303,6 @@ const OdaraScreen = ({
     setLayerExpanded((current) => (current ? false : current));
     setCurrentCardAlternates((current) => (current.length === 0 ? current : []));
     setCurrentCardAlternatesOwnerId((current) => (current === null ? current : null));
-    setModeLoading((current) => (
-      areSameModeLoadingMap(current, DEFAULT_MODE_LOADING_STATE) ? current : DEFAULT_MODE_LOADING_STATE
-    ));
-    setModeErrors((current) => (
-      areSameModeErrorMap(current, DEFAULT_MODE_ERROR_STATE) ? current : DEFAULT_MODE_ERROR_STATE
-    ));
-
     // 2) Set oracle
     setActiveOracle((current) => (current === oracle ? current : oracle));
 
@@ -19350,13 +19331,13 @@ const OdaraScreen = ({
     const initialForcedLayerCarryCard = resolvedDayDecision.forcedLayerCarryCard;
     const initialMood: LayerMood = resolvedDayDecision.selectedMood;
     const initialAnchorId = initialVisibleCard?.fragrance_id ?? oracle.today_pick?.fragrance_id ?? null;
-    const moodCycleMemoryKey = buildSignedInMoodCycleMemoryKey(capturedSlot, initialAnchorId);
+    const moodCycleMemoryKey = buildSignedInMoodCycleMemoryKey(layerModeScopeKey, initialAnchorId);
     const storedMoodCycleState = initialAnchorId
       ? (signedInMoodCycleMemoryRef.current[moodCycleMemoryKey] ?? null)
       : null;
     const previousMoodCycleScope = signedInMoodCycleScopeRef.current;
     const shouldResetSignedInMoodCycleState =
-      previousMoodCycleScope?.slot !== capturedSlot
+      previousMoodCycleScope?.slot !== layerModeScopeKey
       || previousMoodCycleScope?.anchorId !== initialAnchorId;
 
     if (shouldResetSignedInMoodCycleState) {
@@ -19367,7 +19348,7 @@ const OdaraScreen = ({
         areSameLayerIndexMap(current, restoredLayerIdxByMood) ? current : restoredLayerIdxByMood
       ));
     }
-    signedInMoodCycleScopeRef.current = { slot: capturedSlot, anchorId: initialAnchorId };
+    signedInMoodCycleScopeRef.current = { slot: layerModeScopeKey, anchorId: initialAnchorId };
 
     if (oracle.today_pick) {
       setVisibleCard((current) => (
@@ -19384,7 +19365,7 @@ const OdaraScreen = ({
       ));
 
       // 4) Pre-seed mood cache from normalized payload for hero card
-      const slotPfx = `${selectedDate}|${selectedContext}`;
+      const slotPfx = layerModeScopeKey;
       const heroId = oracle.today_pick.fragrance_id;
 
       // 4a) Seed every mode block only when layer_modes are actually present.
@@ -19399,9 +19380,12 @@ const OdaraScreen = ({
                 ? modeData.layers.map((layer: any) => modeValueToBackendModeEntry(layer, mood))
                 : [modeValueToBackendModeEntry(modeData, mood)],
             );
-            if (seededEntries.length > 0) {
+            const seededKey = buildMoodLaneKey(slotPfx, heroId, mood);
+            if (seededEntries.length > 0 && !moodRequestStateRef.current.has(seededKey)
+              && readMoodLaneStack(seededKey).length === 0) {
+              seededHomeLayerLaneKeysRef.current.add(seededKey);
               writeMoodLaneStack(
-                buildMoodLaneKey(slotPfx, heroId, mood),
+                seededKey,
                 seededEntries,
                 shouldResetSignedInMoodCycleState
                   ? (storedMoodCycleState?.layerIdxByMood?.[mood] ?? 0)
@@ -19416,7 +19400,8 @@ const OdaraScreen = ({
       // 4b) GUARANTEE balance is seeded — fall back to normalized.seededBalanceLayer
       // (which already prefers payload.layer → oracle_layer → seeded_balance_mode → layer_modes.balance)
       const balanceCacheKey = `${slotPfx}|${heroId}|balance`;
-      if (!moodCacheRef.current.has(balanceCacheKey) && normalized.seededBalanceLayer?.fragranceId) {
+      if (!moodCacheRef.current.has(balanceCacheKey) && !moodRequestStateRef.current.has(balanceCacheKey)
+        && normalized.seededBalanceLayer?.fragranceId) {
         const sb = normalized.seededBalanceLayer;
         const balanceEntry = modeValueToBackendModeEntry({
           fragrance_id: sb.fragranceId,
@@ -19449,7 +19434,11 @@ const OdaraScreen = ({
               ? (storedMoodCycleState?.layerIdxByMood?.balance ?? 0)
               : (signedInLayerIdxByMoodRef.current.balance ?? 0),
           );
-          seededHomeLayerLaneKeysRef.current.add(balanceCacheKey);
+          if (sb.isAuthoritativeBalance) {
+            updateMoodRequestState(balanceCacheKey, 'available');
+          } else {
+            seededHomeLayerLaneKeysRef.current.add(balanceCacheKey);
+          }
           odaraDebugLog('[Odara] pre-seeded balance from normalized.seededBalanceLayer', balanceEntry.layer_name);
         }
       }
@@ -19511,7 +19500,7 @@ const OdaraScreen = ({
       setQueuePointer((current) => (current === 0 ? current : 0));
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [oracle, stateKey, currentDayStateKey, previousDayStateKey, queueRowsToDisplay, isGuestMode, signedInResolvedMemoryReady]);
+  }, [oracle, stateKey, layerModeScopeKey, currentDayStateKey, previousDayStateKey, queueRowsToDisplay, isGuestMode, signedInResolvedMemoryReady]);
 
   // No eager mode-stack fetch on first paint. Full mode data is loaded only
   // from deferred payloads or user-driven lazy hydration.
@@ -19519,6 +19508,10 @@ const OdaraScreen = ({
   // `signedInResolvedOracle` hoisted earlier (see fetchMoodForCard region) to
   // avoid TDZ during useCallback dep evaluation.
   const v6Payload: any = (signedInResolvedOracle as any)?.__v6 ?? null;
+  const plannedLayer = weeklyPlannerReadState?.layer;
+  const plannedBalanceIssue = signedInResolvedDayDecisionSource === 'oracle' && plannedLayer
+    && plannedLayer.anchorId === visibleCard?.fragrance_id && plannedLayer.status !== 'available'
+    ? plannedLayer.status : null;
 
   useEffect(() => {
     if (
@@ -19526,23 +19519,29 @@ const OdaraScreen = ({
       || effectiveWearMode !== 'layered'
       || signedInResolvedDayDecisionSource !== 'oracle'
       || !visibleCard?.fragrance_id
+      || !layerFeedbackExclusionsReady
     ) {
       return;
     }
 
     const mood = betaSafeSignedInMood;
+    if (mood === 'balance' && plannedBalanceIssue) return;
     const moodKey = buildMoodLaneKey(
-      `${selectedDate}|${selectedContext}`,
+      layerModeScopeKey,
       visibleCard.fragrance_id,
       mood,
     );
-    if (!seededHomeLayerLaneKeysRef.current.has(moodKey)) return;
-    if (seededHomeLayerRefreshAttemptedRef.current.has(moodKey)) return;
-    seededHomeLayerRefreshAttemptedRef.current.add(moodKey);
+    if (seededHomeLayerLaneKeysRef.current.has(moodKey)) {
+      if (seededHomeLayerRefreshAttemptedRef.current.has(moodKey)) return;
+      seededHomeLayerRefreshAttemptedRef.current.add(moodKey);
+    } else {
+      // A new immediate correction can make a previously valid dated result stale.
+      const exclusions = collectLayerFeedbackImmediateExclusionIds(visibleCard.fragrance_id);
+      const cachedId = moodCacheRef.current.get(moodKey)?.layer_fragrance_id;
+      if (!cachedId || !exclusions.includes(cachedId)
+        || moodRequestStateRef.current.get(moodKey)?.status !== 'available') return;
+    }
 
-    // The v7 home layer is a fast first-paint seed. Once Layered is opened,
-    // replace that seed with the dated backend mode identity while keeping the
-    // seed mounted until the request succeeds.
     void fetchMoodForCard(visibleCard.fragrance_id, mood);
   }, [
     isGuestMode,
@@ -19552,8 +19551,12 @@ const OdaraScreen = ({
     betaSafeSignedInMood,
     selectedDate,
     selectedContext,
+    layerModeScopeKey,
     moodCacheVersion,
     fetchMoodForCard,
+    plannedBalanceIssue,
+    layerFeedbackExclusionsReady,
+    collectLayerFeedbackImmediateExclusionIds,
   ]);
   const backendCardUnavailable = useMemo(() => {
     if (isGuestMode) return null;
@@ -19773,7 +19776,7 @@ const OdaraScreen = ({
   // moodCacheVersion is used to trigger re-renders when cache updates
   void moodCacheVersion; // consumed for reactivity
   const cardId = visibleCard?.fragrance_id ?? '';
-  const slotPrefix = `${selectedDate}|${selectedContext}`;
+  const slotPrefix = layerModeScopeKey;
 
   // ────────────────────────────────────────────────────────────────────
   // SIGNED-IN CANONICAL VIEW MODEL — get_signed_in_card_contract_v7.
@@ -19800,8 +19803,10 @@ const OdaraScreen = ({
   // also reuse payload layer_modes when a deferred surface has already supplied
   // them, but launch first paint must not assume full mode stacks are present.
   const modeResults: LayerModes = useMemo(() => {
+    if (!layerFeedbackExclusionsReady) return { balance: null, bold: null, smooth: null, wild: null };
     const lm: any = v6Payload?.layer_modes ?? (signedInResolvedOracle as any)?.layer_modes ?? null;
     const resolveMood = (mood: LayerMood) => {
+      if (mood === 'balance' && plannedBalanceIssue === 'no-match') return null;
       const moodKey = buildMoodLaneKey(slotPrefix, cardId, mood);
       const feedbackExcludedIds = collectLayerFeedbackImmediateExclusionIds(cardId);
       const stack = readMoodLaneStack(moodKey);
@@ -19811,6 +19816,8 @@ const OdaraScreen = ({
         && !feedbackExcludedIds.includes(entry.layer_fragrance_id)
         && isLayerCompanionInCurrentWardrobe(entry.layer_fragrance_id)
       ));
+      const requestState = moodRequestStateRef.current.get(moodKey);
+      if (requestState?.status === 'no-match' || (requestState && allowedStack.length === 0)) return null;
       const laneEntry = allowedStack.length > 0
         ? backendModeEntryToLayerMode(allowedStack[Math.min(Math.max(idx, 0), allowedStack.length - 1)] ?? allowedStack[0] ?? null)
         : null;
@@ -19849,11 +19856,23 @@ const OdaraScreen = ({
     };
     // moodCacheVersion read above keeps this fresh when cache changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [v6Payload, signedInResolvedOracle, signedInLayerIdxByMood, slotPrefix, cardId, moodCacheVersion, signedInVisibleIsHeroCard, readMoodLaneStack, collectLayerFeedbackImmediateExclusionIds, isLayerCompanionInCurrentWardrobe]);
+  }, [v6Payload, signedInResolvedOracle, signedInLayerIdxByMood, slotPrefix, cardId, moodCacheVersion, signedInVisibleIsHeroCard, readMoodLaneStack, collectLayerFeedbackImmediateExclusionIds, isLayerCompanionInCurrentWardrobe, layerFeedbackExclusionsReady, plannedBalanceIssue]);
+  const modeStatuses = Object.fromEntries(LAYER_MODE_ORDER.map((mood) => {
+    if (!layerFeedbackExclusionsReady && mood !== 'wild') {
+      return [mood, layerFeedbackHydrationRef.current.status === 'error' ? 'error' : 'loading'];
+    }
+    if (mood === 'balance' && plannedBalanceIssue && !modeResults.balance) {
+      return [mood, weeklyPlannerReadState?.loading ? 'loading' : plannedBalanceIssue];
+    }
+    const requestState = moodRequestStateRef.current.get(buildMoodLaneKey(layerModeScopeKey, cardId, mood));
+    return [mood, requestState?.status ?? (modeResults[mood] ? 'available' : 'unloaded')];
+  })) as Record<LayerMood, LayerModeStatus>;
   const visibleModeEntry = modeResults[betaSafeSignedInMood] ?? null;
   useEffect(() => {
-    if (isGuestMode || !visibleCard?.fragrance_id || signedInVisibleIsHeroCard) return;
+    if (isGuestMode || !visibleCard?.fragrance_id || !layerFeedbackExclusionsReady) return;
+    if (signedInVisibleIsHeroCard && effectiveWearMode !== 'layered') return;
     const mood = betaSafeSignedInMood;
+    if (mood === 'balance' && plannedBalanceIssue) return;
     const moodKey = buildMoodLaneKey(slotPrefix, visibleCard.fragrance_id, mood);
     if (readMoodLaneStack(moodKey).length > 0) return;
     const predecessorExclusionId = signedInResolvedDayDecisionSource === 'carryover-main'
@@ -19869,12 +19888,15 @@ const OdaraScreen = ({
     isGuestMode,
     visibleCard?.fragrance_id,
     signedInVisibleIsHeroCard,
+    effectiveWearMode,
+    layerFeedbackExclusionsReady,
     betaSafeSignedInMood,
     slotPrefix,
     ensureMoodLaneDepth,
     readMoodLaneStack,
     signedInResolvedDayDecisionSource,
     signedInVerifiedPredecessorBaton,
+    plannedBalanceIssue,
   ]);
 
   useEffect(() => {
@@ -19975,7 +19997,10 @@ const OdaraScreen = ({
       ? manualLayerModes?.balance ?? null
       : forcedLockedLayerMode
       ?? carryoverLayerMode;
-    const layerSource = forcedLayerMode ?? visibleModeEntry;
+    const requestedLayerSource = forcedLayerMode ?? visibleModeEntry;
+    const layerSource = layerFeedbackExclusionsReady && requestedLayerSource
+      && !collectLayerFeedbackImmediateExclusionIds(resolvedHero.fragrance_id).includes(requestedLayerSource.id)
+      ? requestedLayerSource : null;
     const visibleLayerDetail = layerSource?.id
       ? (fragranceDetailCacheRef.current.get(layerSource.id) ?? null)
       : null;
@@ -20205,7 +20230,7 @@ const OdaraScreen = ({
       duplicateResolution,
       resolvedCurrentCard,
     };
-  }, [isGuestMode, visibleCard, queue, v6Payload, signedInResolvedOracle, betaSafeSignedInMood, signedInLayerIdxByMood, visibleModeEntry, modeResults, lockState, moodCacheVersion, signedInVisibleAlternates, fragranceDetailVersion, signedInQueuedHeroVersion, signedInForcedLayerCarryCard, signedInResolvedDayDecisionSource, signedInResolvedLockTruth, signedInVerifiedPredecessorBaton, signedInDayState, resolveActiveSignedInDefaultMood]);
+  }, [isGuestMode, visibleCard, queue, v6Payload, signedInResolvedOracle, betaSafeSignedInMood, signedInLayerIdxByMood, visibleModeEntry, modeResults, lockState, moodCacheVersion, signedInVisibleAlternates, fragranceDetailVersion, signedInQueuedHeroVersion, signedInForcedLayerCarryCard, signedInResolvedDayDecisionSource, signedInResolvedLockTruth, signedInVerifiedPredecessorBaton, signedInDayState, resolveActiveSignedInDefaultMood, layerFeedbackExclusionsReady, collectLayerFeedbackImmediateExclusionIds]);
 
   useEffect(() => {
     if (isGuestMode || signedInIsReadOnlyHistoryCard || !activeMainCardRender || !visibleCard) return;
@@ -20273,111 +20298,86 @@ const OdaraScreen = ({
 
   // (Skip gesture lifecycle reset effect lives just below swipeRef declaration.)
 
-  // ── v6 mood tap handler ──
-  // Different mood  → switch selectedMood; if no idx exists, start at 0.
-  // Same mood again → advance deterministically deeper within this same lane.
-  // Mood cycling source is a single signed-in lane stack per mood/card/slot.
-  const handleMoodSelect = useCallback((mood: LayerMood) => {
-    if (lockState === 'locked') return;
-    if (!visibleCard) return;
-    if (!isGuestMode && mood === 'wild') return;
+  // Every accepted tap supersedes pending selection and cycle completions.
+  const layerModeEditable = !isGuestMode && lockState !== 'locked' && !signedInIsReadOnlyHistoryCard;
+  if (layerModeViewRef.current.editable !== layerModeEditable) {
+    layerModeViewRef.current.editable = layerModeEditable;
+    moodSelectionRequestIdRef.current += 1;
+  }
+  const handleMoodSelect = useCallback((mood: LayerMood, retry = false) => {
+    if (!layerModeViewRef.current.editable || !visibleCard || mood === 'wild') return;
     const currentCardId = visibleCard.fragrance_id;
-    const slotPrefix = `${selectedDate}|${selectedContext}`;
-    const moodKey = buildMoodLaneKey(slotPrefix, currentCardId, mood);
-    const v6: any = (activeOracle as any)?.__v6 ?? (oracle as any)?.__v6 ?? null;
-    const heroIdV6 = v6?.hero?.fragrance_id ?? null;
-    const isHeroCard = !!heroIdV6 && currentCardId === heroIdV6;
-    const stackArr = isHeroCard
-      ? layerModeBlockToStack(getNormalizedLayerModeBlock(v6?.layer_modes ?? null, mood))
-      : [];
+    const moodKey = buildMoodLaneKey(layerModeScopeKey, currentCardId, mood);
+    const priorStatus = moodRequestStateRef.current.get(moodKey)?.status;
+    retry = retry || priorStatus === 'error' || priorStatus === 'no-match';
+    const requestedEpoch = layerModeScopeRef.current.epoch;
+    const requestId = ++moodSelectionRequestIdRef.current;
+    const previousMood = betaSafeSignedInMood;
+    const previousIndex = signedInLayerIdxByMood[previousMood] ?? 0;
+    const currentIndex = signedInLayerIdxByMood[mood] ?? 0;
     const predecessorExclusionId = signedInResolvedDayDecisionSource === 'carryover-main'
-      ? (signedInVerifiedPredecessorBaton?.excludedPreviousCard?.fragrance_id ?? null)
-      : null;
-    const carryoverExclusionIds = predecessorExclusionId ? [predecessorExclusionId] : [];
-
-    let currentLaneStack = readMoodLaneStack(moodKey);
-    if (currentLaneStack.length === 0 && stackArr.length > 0) {
-      currentLaneStack = writeMoodLaneStack(
-        moodKey,
-        stackArr.map((entry: any) => modeValueToBackendModeEntry(entry, mood)),
-      );
-      if (currentLaneStack.length > 0) {
-        setMoodCacheVersion((version) => version + 1);
+      ? (signedInVerifiedPredecessorBaton?.excludedPreviousCard?.fragrance_id ?? null) : null;
+    const exclusions = predecessorExclusionId ? [predecessorExclusionId] : [];
+    const currentStack = readMoodLaneStack(moodKey);
+    const targetIndex = mood !== previousMood || retry || currentStack.length === 0 ? currentIndex : currentIndex + 1;
+    let settled = false;
+    const commit = (stack: BackendModeEntry[]) => {
+      if (settled) return;
+      const status = moodRequestStateRef.current.get(moodKey)?.status;
+      if (!layerModeViewRef.current.editable || !shouldCommitLayerModeSelection({
+        requestId,
+        latestRequestId: moodSelectionRequestIdRef.current,
+        requestedAnchorId: currentCardId,
+        activeAnchorId: visibleCardIdRef.current,
+        requestedScope: layerModeScopeKey,
+        activeScope: layerModeScopeRef.current.key,
+        requestedEpoch,
+        activeEpoch: layerModeScopeRef.current.epoch,
+        resolvedCandidateCount: stack.length,
+        allowEmpty: status === 'no-match' || status === 'error',
+      })) return;
+      settled = true;
+      pendingMoodSelectionRef.current = null;
+      if (mood !== previousMood) {
+        const nextHistory = [...signedInModeHistoryRef.current, { mood: previousMood, layerIndex: previousIndex }];
+        signedInModeHistoryRef.current = nextHistory;
+        setSignedInModeHistory(nextHistory);
       }
-    }
-
-    if (mood !== betaSafeSignedInMood) {
-      const nextHistory = [
-        ...signedInModeHistoryRef.current,
-        { mood: betaSafeSignedInMood, layerIndex: signedInLayerIdxByMood[betaSafeSignedInMood] ?? 0 },
-      ];
-      signedInModeHistoryRef.current = nextHistory;
-      setSignedInModeHistory(nextHistory);
-      if (currentLaneStack.length === 0) {
-        const requestId = moodSelectionRequestIdRef.current + 1;
-        moodSelectionRequestIdRef.current = requestId;
-        void ensureMoodLaneDepth(currentCardId, mood, 0, carryoverExclusionIds).then((stack) => {
-          if (!shouldCommitLayerModeSelection({
-            requestId,
-            latestRequestId: moodSelectionRequestIdRef.current,
-            requestedAnchorId: currentCardId,
-            activeAnchorId: visibleCardIdRef.current,
-            resolvedCandidateCount: stack.length,
-          })) {
-            return;
-          }
-          setSelectedMood(mood);
-          syncMoodLaneSelectedEntry(moodKey, signedInLayerIdxByMoodRef.current[mood] ?? 0);
+      const nextIndex = stack.length > targetIndex ? targetIndex : 0;
+      setSignedInLayerIdxByMood((prev) => ({ ...prev, [mood]: nextIndex }));
+      setSelectedMood(mood);
+      syncMoodLaneSelectedEntry(moodKey, nextIndex);
+    };
+    let resolutionGeneration = 0;
+    const resolveSelection = () => {
+      const generation = ++resolutionGeneration;
+      if (retry && currentStack.length > 0) {
+        void fetchMoodForCard(currentCardId, mood, true, exclusions).then((entry) => {
+          if (layerModeScopeRef.current.key !== layerModeScopeKey
+            || layerModeScopeRef.current.epoch !== requestedEpoch
+            || moodSelectionRequestIdRef.current !== requestId
+            || visibleCardIdRef.current !== currentCardId
+            || !layerModeViewRef.current.editable || settled || generation !== resolutionGeneration) return;
+          const stack = entry ? writeMoodLaneStack(moodKey, [entry], 0) : readMoodLaneStack(moodKey);
+          commit(stack);
         });
       } else {
-        moodSelectionRequestIdRef.current += 1;
-        setSelectedMood(mood);
-        syncMoodLaneSelectedEntry(moodKey, signedInLayerIdxByMood[mood] ?? 0);
+        void ensureMoodLaneDepth(currentCardId, mood, targetIndex, exclusions, true).then((stack) => {
+          if (generation === resolutionGeneration) commit(stack);
+        });
       }
-      return;
+    };
+    if (!retry && !seededHomeLayerLaneKeysRef.current.has(moodKey) && currentStack.length > targetIndex) {
+      commit(currentStack);
+    } else {
+      pendingMoodSelectionRef.current = {
+        requestId, anchorId: currentCardId, scope: layerModeScopeKey, epoch: requestedEpoch, resume: resolveSelection,
+      };
+      resolveSelection();
     }
-
-    const currentIndex = signedInLayerIdxByMood[mood] ?? 0;
-    const targetIndex = currentLaneStack.length > 0 ? currentIndex + 1 : 0;
-    if (currentLaneStack.length > targetIndex) {
-      setSignedInLayerIdxByMood((prev) => ({ ...prev, [mood]: targetIndex }));
-      syncMoodLaneSelectedEntry(moodKey, targetIndex);
-      return;
-    }
-
-    void ensureMoodLaneDepth(currentCardId, mood, targetIndex, carryoverExclusionIds).then((stack) => {
-      if (stack.length > targetIndex) {
-        setSignedInLayerIdxByMood((prev) => ({ ...prev, [mood]: targetIndex }));
-        syncMoodLaneSelectedEntry(moodKey, targetIndex);
-        return;
-      }
-
-      if (stack.length > 0) {
-        setSignedInLayerIdxByMood((prev) => ({ ...prev, [mood]: 0 }));
-        syncMoodLaneSelectedEntry(moodKey, 0);
-        return;
-      }
-
-      syncMoodLaneSelectedEntry(moodKey, currentIndex);
-      odaraDebugLog('[Odara][SignedIn][lane] mood re-tap exhausted', { mood, currentIndex, stackLen: stack.length });
-    });
-  }, [
-    lockState,
-    visibleCard,
-    isGuestMode,
-    activeOracle,
-    oracle,
-    betaSafeSignedInMood,
-    signedInLayerIdxByMood,
-    selectedDate,
-    selectedContext,
-    signedInResolvedDayDecisionSource,
-    signedInVerifiedPredecessorBaton,
-    readMoodLaneStack,
-    writeMoodLaneStack,
-    syncMoodLaneSelectedEntry,
-    ensureMoodLaneDepth,
-  ]);
+  }, [visibleCard, layerModeScopeKey, betaSafeSignedInMood, signedInLayerIdxByMood,
+    signedInResolvedDayDecisionSource, signedInVerifiedPredecessorBaton,
+    readMoodLaneStack, writeMoodLaneStack, syncMoodLaneSelectedEntry, ensureMoodLaneDepth, fetchMoodForCard]);
 
   // Lock icon color
   const lockIconColor = lockState === 'locked' ? '#22c55e' : 'currentColor';
@@ -20500,6 +20500,7 @@ const OdaraScreen = ({
     // Guest v5: unwind alternate state, then mode-layer depth, before normal back.
     if (handleGuestBack()) return;
     if (viewHistory.length === 0 || lockState === 'locked' || signedInIsReadOnlyHistoryCard) return;
+    moodSelectionRequestIdRef.current += 1;
     const entry = viewHistory[viewHistory.length - 1];
 
     const restoredMood = getBetaSafeLayerMood(entry.selectedMood ?? 'balance');
@@ -20513,7 +20514,7 @@ const OdaraScreen = ({
 
     // Seed the mood cache with the saved resolved entry so visibleModeEntry is immediately correct
     if (entry.resolvedVisibleModeEntry) {
-      const restoreCacheKey = buildMoodLaneKey(`${selectedDate}|${selectedContext}`, entry.card.fragrance_id, restoredMood);
+      const restoreCacheKey = buildMoodLaneKey(layerModeScopeKey, entry.card.fragrance_id, restoredMood);
       const restoredStack = appendUniqueBackendModeEntries(readMoodLaneStack(restoreCacheKey), [entry.resolvedVisibleModeEntry]);
       const restoredIndex = Math.max(
         0,
@@ -20530,7 +20531,7 @@ const OdaraScreen = ({
     setViewHistory(h => h.slice(0, -1));
     setLayerExpanded(false);
     setLockState('neutral');
-  }, [viewHistory, handleGuestBack, lockState, signedInIsReadOnlyHistoryCard, selectedDate, selectedContext, readMoodLaneStack, writeMoodLaneStack, getBetaSafeLayerMood]);
+  }, [viewHistory, handleGuestBack, lockState, signedInIsReadOnlyHistoryCard, layerModeScopeKey, readMoodLaneStack, writeMoodLaneStack, getBetaSafeLayerMood]);
 
   const pulseLock = useCallback((type: 'lock' | 'unlock' = 'lock') => {
     setLockPulse(true);
@@ -20628,9 +20629,17 @@ const OdaraScreen = ({
   }, [selectedDate, clearCarryoverPulseTimeout, clearCarryoverCloseFlashTimeout]);
 
   const buildCurrentDailyLayerMemoryInputRef = useRef<() => DailyLayerWearMemoryDisplayInput | null>(() => null);
-  const persistDailyLayerWearMemoryRef = useRef<(input: DailyLayerWearMemoryDisplayInput | null) => Promise<void>>(
+  const buildCurrentWearAcceptanceRef = useRef<() => WearAcceptanceSelection | null>(() => null);
+  const captureCurrentLayerFeedbackRef = useRef<() => WearAcceptanceSelection | null>(() => null);
+  const persistDailyLayerWearMemoryRef = useRef<(action: Awaited<ReturnType<typeof prepareDailyLayerWearAction>>) => Promise<void>>(
     async () => undefined,
   );
+  const wearAcceptancePendingRef = useRef(new Set<string>());
+  const wearAcceptanceLockRef = useRef(lockState);
+  wearAcceptanceLockRef.current = lockState;
+  const wearAcceptanceOwnerRef = useRef({ userId, isGuestMode });
+  wearAcceptanceOwnerRef.current = { userId, isGuestMode };
+  const lastWearTapIdentityRef = useRef<string | null>(null);
 
   /* ──────────────────────────────────────────────────────────────
    * Card interaction contract:
@@ -20657,6 +20666,16 @@ const OdaraScreen = ({
     if (target.closest('[data-guest-profile-reserved]')) return;
     if (target.closest('button, a, input, textarea, select, [role="button"]')) return;
 
+    const tapIdentity = JSON.stringify([
+      userId, isGuestMode, layerModeScopeKey, effectiveWearMode, lockState,
+      activeMainCardRender?.visibleCardId ?? visibleCard.fragrance_id,
+      effectiveWearMode === 'layered' ? activeMainCardRender?.activeLayer?.id ?? null : null,
+      effectiveWearMode === 'layered' ? activeMainCardRender?.selectedMode ?? selectedMood : null,
+    ]);
+    if (lastWearTapIdentityRef.current !== tapIdentity) {
+      lastTapRef.current = { time: 0, x: 0, y: 0 };
+      lastWearTapIdentityRef.current = tapIdentity;
+    }
     const now = Date.now();
     const last = lastTapRef.current;
     const dx = e.clientX - last.x;
@@ -20681,7 +20700,7 @@ const OdaraScreen = ({
     }
 
     // Signed-in
-    if (signedInIsReadOnlyHistoryCard) return;
+    if (signedInIsReadOnlyHistoryCard || lockState === 'skipping') return;
 
     if (!within) {
       lastTapRef.current = { time: now, x: e.clientX, y: e.clientY };
@@ -20702,41 +20721,65 @@ const OdaraScreen = ({
       return;
     }
 
-    // Second tap on unlocked card → like + lock together.
-    clearUnlockTimeout();
-    const didLock = engageSignedInLock();
-    if (!didLock) return;
-    haptic('medium');
-
-    // Visual confirmation: like pulse + lock burst.
-    setLikeFlash(true);
-    window.setTimeout(() => setLikeFlash(false), 600);
-    setLockFlash(true);
-    window.setTimeout(() => setLockFlash(false), 700);
-    pulseLock('lock');
-
-    // NOTE: backend "like" persistence is not yet wired — when it lands,
-    // call it here alongside onAccept. Lock persistence runs through onAccept.
-    const visibleHeroId = activeMainCardRender?.resolvedCurrentCard?.fragrance_id ?? visibleCard.fragrance_id;
-    const visibleLayerId = activeMainCardRender?.activeLayer?.id ?? null;
-    const dailyLayerMemoryInput = buildCurrentDailyLayerMemoryInputRef.current();
-    let acceptPersisted = false;
-    try {
-      await onAccept(visibleHeroId, visibleLayerId);
-      acceptPersisted = true;
-    } catch (err) {
-      console.warn('[Odara] onAccept failed after double-tap lock', err);
+    // Capture the displayed wear mode before locking. A hidden prefetched layer
+    // must never turn a Solo confirmation into a layered wear event.
+    const selection = buildCurrentWearAcceptanceRef.current();
+    if (!selection) {
+      setWearAcceptanceError(effectiveWearMode === 'layered'
+        ? 'Load a valid layer or choose Solo before confirming this wear.'
+        : 'This scent is still loading. Try again.');
+      return;
     }
-    if (acceptPersisted && dailyLayerMemoryInput) {
-      try {
-        await persistDailyLayerWearMemoryRef.current(dailyLayerMemoryInput);
-      } catch (err) {
-        console.warn('[Odara] daily layer memory write failed after double-tap lock', err);
+    const visibleHeroId = selection.fragranceId;
+    const visibleLayerId = selection.layerFragranceId;
+    const dailyLayerMemoryInput = selection.wearMode === 'layered'
+      ? buildCurrentDailyLayerMemoryInputRef.current()
+      : null;
+    if (selection.wearMode === 'layered' && !dailyLayerMemoryInput) return;
+    const pendingKey = JSON.stringify(selection);
+    if (wearAcceptancePendingRef.current.has(pendingKey)) return;
+    wearAcceptancePendingRef.current.add(pendingKey);
+    setWearAcceptanceError(null);
+    let didEngageLock = false;
+    try {
+      // Persist the exact positive-memory action before its first transport.
+      // A retry or reload must reuse it rather than manufacture another UUID.
+      const preparedMemory = dailyLayerMemoryInput
+        ? await prepareDailyLayerWearAction(selection.userId, dailyLayerMemoryInput, { applicationIdentity: 'recommendation' })
+        : null;
+      const currentSelection = buildCurrentWearAcceptanceRef.current();
+      if (JSON.stringify(currentSelection) !== pendingKey || wearAcceptanceLockRef.current !== 'neutral') return;
+
+      clearUnlockTimeout();
+      const didLock = engageSignedInLock();
+      if (!didLock) return;
+      didEngageLock = true;
+      haptic('medium');
+      setLikeFlash(true);
+      window.setTimeout(() => setLikeFlash(false), 600);
+      setLockFlash(true);
+      window.setTimeout(() => setLockFlash(false), 700);
+      pulseLock('lock');
+
+      await onAccept(visibleHeroId, visibleLayerId, selection);
+      if (preparedMemory) await persistDailyLayerWearMemoryRef.current(preparedMemory);
+    } catch (err) {
+      console.warn('[Odara] wear confirmation could not finish', err);
+      if (JSON.stringify(buildCurrentWearAcceptanceRef.current()) === pendingKey) {
+        setWearAcceptanceError(didEngageLock
+          ? 'Couldn’t finish saving this wear. Unlock and try again.'
+          : (err instanceof Error ? err.message : 'Couldn’t save this wear. Try again.'));
       }
+    } finally {
+      wearAcceptancePendingRef.current.delete(pendingKey);
     }
   }, [
     visibleCard,
     activeMainCardRender,
+    userId,
+    layerModeScopeKey,
+    effectiveWearMode,
+    selectedMood,
     isGuestMode,
     guestLocked,
     engageGuestLock,
@@ -21077,8 +21120,6 @@ const OdaraScreen = ({
         : current
     ));
     clearSignedInSearchPreviewSnapshot(currentDayStateKey);
-    setModeLoading({ balance: false, bold: false, smooth: false, wild: false });
-    setModeErrors({ balance: null, bold: null, smooth: null, wild: null });
 
     // 3. Set new card state BEFORE fetch
     setVisibleCard(promoted);
@@ -21305,6 +21346,7 @@ const OdaraScreen = ({
   }, [isGuestMode]);
 
   const handleLocalLayerBack = useCallback(() => {
+    moodSelectionRequestIdRef.current += 1;
     if (isLayerDetailExpanded) {
       collapseLayerDetail();
       return true;
@@ -21336,7 +21378,7 @@ const OdaraScreen = ({
     setSignedInModeHistory(nextHistory);
     setSelectedMood(restoredMood);
     setSignedInLayerIdxByMood((prev) => ({ ...prev, [restoredMood]: previous.layerIndex }));
-    const moodKey = buildMoodLaneKey(`${selectedDate}|${selectedContext}`, visibleCard.fragrance_id, restoredMood);
+    const moodKey = buildMoodLaneKey(layerModeScopeKey, visibleCard.fragrance_id, restoredMood);
     syncMoodLaneSelectedEntry(moodKey, previous.layerIndex);
     return true;
   }, [
@@ -21349,8 +21391,7 @@ const OdaraScreen = ({
     guestModeHistoryAvailable,
     signedInModeHistoryAvailable,
     visibleCard,
-    selectedDate,
-    selectedContext,
+    layerModeScopeKey,
     syncMoodLaneSelectedEntry,
     getBetaSafeLayerMood,
   ]);
@@ -21558,13 +21599,36 @@ const OdaraScreen = ({
     if (!input.anchorFragranceId || !input.companionFragranceId) {
       throw new Error('Layer feedback requires a complete layered recommendation.');
     }
+    const visibleSelection = captureCurrentLayerFeedbackRef.current();
+    if (!visibleSelection || visibleSelection.wearMode !== 'layered'
+      || input.anchorFragranceId !== visibleSelection.fragranceId
+      || input.companionFragranceId !== visibleSelection.layerFragranceId
+      || input.layerMode !== visibleSelection.layerMode
+      || input.wearDate !== visibleSelection.wearDate
+      || input.context !== visibleSelection.context) {
+      throw new Error('This pairing has changed. Open the current pairing to send feedback.');
+    }
 
-    const rpcParams = buildLayerFeedbackRpcParams(userId, input);
-    const { error } = await odaraSupabase.rpc(
-      'submit_layer_recommendation_feedback_v1' as any,
-      rpcParams as any,
-    );
-    if (error) throw error;
+    const capturedScope = layerModeScopeKey;
+    const capturedEpoch = layerModeScopeRef.current.epoch;
+    const requestId = ++moodSelectionRequestIdRef.current;
+    const canRecordFeedback = () => layerModeScopeRef.current.key === capturedScope
+      && layerModeScopeRef.current.epoch === capturedEpoch;
+    const canApplyFeedback = () => canRecordFeedback()
+      && layerModeViewRef.current.editable
+      && visibleCardIdRef.current === input.anchorFragranceId
+      && moodSelectionRequestIdRef.current === requestId;
+    const prepared = await prepareLayerFeedbackAction(userId, input, { applicationIdentity: 'recommendation' });
+    if (!canRecordFeedback()) return;
+    await submitPreparedObservationAction(prepared, async (params) => {
+      if (!canRecordFeedback()) throw new Error('This pairing has changed. Send feedback from the current account.');
+      const { error } = await odaraSupabase.rpc(
+        'submit_layer_recommendation_feedback_v1' as any,
+        params as any,
+      );
+      if (error) throw error;
+    });
+    if (!canRecordFeedback()) return;
 
     const anchorId = input.anchorFragranceId;
     const companionId = input.companionFragranceId;
@@ -21575,13 +21639,17 @@ const OdaraScreen = ({
         event.anchorId === anchorId
         && event.companionId === companionId
         && event.feedbackType === input.feedbackType
+        && event.wearDate === input.wearDate
+        && event.context === input.context
       )),
       {
         anchorId,
         companionId,
         feedbackType: input.feedbackType,
+        wearDate: input.wearDate ?? null,
+        context: input.context ?? null,
       },
-    ].slice(-60);
+    ];
 
     const feedbackExcludedIds = collectLayerFeedbackImmediateExclusionIds(anchorId);
     const isAllowedFeedbackReplacement = (entry: BackendModeEntry | null | undefined) => (
@@ -21589,12 +21657,33 @@ const OdaraScreen = ({
       && !feedbackExcludedIds.includes(entry.layer_fragrance_id)
       && isLayerCompanionInCurrentWardrobe(entry.layer_fragrance_id)
     );
+    // Feedback changes the hard exclusions. Pending work launched before that
+    // change no longer owns these lanes or their availability state.
+    for (const targetMood of LAYER_MODE_ORDER) {
+      const key = buildMoodLaneKey(layerModeScopeKey, anchorId, targetMood);
+      moodInFlightRef.current.delete(key);
+      moodLaneInFlightRef.current.delete(key);
+      const remaining = readMoodLaneStack(key).filter(isAllowedFeedbackReplacement);
+      writeMoodLaneStack(key, remaining, 0);
+      updateMoodRequestState(key, remaining.length > 0 ? 'available' : 'unloaded');
+    }
+    if (!canApplyFeedback()) {
+      // A newer mode tap may still be loading. Restart that intent with the
+      // accepted feedback exclusions after invalidating its old request owners.
+      const pending = pendingMoodSelectionRef.current;
+      if (pending?.requestId === moodSelectionRequestIdRef.current
+        && pending.anchorId === anchorId && visibleCardIdRef.current === anchorId
+        && pending.scope === capturedScope && pending.epoch === capturedEpoch
+        && layerModeViewRef.current.editable) pending.resume();
+      return;
+    }
     const clearMoodLane = (targetMood: LayerMood) => {
-      const targetMoodKey = buildMoodLaneKey(`${selectedDate}|${selectedContext}`, anchorId, targetMood);
+      const targetMoodKey = buildMoodLaneKey(layerModeScopeKey, anchorId, targetMood);
       moodLaneStackRef.current.delete(targetMoodKey);
       moodCacheRef.current.delete(targetMoodKey);
       moodInFlightRef.current.delete(targetMoodKey);
       moodLaneInFlightRef.current.delete(targetMoodKey);
+      moodRequestStateRef.current.delete(targetMoodKey);
       return targetMoodKey;
     };
     const activateStack = (targetMood: LayerMood, targetMoodKey: string, stack: BackendModeEntry[]) => {
@@ -21602,9 +21691,7 @@ const OdaraScreen = ({
       setSignedInLayerIdxByMood((prev) => (
         prev[targetMood] === 0 ? prev : { ...prev, [targetMood]: 0 }
       ));
-      setModeErrors((prev) => (
-        prev[targetMood] ? { ...prev, [targetMood]: null } : prev
-      ));
+      updateMoodRequestState(targetMoodKey, 'available');
       if (targetMood !== mood) {
         setSelectedMood(targetMood);
       }
@@ -21612,7 +21699,7 @@ const OdaraScreen = ({
       setMoodCacheVersion((version) => version + 1);
     };
     const findAllowedStack = async (targetMood: LayerMood) => {
-      const targetMoodKey = buildMoodLaneKey(`${selectedDate}|${selectedContext}`, anchorId, targetMood);
+      const targetMoodKey = buildMoodLaneKey(layerModeScopeKey, anchorId, targetMood);
       const currentStack = readMoodLaneStack(targetMoodKey);
       const remainingStack = currentStack.filter(isAllowedFeedbackReplacement);
       if (remainingStack.length > 0) {
@@ -21620,6 +21707,7 @@ const OdaraScreen = ({
       }
 
       const fetchedStack = await ensureMoodLaneDepth(anchorId, targetMood, currentStack.length, feedbackExcludedIds);
+      if (!canApplyFeedback()) return null;
       const allowedFetchedStack = fetchedStack.filter(isAllowedFeedbackReplacement);
       if (allowedFetchedStack.length > 0) {
         return { targetMood, targetMoodKey, stack: allowedFetchedStack };
@@ -21633,7 +21721,9 @@ const OdaraScreen = ({
       ...LAYER_MODE_ORDER.filter((candidateMood) => candidateMood !== mood),
     ];
     for (const targetMood of replacementMoodOrder) {
+      if (targetMood === 'wild') continue;
       const replacement = await findAllowedStack(targetMood);
+      if (!canApplyFeedback()) return;
       if (replacement) {
         activateStack(replacement.targetMood, replacement.targetMoodKey, replacement.stack);
         return;
@@ -21644,10 +21734,7 @@ const OdaraScreen = ({
     setSignedInLayerIdxByMood((prev) => (
       prev[mood] === 0 ? prev : { ...prev, [mood]: 0 }
     ));
-    setModeErrors((prev) => ({
-      ...prev,
-      [mood]: EXHAUSTED_LAYER_POOL_MESSAGE,
-    }));
+    updateMoodRequestState(buildMoodLaneKey(layerModeScopeKey, anchorId, mood), 'no-match', EXHAUSTED_LAYER_POOL_MESSAGE);
     setSelectedMood(mood);
     setLayerExpanded(true);
     setMoodCacheVersion((version) => version + 1);
@@ -21656,8 +21743,8 @@ const OdaraScreen = ({
     signedInIsReadOnlyHistoryCard,
     userId,
     getBetaSafeLayerMood,
-    selectedDate,
-    selectedContext,
+    layerModeScopeKey,
+    updateMoodRequestState,
     collectLayerFeedbackImmediateExclusionIds,
     readMoodLaneStack,
     writeMoodLaneStack,
@@ -21852,6 +21939,59 @@ const OdaraScreen = ({
     return fragranceDetailCacheRef.current.get(fragranceId) ?? null;
   }, [visibleResolvedCurrentCard?.fragrance_id, fragranceDetailVersion]);
 
+  const captureCurrentVisibleWearAcceptance = useCallback((purpose: 'wear' | 'feedback' = 'wear') => {
+    if (effectiveWearMode === 'layered' && !layerFeedbackExclusionsReady) return null;
+    const fragranceId = visibleResolvedCurrentCard?.fragrance_id ?? null;
+    const layerId = visibleResolvedLayer?.id ?? null;
+    const moodKey = buildMoodLaneKey(layerModeScopeKey, fragranceId ?? '', visibleResolvedSelectedMood);
+    const layerState = moodRequestStateRef.current.get(moodKey);
+    const candidate: Parameters<typeof resolveVisibleWearAcceptance>[0] = {
+      userId,
+      isGuestMode,
+      isReadOnly: signedInIsReadOnlyHistoryCard,
+      slotChanged: slotChangedSinceLastCommit,
+      scopeKey: layerModeScopeKey,
+      currentScopeKey: layerModeScopeRef.current.key,
+      scopeEpoch: layerModeScopeEpoch,
+      currentScopeEpoch: layerModeScopeRef.current.epoch,
+      wearDate: selectedDate,
+      context: selectedContext,
+      temperature: resolvedTemperature,
+      wearMode: effectiveWearMode,
+      fragranceId,
+      renderedFragranceId: activeMainCardRender?.resolvedCurrentCard?.fragrance_id ?? null,
+      layerFragranceId: layerId,
+      renderedLayerFragranceId: activeMainCardRender?.activeLayer?.id ?? null,
+      isLayeringUnlocked: isWearModeLayeringUnlocked,
+      layerMode: visibleResolvedSelectedMood,
+      layerStatus: layerState?.status ?? (layerId ? 'available' : 'unloaded'),
+      isAuthoritativeLayer: !seededHomeLayerLaneKeysRef.current.has(moodKey),
+      isEligibleCompanion: !!layerId && signedInLayerEligibleFragranceIds.has(layerId),
+      isSameFragrance: !!visibleResolvedCurrentCard && !!visibleResolvedLayer
+        && isSameFragranceIdentity(visibleResolvedCurrentCard, visibleResolvedLayer),
+      isExcludedCompanion: !!layerId && collectLayerFeedbackImmediateExclusionIds(fragranceId).includes(layerId),
+      recommendationIdentity: layerDetailIdentityKey,
+    };
+    if (purpose === 'wear') return resolveVisibleWearAcceptance(candidate);
+
+    const resolvedLock = signedInResolvedMemoryReady && signedInResolvedDayDecisionSource === 'locked'
+      && activeMainCardRender?.isLocked ? signedInResolvedLockTruth : null;
+    return resolveVisibleLayerFeedback(candidate, resolvedLock ? {
+      fragranceId: resolvedLock.lockedCard.fragrance_id,
+      companionId: resolvedLock.lockedLayerMode?.id ?? resolvedLock.lockedResolvedCurrentCard?.layer?.id ?? null,
+      mode: resolvedLock.lockedMood,
+      wearDate: currentDateKey,
+      context: resolvedLock.lockedContext,
+    } : null);
+  }, [
+    userId, isGuestMode, signedInIsReadOnlyHistoryCard, slotChangedSinceLastCommit,
+    layerModeScopeKey, layerModeScopeEpoch, selectedDate, selectedContext, resolvedTemperature, effectiveWearMode,
+    visibleResolvedCurrentCard, visibleResolvedLayer, activeMainCardRender,
+    isWearModeLayeringUnlocked, visibleResolvedSelectedMood, signedInLayerEligibleFragranceIds,
+    collectLayerFeedbackImmediateExclusionIds, layerDetailIdentityKey, layerFeedbackExclusionsReady,
+    signedInResolvedMemoryReady, signedInResolvedDayDecisionSource, signedInResolvedLockTruth, currentDateKey,
+  ]);
+
   const buildCurrentDailyLayerMemoryInput = useCallback((): DailyLayerWearMemoryDisplayInput | null => {
     if (
       isGuestMode
@@ -21860,6 +22000,7 @@ const OdaraScreen = ({
       || effectiveWearMode !== 'layered'
       || !visibleResolvedCurrentCard
       || !visibleResolvedLayer
+      || !captureCurrentVisibleWearAcceptance()
     ) {
       return null;
     }
@@ -21947,21 +22088,40 @@ const OdaraScreen = ({
     selectedContext,
     resolvedTemperature,
     selectedDate,
+    captureCurrentVisibleWearAcceptance,
   ]);
 
-  const persistDailyLayerWearMemory = useCallback(async (input: DailyLayerWearMemoryDisplayInput | null) => {
-    if (!input || isGuestMode || signedInIsReadOnlyHistoryCard || !userId) return;
+  const buildCurrentWearAcceptance = useCallback((): WearAcceptanceSelection | null => {
+    const selection = captureCurrentVisibleWearAcceptance();
+    if (!selection || selection.wearMode === 'solo') return selection;
+    const memory = buildCurrentDailyLayerMemoryInput();
+    return memory ? { ...selection, ratioLabel: memory.ratioLabel ?? null } : null;
+  }, [captureCurrentVisibleWearAcceptance, buildCurrentDailyLayerMemoryInput]);
 
-    const rpcParams = buildDailyLayerWearMemoryRpcParams(userId, input);
-    const { error } = await odaraSupabase.rpc(
-      'submit_daily_layer_wear_memory_v1' as any,
-      rpcParams as any,
-    );
-
-    if (error) throw error;
-  }, [isGuestMode, signedInIsReadOnlyHistoryCard, userId]);
+  const persistDailyLayerWearMemory = useCallback(async (
+    action: Awaited<ReturnType<typeof prepareDailyLayerWearAction>>,
+  ) => {
+    // The accepted fact belongs to its captured account even if the user has
+    // since navigated to another date or context. Never rebuild it under a new
+    // account after awaiting the wear RPC.
+    const hasCurrentOwner = () => !wearAcceptanceOwnerRef.current.isGuestMode
+      && wearAcceptanceOwnerRef.current.userId === action.userId;
+    if (isGuestMode || !userId || action.userId !== userId || !hasCurrentOwner()) {
+      throw new Error('Return to the account that confirmed this wear to finish saving it.');
+    }
+    await submitPreparedObservationAction(action, async (params) => {
+      if (!hasCurrentOwner()) throw new Error('Return to the account that confirmed this wear to finish saving it.');
+      const { error } = await odaraSupabase.rpc(
+        'submit_daily_layer_wear_memory_v1' as any,
+        params as any,
+      );
+      if (error) throw error;
+    });
+  }, [isGuestMode, userId]);
 
   buildCurrentDailyLayerMemoryInputRef.current = buildCurrentDailyLayerMemoryInput;
+  buildCurrentWearAcceptanceRef.current = buildCurrentWearAcceptance;
+  captureCurrentLayerFeedbackRef.current = () => captureCurrentVisibleWearAcceptance('feedback');
   persistDailyLayerWearMemoryRef.current = persistDailyLayerWearMemory;
 
   const heroCardChips = useMemo<Array<{ label: string; position: string; slug?: string }>>(() => {
@@ -23324,12 +23484,27 @@ const OdaraScreen = ({
 
         {/* Loading / Error */}
         {oracleLoading && (
-          <div className="flex flex-col gap-3 items-center py-16">
+          <div className="flex flex-col gap-3 items-center py-16" role="status"
+            data-weekly-planner-loading={weeklyPlannerReadState ? '' : undefined}>
             <div className="w-8 h-8 border-2 border-foreground/20 border-t-foreground/60 rounded-full animate-spin" />
-            <span className="text-sm text-muted-foreground">Preparing today&apos;s pick…</span>
+            <span className="text-sm text-muted-foreground">
+              {weeklyPlannerReadState ? 'Loading weekly plan…' : 'Preparing today’s pick…'}
+            </span>
           </div>
         )}
-        {oracleError && (
+        {weeklyPlannerReadState?.loading && !oracleLoading && (
+          <p role="status" data-weekly-planner-loading className="text-sm text-muted-foreground">Refreshing weekly plan…</p>
+        )}
+        {weeklyPlannerReadState && !weeklyPlannerReadState.loading
+          && (weeklyPlannerReadState.error || plannedBalanceIssue === 'error') && (
+          <div data-weekly-planner-error className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-4 py-3 text-sm">
+            <span role="status">
+              {weeklyPlannerReadState.error ? 'Couldn’t load the weekly plan.' : 'Couldn’t load this day’s layer.'}
+            </span>
+            <button type="button" onClick={weeklyPlannerReadState.retry} className="shrink-0 text-sm underline">Retry planner</button>
+          </div>
+        )}
+        {oracleError && !weeklyPlannerReadState && (
           <div className="rounded-xl px-4 py-4 text-xs flex flex-col gap-1.5" style={{ background: 'rgba(220,60,60,0.08)', border: '1px solid rgba(220,60,60,0.15)', color: '#e55' }}>
             <span className="font-semibold text-sm">Oracle request failed</span>
             <span>error: {oracleError}</span>
@@ -23357,7 +23532,9 @@ const OdaraScreen = ({
             <div className="relative z-[1] mx-auto flex max-w-[320px] flex-col items-center gap-3">
               <span className="text-[10px] uppercase tracking-[0.18em] text-white/45">No card ready</span>
               <p className="text-[15px] leading-relaxed text-white/78">
-                {backendCardUnavailable?.message ?? 'No card is ready for this context yet. Try another context or check back after the next refresh.'}
+                {weeklyPlannerReadState ? 'No eligible recommendation for this day.' : (
+                  backendCardUnavailable?.message ?? 'No card is ready for this context yet. Try another context or check back after the next refresh.'
+                )}
               </p>
             </div>
           </div>
@@ -23709,6 +23886,12 @@ const OdaraScreen = ({
               </div>
             ) : null}
 
+            {wearAcceptanceError && !isGuestMode && (
+              <p className="mt-2 px-2 text-[11px] leading-relaxed text-white/65" role="alert" data-wear-acceptance-error>
+                {wearAcceptanceError}
+              </p>
+            )}
+
             {showSoloWearGuide ? (
               <div
                 data-solo-wear-guide
@@ -23773,20 +23956,13 @@ const OdaraScreen = ({
                   consumeLockedMoodTap={isGuestMode || undefined}
                   modeLoading={!isGuestMode ? modeLoading : undefined}
                   modeErrors={!isGuestMode ? modeErrors : undefined}
+                  modeStatuses={!isGuestMode ? modeStatuses : undefined}
                   disabledMoodReasons={!isGuestMode ? signedInDisabledMoodReasons : undefined}
-                  onRetryMood={!isGuestMode && !isReadOnlyHistoryCard ? ((mood) => {
-                    const currentCardId = signedInResolvedCurrentCard?.fragrance_id;
-                    if (!currentCardId) return;
-                    const predecessorExclusionId = signedInResolvedDayDecisionSource === 'carryover-main'
-                      ? (signedInVerifiedPredecessorBaton?.excludedPreviousCard?.fragrance_id ?? null)
-                      : null;
-                    void fetchMoodForCard(
-                      currentCardId,
-                      mood,
-                      true,
-                      predecessorExclusionId ? [predecessorExclusionId] : [],
-                    );
-                  }) : undefined}
+                  onRetryMood={!isGuestMode && !isReadOnlyHistoryCard
+                    ? ((mood) => {
+                      if (mood === 'balance' && plannedBalanceIssue && weeklyPlannerReadState) weeklyPlannerReadState.retry();
+                      else handleMoodSelect(mood, true);
+                    }) : undefined}
                   layerTokens={visibleResolvedCurrentCard?.layerTokens ?? null}
                   layerImageUrl={visibleLayerBottleImageUrl}
                   mainSprayCount={visibleHeroSprayCount}

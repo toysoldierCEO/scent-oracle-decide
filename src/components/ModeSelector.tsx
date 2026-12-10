@@ -56,6 +56,7 @@ export interface LayerModeEntry {
 }
 
 export type LayerModes = Record<LayerMood, LayerModeEntry | null>;
+export type LayerModeStatus = 'unloaded' | 'loading' | 'available' | 'no-match' | 'error';
 
 interface ModeSelectorProps {
   layerModes: LayerModes;
@@ -65,6 +66,8 @@ interface ModeSelectorProps {
   lockPulse?: boolean;
   locked?: boolean;
   loadingMood?: LayerMood | null;
+  modeLoading?: Partial<Record<LayerMood, boolean>>;
+  modeStatuses?: Partial<Record<LayerMood, LayerModeStatus>>;
   consumeLockedTap?: boolean;
   disabledMoodReasons?: Partial<Record<LayerMood, string>>;
 }
@@ -82,6 +85,8 @@ const ModeSelector = ({
   lockPulse = false,
   locked = false,
   loadingMood = null,
+  modeLoading,
+  modeStatuses,
   consumeLockedTap = false,
   disabledMoodReasons,
 }: ModeSelectorProps) => {
@@ -97,23 +102,35 @@ const ModeSelector = ({
         {LAYER_MODE_ORDER.map((mood) => {
           const mEntry = layerModes[mood];
           const isSelected = selectedMood === mood;
-          const isLoading = loadingMood === mood;
           const hasData = !!mEntry;
+          const status = modeStatuses?.[mood]
+            ?? ((modeLoading?.[mood] ?? loadingMood === mood) ? 'loading' : hasData ? 'available' : 'unloaded');
+          const isLoading = status === 'loading';
+          const hasNoMatch = status === 'no-match';
           const disabledReason = disabledMoodReasons?.[mood]?.trim() ?? null;
           const isLocked = locked || !!disabledReason;
-          const isUnavailable = isLocked || !hasData;
+          const statusDescription = isLoading
+            ? `Loading ${mood} layer`
+            : hasNoMatch
+              ? `No compatible ${mood} layer right now. Select to try again.`
+              : status === 'error'
+                ? `Couldn't load ${mood} layer. Select to retry.`
+                : null;
 
           // Color: use entry color if available, fallback for unloaded
-          const mColor = hasData ? (familyColors[mEntry.family_key] ?? '#888') : '#888';
+          const mColor = hasData ? (familyColors[mEntry.family_key] ?? '#888888') : '#888888';
 
           return (
             <button
               key={mood}
               type="button"
               aria-disabled={isLocked || undefined}
+              aria-pressed={isSelected}
+              aria-busy={isLoading || undefined}
               disabled={isLocked && !consumeLockedTap}
               data-mode-chip
-              title={disabledReason ?? undefined}
+              data-mode-status={status}
+              title={disabledReason ?? statusDescription ?? undefined}
               onPointerDown={(e) => {
                 if (!isLocked) return;
                 e.preventDefault();
@@ -123,16 +140,18 @@ const ModeSelector = ({
                 e.stopPropagation();
                 if (!isLocked) onSelectMood(mood);
               }}
-              className={`flex items-center justify-center text-[9px] uppercase tracking-[0.14em] h-6 px-3 rounded-full transition-all duration-200 text-center ${
-                isUnavailable ? 'cursor-default' : ''
+              className={`relative flex items-center justify-center text-[9px] uppercase tracking-[0.14em] h-6 px-1 rounded-full transition-all duration-200 text-center ${
+                isLocked ? 'cursor-default' : 'cursor-pointer'
               } ${
                 isSelected
                   ? (isLocked ? 'text-white/68 opacity-80' : 'text-white')
                   : (isLocked
                     ? 'text-white/30 opacity-55'
-                    : !hasData
-                      ? 'text-white/40 opacity-40'
-                      : 'text-white/40 hover:text-white/70')
+                    : hasNoMatch
+                      ? 'text-white/45 ring-1 ring-inset ring-white/20 hover:text-white/70'
+                      : status === 'error'
+                        ? 'text-amber-100/70 hover:text-amber-100'
+                        : 'text-white/60 hover:text-white/85')
               }`}
               style={{
                 ...(isSelected ? {
@@ -142,9 +161,10 @@ const ModeSelector = ({
                 } : undefined),
               }}
             >
-              {isLoading ? (
-                <span className="inline-block w-3 h-3 border border-white/40 border-t-white/80 rounded-full animate-spin" />
-              ) : mood}
+              {isLoading && (
+                <span aria-hidden="true" className="absolute right-1 top-0 inline-block w-2 h-2 border border-white/40 border-t-white/80 rounded-full animate-spin" />
+              )}
+              {mood}
             </button>
           );
         })}

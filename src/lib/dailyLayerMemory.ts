@@ -1,3 +1,5 @@
+import { prepareObservationAction, observationRatioIdentity } from './observationActionLedger';
+
 export type DailyLayerWearMemoryDisplayInput = {
   anchorFragranceId: string;
   companionFragranceId: string;
@@ -100,7 +102,7 @@ export function createDailyLayerWearMemoryIdempotencyKey() {
 export function buildDailyLayerWearMemoryRpcParams(
   userId: string,
   input: DailyLayerWearMemoryDisplayInput,
-  idempotencyKey = createDailyLayerWearMemoryIdempotencyKey(),
+  idempotencyKey: string,
 ): DailyLayerWearMemoryRpcParams {
   const anchorFragranceId = sanitizeText(input.anchorFragranceId, 80) ?? '';
   const companionFragranceId = sanitizeText(input.companionFragranceId, 80) ?? '';
@@ -124,4 +126,39 @@ export function buildDailyLayerWearMemoryRpcParams(
     p_acceptance_source: sanitizeText(input.acceptanceSource, 80) ?? DEFAULT_ACCEPTANCE_SOURCE,
     p_idempotency_key: idempotencyKey,
   };
+}
+
+/** Snapshot once before acceptance; retries reuse its original payload and key. */
+export async function prepareDailyLayerWearAction(userId: string, input: DailyLayerWearMemoryDisplayInput,
+  options?: { applicationIdentity: 'recommendation' }) {
+  const normalized = JSON.parse(JSON.stringify(buildDailyLayerWearMemoryRpcParams(userId, input, 'identity-only'))) as DailyLayerWearMemoryRpcParams;
+
+  const date = normalized.p_wear_date;
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)
+    || Number.isNaN(Date.parse(`${date}T00:00:00Z`))
+    || new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) !== date
+    || !normalized.p_anchor_fragrance_id || !normalized.p_companion_fragrance_id
+    || normalized.p_anchor_fragrance_id === normalized.p_companion_fragrance_id) {
+    throw new Error('A saved observation requires the displayed pair and an explicit wear date.');
+  }
+  return prepareObservationAction({
+    userId,
+    kind: 'daily-layer-wear',
+    identity: {
+      wearDate: normalized.p_wear_date,
+      context: normalized.p_context ?? 'daily',
+      anchor: normalized.p_anchor_fragrance_id.trim().toLowerCase(),
+      companion: normalized.p_companion_fragrance_id.trim().toLowerCase(),
+      lead: normalized.p_lead_fragrance_id.trim().toLowerCase(),
+      accent: normalized.p_accent_fragrance_id.trim().toLowerCase(),
+      mode: normalized.p_layer_mode,
+      ...(options?.applicationIdentity === 'recommendation'
+        ? { applicationIdentity: 'recommendation' }
+        : {
+            ratio: observationRatioIdentity(normalized.p_ratio_label, normalized.p_anchor_sprays, normalized.p_companion_sprays),
+            anchorSprays: normalized.p_anchor_sprays,
+            companionSprays: normalized.p_companion_sprays,
+          }),
+    },
+  }, (key) => ({ ...normalized, p_idempotency_key: key }));
 }

@@ -1,0 +1,148 @@
+{
+  "formatVersion": 1,
+  "artifact": "bootstrap.sql.gz",
+  "compressedSha256": "6f1ba476b9d30cc93ad7e89c8d94daf3de89cb0bf6fb7836805bc84f8b5496dd",
+  "uncompressedSha256": "f5769e108f58d9fd6b527c227e98b2a28f81b470b640ac652382c5a7c846fba8",
+  "compressedBytes": 727164,
+  "uncompressedBytes": 6836422,
+  "source": "Sanitized read-only metadata and catalog/reference snapshot captured December 4–5, 2026; two observation guards reconciled to applied migration 20261206220519 on December 6, 2026. Phase 1 access and logging constraints reconciled on December 7, 2026. Phase 1B changed only owner authorization and scoped client grants. Phase 2 updated only the search and profile read contracts. Phase 3 reconciled the signed-in dated layer and recommendation acceptance contracts.",
+  "schemaTables": 190,
+  "schemaFunctions": 559,
+  "schemaViews": 113,
+  "referenceRows": 3936,
+  "catalogRows": 52,
+  "syntheticInventoryCandidates": 42,
+  "functionBodiesUnmodified": false,
+  "productionAuthRows": 0,
+  "productionCollectionRows": 0,
+  "productionWearOrFeedbackRows": 0,
+  "credentialsIncluded": false,
+  "outboundFunctionScanFlags": 0,
+  "foreignKeyOrphans": 0,
+  "foreignKeysChecked": 51,
+  "sanitization": "Operational actor/batch labels replaced with isolated_reference_export; operational audit links and error fields omitted. No scoring/qualification values changed.",
+  "bootstrapOrder": [
+    "bootstrap.sql",
+    "00-prelude.sql",
+    "01-sequences.sql",
+    "02-tables.sql",
+    "03-functions.sql",
+    "04-constraints.sql",
+    "05-views.sql",
+    "06-indexes.sql",
+    "12-reference-data.sql",
+    "07-triggers.sql",
+    "08-row-security.sql",
+    "09-grants.sql",
+    "10-default-grants.sql"
+  ],
+  "requiredConnectionRole": "supabase_admin",
+  "objectOwnerRole": "postgres",
+  "requiresFreshAppSchemas": true,
+  "requiresIsolatedQaSessionMarker": true,
+  "accompanyingFiles": {
+    "catalog-fixture-list.json": {
+      "sha256": "ec2b3981598b6bceb99fc0919eb421758664c27e53846cfd037b1a146a742f64",
+      "bytes": 9766
+    },
+    "data-sanitization-log.json": {
+      "sha256": "1eb16c821add913e518841e698942547250264379fa322e0d580969c574b3348",
+      "bytes": 7010
+    },
+    "reference-data-manifest.json": {
+      "sha256": "8783d50b2bc62df4ed7f8278f0b36b72cbdb1b449273b6bada49698daec74ca9",
+      "bytes": 11552
+    },
+    "schema-manifest.json": {
+      "sha256": "d49397fa17919824cf996ca0107a60efe0842978df411f5cdfaf6a8fcce745b8",
+      "bytes": 185909
+    }
+  },
+  "unrelatedFunctionBodiesUnmodified": true,
+  "unchangedOriginalFunctionCount": 511,
+  "authorizedGuardRepairs": [
+    {
+      "name": "submit_daily_layer_wear_memory_v1",
+      "signature": "submit_daily_layer_wear_memory_v1(uuid,text,uuid,uuid,uuid,uuid,text,text,integer,integer,jsonb,text,numeric,text,jsonb,text,uuid)",
+      "beforeMd5": "e8c4d6d9fbab2ba0a292ace2bef68e95",
+      "afterMd5": "ac8078639bc910187ec50a8883dbb77c",
+      "beforeSha256": "298e876b8ec623f2235dba7fa041d853b61348c72187106b0124735a4aad3aa3",
+      "afterSha256": "e3e29a57239c2bf0a9de9d902cb7548fd80b2cd58a54f41e570463289a63f640",
+      "owner": "postgres",
+      "signatureAndGrantsUnchanged": true
+    },
+    {
+      "name": "submit_layer_recommendation_feedback_v1",
+      "signature": "submit_layer_recommendation_feedback_v1(uuid,text,uuid,uuid,text,text,text,text,text,integer,integer,text,numeric,text,jsonb,uuid)",
+      "beforeMd5": "357eba3b6847566c3adce3e083aa8620",
+      "afterMd5": "3f8e0249dc360483e7a2dce65f930953",
+      "beforeSha256": "58d08274b179e7f84a24dbcde0b530a5450b391698da440b353596d5c6659420",
+      "afterSha256": "7f4236195635c4e43e7a222c0bd5d3a2b1861c5933e65a9208d2e8f9afa8cdf4",
+      "owner": "postgres",
+      "signatureAndGrantsUnchanged": true
+    },
+    {
+      "name": "log_user_scent_decision_v1",
+      "signature": "log_user_scent_decision_v1(uuid,text,uuid,uuid,text,text,text,text,text,text,jsonb,text,text,text,jsonb)",
+      "beforeMd5": "44b54c399474ca8427c7c753fb0fcd53",
+      "afterMd5": "8c52b290aff5de8acf44bac9bfa5f8bb",
+      "beforeSha256": "3a80f7d4c701468295d582dc0f97c6faf8a270654cdc5186dbc3c85c530d8cb9",
+      "afterSha256": "94aca811249cc1ee6c9e44eeac3cb79f38961cdd1d4ad11b27983ee710075f33",
+      "owner": "postgres",
+      "signatureAndGrantsUnchanged": true
+    },
+    {
+      "name": "log_user_wear_trial_v1",
+      "signature": "log_user_wear_trial_v1(uuid,uuid,uuid,uuid,text,text,text,text,text,text,text,jsonb,jsonb,text,text,text,smallint,numeric,text,text,jsonb,jsonb,text,text,text)",
+      "beforeMd5": "044f25470e629598fb4fd7beb4bf475a",
+      "afterMd5": "e0667221fc608df0bc311b18fad2b236",
+      "beforeSha256": "3b1ef56631d1e15309b5fbcddd2cb3591da8ff3b95cf7feee26c6fa034eb5491",
+      "afterSha256": "0b9e3bacf9c36bfbf29a0c67060a33d49e73fa961eee73cf418eb36d62a2d52f",
+      "owner": "postgres",
+      "signatureAndGrantsUnchanged": true
+    }
+  ],
+  "scoringAndQualificationUnmodified": true,
+  "authorizationRepairDate": "2026-12-06",
+  "authorizationMigration": {
+    "version": "20261206220519",
+    "file": "supabase/migrations/20261206220519_repair_observation_rpc_authorization_fail_closed_v1.sql",
+    "sha256": "e0a0d1f4b2b7c65a7408a450a82243049dd76bbb2878dc1e21c89b0c774eb3ba",
+    "statementCount": 1,
+    "exactSqlBodyMatchesLiveHistory": true,
+    "scope": "Only the two reviewed observation RPC authorization guards; no scoring, signature, grant or owner changes."
+  },
+  "productionGuardReconciliation": {
+    "source": "Read-only production before/after catalog evidence from the authorized migration closeout",
+    "catalogFunctionsCompared": 563,
+    "definitionsChanged": 2,
+    "allOtherCatalogRecordsUnchanged": true,
+    "ownersGrantsSignaturesDefinerFlagsSearchPathsUnchanged": true,
+    "managedAuthFunctionsUnchanged": true,
+    "migrationAppliedByBootstrapReviewer": false
+  },
+  "phaseOneMigration": {
+    "file": "supabase/migrations/20261207125127_repair_private_observation_access_v1.sql",
+    "sha256": "5666c19077dec059da85b7a972e9af62435880bfc3ecd9c63b7a25651a65a424",
+    "productionVersion": "20261207125127",
+    "scope": "13 scoped private views, fail-closed logging, two owner-scoped idempotency constraints, owner-checked trial links."
+  },
+  "phaseOneBMigration": {
+    "file": "supabase/migrations/20261207133443_close_private_authorization_boundaries_v1.sql",
+    "sha256": "a937a4dc63805d5e33151076ec459016549fabb7c5f542dae066ecc69c87e3dd",
+    "productionVersion": "20261207133443",
+    "scope": "Closed three client-facing collection views, hardened 42 F-20 guards and two adjacent user-data authorization boundaries, and removed anonymous direct grants from three signatures."
+  },
+  "phaseTwoMigration": {
+    "file": "supabase/migrations/20261208111829_repair_search_and_profile_read_contracts.sql",
+    "version": "20261208111829",
+    "sha256": "a238fbcfe2f957e7409af08bdbc6e63c71b808e813e823cc40f443f89bd12f62",
+    "scope": "Search and profile read contracts only"
+  },
+  "phaseThreeMigration": {
+    "file": "supabase/migrations/20261208191623_unify_dated_layer_authority_v1.sql",
+    "version": "20261208191623",
+    "sha256": "06af994a74e217c88f0151c2f10ae17c035ce56a976e917cc8f098dd8f1504bc",
+    "scope": "Dated signed-in layer selection, permanent pairing exclusion, and recommendation acceptance"
+  }
+}

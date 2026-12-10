@@ -17,7 +17,8 @@ describe('Index Today pick day rollover', () => {
   it('keeps the current-day Today hero on the canonical oracle instead of the weekly planner snapshot', () => {
     expect(source).toContain('const isSelectedDateToday = selectedDate === plannerTodayKey');
     expect(source).toContain('&& !isSelectedDateToday');
-    expect(source).toContain('setOracle(selectedWeeklyPlannerOracle)');
+    expect(source).toContain('oracle={selectedDateInWeeklyPlanner ? selectedWeeklyPlannerOracle : oracle}');
+    expect(source).not.toContain('setOracle(selectedWeeklyPlannerOracle)');
   });
 
   it('does not implement the Today hero fix by changing weekly planner rotation logic', () => {

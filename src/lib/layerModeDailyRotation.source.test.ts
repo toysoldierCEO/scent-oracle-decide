@@ -81,8 +81,12 @@ describe('dated layer mode selection source contract', () => {
   it('keeps the current layer mounted until an uncached requested mode resolves', () => {
     expect(odaraScreen).toContain('shouldCommitLayerModeSelection({');
     expect(odaraScreen).toContain('activeAnchorId: visibleCardIdRef.current');
-    expect(odaraScreen).toContain('hasMoodRequestInFlight: !!priorMoodFetch');
-    expect(odaraScreen).toContain('resolvedCandidateCount: readMoodLaneStack(priorMoodKey).length');
+    expect(odaraScreen).toContain('requestedScope:');
+    expect(odaraScreen).toContain('activeScope:');
+    expect(odaraScreen).toContain('requestedEpoch,');
+    expect(odaraScreen).toContain('activeEpoch:');
+    expect(odaraScreen).not.toContain('waitForPriorMoodRequests');
+    expect(odaraScreen).not.toContain('shouldWaitForPriorLayerModeRequest');
   });
 
   it('does not write wear, positive memory, or feedback memory', () => {
