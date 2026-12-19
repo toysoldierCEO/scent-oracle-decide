@@ -79,3 +79,33 @@ records are included in this repository.
 Full application tests/build, deployment target reconciliation and integration QA
 remain separate gates before any runtime integration or production change. Do not
 merge or deploy on the basis of pilot results alone.
+
+## Live contract guard (v1)
+
+For the real scent database use the guarded entry point rather than the generic
+generator. It accepts the same named inputs, but requires the explicitly reviewed
+production project reference and pins the exact candidate scorer and placement resolver
+definition fingerprints. The returned single-row envelope contains contract status,
+the observed definition hashes, privacy boundary flags and an array of shadow rows
+only on a verified contract. Any fingerprint or privilege drift blocks the output;
+do not automatically replace the reviewed hashes to force a pass. In a database
+without the requisite schema, the query may fail to parse; that is also a hard stop.
+
+The target label still cannot authenticate the server; independently select the
+verified connector destination. A mismatch between the Lovable-generated demo project
+and dedicated production client is intentional: the app uses odaraSupabase from
+src/lib/odara-client.ts and the production URL in src/lib/odara-auth-constants.ts.
+The Lovable generated .env and demo Supabase configuration must **not** be changed
+blindly. Current active integration preview and GitHub main are separate revisions.
+
+```sh
+node --test tools/diagnostics/vesper-layer-evidence-shadow.test.mjs \
+  tools/diagnostics/vesper-layer-evidence-live-guard.test.mjs
+```
+
+The guarded CLI is still an operator-only query generator, not a new RPC or live
+request hook. Persisted observations remain inaccessible to application clients;
+the verified live private schema has no anon/authenticated USAGE, and user_wear_trials
+has RLS enabled and no anon/authenticated SELECT. Do not expand those grants.
+No production data, scoring, frontend, migration or deployment changes are needed
+for the guarded diagnostic.
