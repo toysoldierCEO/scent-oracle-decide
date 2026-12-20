@@ -17855,6 +17855,9 @@ const OdaraScreen = ({
   const signedInWeekMemoryRequestIdRef = useRef(0);
   const signedInHistoryMemoryRequestIdRef = useRef(0);
   const signedInWeekMemoryWriteTimeoutRef = useRef<number | null>(null);
+  const signedInWeekMemoryWriteInFlightRef = useRef(false);
+  const signedInWeekMemoryOwnerGenerationRef = useRef(0);
+  const [signedInWeekMemoryWriteRevision, setSignedInWeekMemoryWriteRevision] = useState(0);
   const [signedInWeekMemoryReadyScopeKey, setSignedInWeekMemoryReadyScopeKey] = useState<string>(isGuestMode ? 'guest' : '');
   const signedInWeekMemoryReady = isGuestMode || signedInWeekMemoryReadyScopeKey === signedInWeekMemoryScopeKey;
   const [signedInHistoryMemoryReadyScopeKey, setSignedInHistoryMemoryReadyScopeKey] = useState<string>(isGuestMode ? 'guest' : '');
@@ -18116,6 +18119,7 @@ const OdaraScreen = ({
       signedInWeekMemoryWriteTimeoutRef.current = null;
     }
 
+    signedInWeekMemoryOwnerGenerationRef.current += 1;
     persistedSignedInDayStateRef.current = {};
     signedInSearchPreviewSnapshotRef.current = {};
     setSignedInDayStateMap((current) => (Object.keys(current).length === 0 ? current : {}));
@@ -18375,7 +18379,10 @@ const OdaraScreen = ({
   ]);
 
   useEffect(() => {
-    if (isGuestMode || !userId || !signedInWeekMemoryReady || visibleWeekDateKeys.length === 0) {
+    // Diff only against acknowledged writes. An identical re-lock may arrive
+    // while the previous unlock is still being deleted on the server.
+    if (isGuestMode || !userId || !signedInWeekMemoryReady || visibleWeekDateKeys.length === 0
+      || signedInWeekMemoryWriteInFlightRef.current) {
       return;
     }
 
@@ -18406,8 +18413,12 @@ const OdaraScreen = ({
       window.clearTimeout(signedInWeekMemoryWriteTimeoutRef.current);
     }
 
+    const ownerGeneration = signedInWeekMemoryOwnerGenerationRef.current;
     signedInWeekMemoryWriteTimeoutRef.current = window.setTimeout(async () => {
+      signedInWeekMemoryWriteTimeoutRef.current = null;
+      signedInWeekMemoryWriteInFlightRef.current = true;
       const nextPersistedEntries: Record<string, string | null> = {};
+      const isCurrentOwner = () => signedInWeekMemoryOwnerGenerationRef.current === ownerGeneration;
 
       try {
         if (upsertRows.length > 0) {
@@ -18431,7 +18442,7 @@ const OdaraScreen = ({
           }
         }
 
-        if (deleteKeys.length > 0) {
+        if (deleteKeys.length > 0 && isCurrentOwner()) {
           const { error } = await odaraSupabase
             .from(ODARA_SIGNED_IN_DAY_MEMORY_TABLE as any)
             .delete()
@@ -18446,14 +18457,21 @@ const OdaraScreen = ({
           }
         }
 
-        persistedSignedInDayStateRef.current = {
-          ...persistedSignedInDayStateRef.current,
-          ...nextPersistedEntries,
-        };
       } catch (error) {
         console.error('[Odara] signed-in week memory persist failed', error);
       } finally {
-        signedInWeekMemoryWriteTimeoutRef.current = null;
+        const ownerUnchanged = isCurrentOwner();
+        const persistedAnyRows = Object.keys(nextPersistedEntries).length > 0;
+        if (ownerUnchanged && persistedAnyRows) {
+          persistedSignedInDayStateRef.current = {
+            ...persistedSignedInDayStateRef.current,
+            ...nextPersistedEntries,
+          };
+        }
+        signedInWeekMemoryWriteInFlightRef.current = false;
+        if (persistedAnyRows || !ownerUnchanged) {
+          setSignedInWeekMemoryWriteRevision((revision) => revision + 1);
+        }
       }
     }, 250);
 
@@ -18470,6 +18488,7 @@ const OdaraScreen = ({
     visibleWeekDateKeysKey,
     selectedContext,
     signedInDayStateMap,
+    signedInWeekMemoryWriteRevision,
   ]);
 
   const collectLayerFeedbackImmediateExclusionIds = useCallback((anchorId: string | null | undefined) => {
@@ -19870,6 +19889,9 @@ const OdaraScreen = ({
   const visibleModeEntry = modeResults[betaSafeSignedInMood] ?? null;
   useEffect(() => {
     if (isGuestMode || !visibleCard?.fragrance_id || !layerFeedbackExclusionsReady) return;
+    // A locked pairing renders from its snapshot. Feedback can invalidate the
+    // live lane without changing the anchor or mood; reload that lane on unlock.
+    if (lockState === 'locked') return;
     if (signedInVisibleIsHeroCard && effectiveWearMode !== 'layered') return;
     const mood = betaSafeSignedInMood;
     if (mood === 'balance' && plannedBalanceIssue) return;
@@ -19889,6 +19911,7 @@ const OdaraScreen = ({
     visibleCard?.fragrance_id,
     signedInVisibleIsHeroCard,
     effectiveWearMode,
+    lockState,
     layerFeedbackExclusionsReady,
     betaSafeSignedInMood,
     slotPrefix,
