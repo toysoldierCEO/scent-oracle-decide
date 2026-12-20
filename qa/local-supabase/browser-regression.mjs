@@ -430,6 +430,22 @@ async function relockDuringCommittedUnlock(account, original) {
   proof.persistedAfterResponse = true;
 }
 async function reloadHome() { await page.reload({waitUntil:'domcontentloaded'}); await expect(page.locator('[data-wear-mode-toggle]')).toBeVisible(); }
+async function restoreFeedbackAnchor(anchor) {
+  const hero = page.locator('[data-odara-hero-title-button]');
+  await expect(hero).toBeVisible();
+  await expect(page.getByRole('button',{name:'Next',exact:true})).toBeEnabled();
+  const reloadedAnchor = await hero.textContent();
+  if (reloadedAnchor?.trim() !== anchor) {
+    await page.getByRole('button',{name:'Open search',exact:true}).click();
+    await page.getByPlaceholder('Search fragrances, notes, accords…').fill(anchor);
+    await page.getByRole('button',{name:new RegExp('^Add ' + RegExp.escape(anchor) + ' to ')}).click();
+    await expect(hero).toHaveText(anchor);
+    const close = page.getByRole('button',{name:'Close search',exact:true});
+    if (await close.isVisible()) await close.click();
+  }
+  await expect(hero).toHaveText(anchor);
+  return reloadedAnchor?.trim();
+}
 async function feedback() {
   await page.locator('[data-layer-feedback-button]').click();
   await page.locator('[data-layer-feedback-option="Too weak"]').click();
@@ -639,7 +655,7 @@ async function runFlows() {
   evidence.checks.push({check:'Positive-memory committed-response loss/reload/retry idempotency',status:'PASS',fault:memoryLoss,before:layeredExpected,after:retriedExpected});
 
   await savedLock(a);
-  const rejectedName=await layerName(), beforeFeedback=counts(a);
+  const rejectedAnchor=await heroName(), rejectedName=await layerName(), beforeFeedback=counts(a);
   const feedbackLoss=dropCommittedResponse('submit_layer_recommendation_feedback_v1');
   await captureFeedback('before submission', a);
   await feedback(); await expect(page.locator('[data-layer-feedback-error]')).toBeVisible();
@@ -675,8 +691,16 @@ async function runFlows() {
   evidence.feedbackUnlock = { outcome:afterUnlock, scopedReads:unlockReads.length };
   await snapshot('too-weak-retried-and-excluded');
   await expect.poll(()=>localSql(`SELECT state_json->>'lockState' FROM public.odara_signed_in_day_memory WHERE user_id='${a.id}' AND date_key='${DATE}' AND context_key='${CONTEXT}';`)).not.toBe('locked');
+  const reloadReadStart = evidence.rpc.length;
   await reloadHome();
+  const reloadedAnchor = await restoreFeedbackAnchor(rejectedAnchor);
   let outcome = await waitForLayerOutcome(rejectedName);
+  const hasScopedExclusion = r=>r.rpc==='get_layer_for_card_mode_v2' && r.status===200
+    && r.params.p_user===a.id && r.params.p_context===CONTEXT && r.params.p_wear_date===DATE
+    && r.params.p_fragrance_id===rejectedPair.p_anchor_fragrance_id
+    && r.params.p_exclude_fragrance_ids?.includes(rejectedPair.p_companion_fragrance_id);
+  await expect.poll(()=>evidence.rpc.slice(reloadReadStart).some(hasScopedExclusion)).toBe(true);
+  evidence.feedbackReload = {reloadedAnchor,rejectedAnchor,scopedExclusion:true};
   const final = await captureFeedback('acknowledgment and exclusion persisted across reload', a);
   expect(final.receipts).toEqual(acknowledged.receipts);
   expect(final.calls).toBe(2);
@@ -698,7 +722,8 @@ async function runFlows() {
   await doubleTap(); await expect(page.locator('[data-wear-acceptance-error]')).toContainText('Load a valid layer');
   expect(wearWriteCalls()).toBe(acceptStart); expect(counts(a)).toEqual(exhausted);
   await snapshot('exhausted-layer-blocked-acceptance');
-  await reloadHome(); await expect(page.locator('[data-layer-no-match]')).toBeVisible();
+  await reloadHome(); await restoreFeedbackAnchor(rejectedAnchor);
+  await expect(page.locator('[data-layer-no-match]')).toBeVisible();
   expect(wearWriteCalls()).toBe(acceptStart); expect(counts(a)).toEqual(exhausted);
   evidence.checks.push({check:'Real feedback pool exhaustion and blocked Layered acceptance/reload',status:'PASS',
     syntheticStressCorrections:corrections,before:stressBefore,after:exhausted,wearWriteRequests:0});
