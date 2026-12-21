@@ -217,10 +217,22 @@ async function signIn(label) {
 const heroShell = () => page.locator('[data-card-footer-shell]').locator('..');
 const heroName = () => page.locator('[data-odara-hero-title-button]').innerText();
 const layerName = () => page.locator('[data-odara-layer-title-button]').innerText();
-async function waitForLayerOutcome(excludedName) {
+const feedbackFallbackModes = ['balance', 'bold', 'smooth'];
+async function waitForLayerOutcome(excludedName, {settleFeedbackFallbacks = false} = {}) {
   let outcome;
   await expect.poll(async () => {
-    if (await page.locator('[data-layer-no-match]').isVisible()) return (outcome = { exhausted:true });
+    if (await page.locator('[data-layer-no-match]').isVisible()) {
+      if (settleFeedbackFallbacks) {
+        const modes = await page.locator('[data-mode-chip]').evaluateAll(chips => Object.fromEntries(
+          chips.map(chip => [chip.textContent.trim().toLowerCase(), chip.getAttribute('data-mode-status')]),
+        ));
+        const settled = feedbackFallbackModes.every(mode => modes[mode] === 'no-match');
+        const trace = evidence.exhaustionStates ??= [];
+        if (JSON.stringify(trace.at(-1)?.modes) !== JSON.stringify(modes)) trace.push({modes, settled});
+        if (!settled) return (outcome = null);
+      }
+      return (outcome = { exhausted:true });
+    }
     const title = page.locator('[data-odara-layer-title-button]');
     const name = await title.isVisible() ? await title.textContent() : null;
     outcome = name && name.trim() !== excludedName ? { exhausted:false, name:name.trim() } : null;
@@ -385,7 +397,55 @@ function dropCommittedResponse(rpc) {
 async function savedLock(account) {
   await expect.poll(()=>localSql(`SELECT state_json->>'lockState' FROM public.odara_signed_in_day_memory WHERE user_id='${account.id}' AND date_key='${DATE}' AND context_key='${CONTEXT}';`)).toBe('locked');
 }
+async function relockDuringCommittedUnlock(account, original) {
+  const endpoint = url => url.origin === API && url.pathname === '/rest/v1/odara_signed_in_day_memory';
+  const hold = Promise.withResolvers();
+  const proof = evidence.lockRace = { deleteStatus: null, committedBeforeRelock: false, relockedBeforeResponse: false };
+  const waitForDelete = async route => {
+    const url = new URL(route.request().url());
+    if (route.request().method() !== 'DELETE'
+      || url.searchParams.get('user_id') !== 'eq.' + account.id
+      || url.searchParams.get('context_key') !== 'eq.' + CONTEXT
+      || !url.searchParams.get('date_key')?.includes(DATE)) return route.fallback();
+    const response = await route.fetch({maxRedirects:0});
+    proof.deleteStatus = response.status();
+    await hold.promise;
+    await route.fulfill({response});
+  };
+  await context.route(endpoint, waitForDelete);
+  try {
+    await unlock();
+    await expect.poll(() => proof.deleteStatus).toBe(204);
+    expect(localSql(`SELECT count(*) FROM public.odara_signed_in_day_memory
+      WHERE user_id='${account.id}' AND date_key='${DATE}' AND context_key='${CONTEXT}';`)).toBe('0');
+    proof.committedBeforeRelock = true;
+    const relock = await accepted(account);
+    expect(relock.params).toEqual(original.params);
+    proof.relockedBeforeResponse = true;
+  } finally {
+    hold.resolve();
+    await context.unroute(endpoint, waitForDelete);
+  }
+  await savedLock(account);
+  proof.persistedAfterResponse = true;
+}
 async function reloadHome() { await page.reload({waitUntil:'domcontentloaded'}); await expect(page.locator('[data-wear-mode-toggle]')).toBeVisible(); }
+async function restoreFeedbackAnchor(anchor) {
+  const hero = page.locator('[data-odara-hero-title-button]');
+  await expect(hero).toBeVisible();
+  await expect(page.getByRole('button',{name:'Next',exact:true})).toBeEnabled();
+  const reloadedAnchor = await hero.textContent();
+  if (reloadedAnchor?.trim() !== anchor) {
+    await page.getByRole('button',{name:'Open search',exact:true}).click();
+    await page.getByPlaceholder('Search fragrances, notes, accords…').fill(anchor);
+    await page.getByRole('button',{name:new RegExp('^Add ' + RegExp.escape(anchor) + ' to ')}).click();
+    await expect(hero).toHaveText(anchor);
+    const close = page.getByRole('button',{name:'Close search',exact:true});
+    if (await close.isVisible()) await close.click();
+  }
+  await expect(hero).toHaveText(anchor);
+  return reloadedAnchor?.trim();
+}
 async function feedback() {
   await page.locator('[data-layer-feedback-button]').click();
   await page.locator('[data-layer-feedback-option="Too weak"]').click();
@@ -564,8 +624,9 @@ async function runFlows() {
   const soloExpected={...initial,wear_events:initial.wear_events+1}; await waitCounts(a,soloExpected);
   await savedLock(a);
   await snapshot('solo-accepted');
-  await unlock(); await accepted(a); await waitCounts(a,soloExpected); await savedLock(a);
-  await reloadHome(); await unlock(); await accepted(a); await waitCounts(a,soloExpected);
+  await relockDuringCommittedUnlock(a, solo); await waitCounts(a,soloExpected);
+  await reloadHome(); await expect(page.getByRole('button',{name:'Next',exact:true})).toBeDisabled();
+  await unlock(); await accepted(a); await waitCounts(a,soloExpected);
   evidence.checks.push({check:'Solo actual acceptance/repeat/refresh',status:'PASS',before:initial,after:soloExpected,payload:solo.params});
 
   await unlock(); await page.getByRole('button',{name:'Layered',exact:true}).click();
@@ -594,7 +655,7 @@ async function runFlows() {
   evidence.checks.push({check:'Positive-memory committed-response loss/reload/retry idempotency',status:'PASS',fault:memoryLoss,before:layeredExpected,after:retriedExpected});
 
   await savedLock(a);
-  const rejectedName=await layerName(), beforeFeedback=counts(a);
+  const rejectedAnchor=await heroName(), rejectedName=await layerName(), beforeFeedback=counts(a);
   const feedbackLoss=dropCommittedResponse('submit_layer_recommendation_feedback_v1');
   await captureFeedback('before submission', a);
   await feedback(); await expect(page.locator('[data-layer-feedback-error]')).toBeVisible();
@@ -620,12 +681,26 @@ async function runFlows() {
   expect(acknowledged.receipts).toEqual([{...pending.receipts[0],state:'acknowledged'}]);
   expect(feedbackCalls()[1].transportSha256).toBe(feedbackCalls()[0].transportSha256);
   await waitCounts(a,feedbackExpected);
+  const unlockReadStart = evidence.rpc.length;
   await unlock();
-  await waitForLayerOutcome(rejectedName);
+  const afterUnlock = await waitForLayerOutcome(rejectedName);
+  const rejectedPair = feedbackCalls()[1].params;
+  const unlockReads = evidence.rpc.slice(unlockReadStart).filter(r=>r.rpc==='get_layer_for_card_mode_v2'
+    && r.params.p_wear_date===DATE && r.params.p_fragrance_id===rejectedPair.p_anchor_fragrance_id);
+  expect(unlockReads.every(r=>r.params.p_exclude_fragrance_ids?.includes(rejectedPair.p_companion_fragrance_id))).toBe(true);
+  evidence.feedbackUnlock = { outcome:afterUnlock, scopedReads:unlockReads.length };
   await snapshot('too-weak-retried-and-excluded');
   await expect.poll(()=>localSql(`SELECT state_json->>'lockState' FROM public.odara_signed_in_day_memory WHERE user_id='${a.id}' AND date_key='${DATE}' AND context_key='${CONTEXT}';`)).not.toBe('locked');
+  const reloadReadStart = evidence.rpc.length;
   await reloadHome();
+  const reloadedAnchor = await restoreFeedbackAnchor(rejectedAnchor);
   let outcome = await waitForLayerOutcome(rejectedName);
+  const hasScopedExclusion = r=>r.rpc==='get_layer_for_card_mode_v2' && r.status===200
+    && r.params.p_user===a.id && r.params.p_context===CONTEXT && r.params.p_wear_date===DATE
+    && r.params.p_fragrance_id===rejectedPair.p_anchor_fragrance_id
+    && r.params.p_exclude_fragrance_ids?.includes(rejectedPair.p_companion_fragrance_id);
+  await expect.poll(()=>evidence.rpc.slice(reloadReadStart).some(hasScopedExclusion)).toBe(true);
+  evidence.feedbackReload = {reloadedAnchor,rejectedAnchor,scopedExclusion:true};
   const final = await captureFeedback('acknowledgment and exclusion persisted across reload', a);
   expect(final.receipts).toEqual(acknowledged.receipts);
   expect(final.calls).toBe(2);
@@ -638,16 +713,20 @@ async function runFlows() {
     const prior=outcome.name, rpcStart=evidence.rpc.length;
     await feedback();
     await expect.poll(()=>evidence.rpc.slice(rpcStart).find(r=>r.rpc==='submit_layer_recommendation_feedback_v1')?.status).toBe(200);
-    outcome = await waitForLayerOutcome(prior);
+    outcome = await waitForLayerOutcome(prior, {settleFeedbackFallbacks:true});
     corrections+=1;
   }
   await expect(page.locator('[data-layer-no-match]')).toBeVisible();
-  const exhausted=counts(a), acceptStart=evidence.rpc.filter(r=>r.rpc==='accept_oracle_selection_v1').length;
+  const wearWriteCalls = () => evidence.rpc.filter(r=>['accept_oracle_selection_v1','submit_daily_layer_wear_memory_v1'].includes(r.rpc)).length;
+  const exhausted=counts(a), acceptStart=wearWriteCalls();
   await doubleTap(); await expect(page.locator('[data-wear-acceptance-error]')).toContainText('Load a valid layer');
-  expect(evidence.rpc.filter(r=>r.rpc==='accept_oracle_selection_v1').length).toBe(acceptStart); expect(counts(a)).toEqual(exhausted);
+  expect(wearWriteCalls()).toBe(acceptStart); expect(counts(a)).toEqual(exhausted);
   await snapshot('exhausted-layer-blocked-acceptance');
-  await reloadHome(); await expect(page.locator('[data-layer-no-match]')).toBeVisible();
-  evidence.checks.push({check:'Real feedback pool exhaustion and blocked Layered acceptance/reload',status:'PASS',syntheticStressCorrections:corrections,before:stressBefore,after:exhausted});
+  await reloadHome(); await restoreFeedbackAnchor(rejectedAnchor);
+  await expect(page.locator('[data-layer-no-match]')).toBeVisible();
+  expect(wearWriteCalls()).toBe(acceptStart); expect(counts(a)).toEqual(exhausted);
+  evidence.checks.push({check:'Real feedback pool exhaustion and blocked Layered acceptance/reload',status:'PASS',
+    syntheticStressCorrections:corrections,before:stressBefore,after:exhausted,wearWriteRequests:0});
 
   await verifyAccountSwitches(a, b, solo.params.p_fragrance_id);
 }

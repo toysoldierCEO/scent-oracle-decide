@@ -10,19 +10,34 @@ import { submitPreparedObservationAction } from '@/lib/observationActionLedger';
 import { resolveLayerRatioGuide } from '@/lib/layerRatioIntelligence';
 
 const sources = new Map<string, string>();
+const parsedFiles = new Map<string, { source: ts.SourceFile; callbacks: Map<string, ts.Expression | undefined> }>();
+
+// Cold tests extract several callbacks from the same large component. Parse and
+// index each source file once; keep the existing last-matching-declaration semantics.
+function getCallbackIndex(file: string) {
+  const cached = parsedFiles.get(file);
+  if (cached) return cached;
+  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const callbacks = new Map<string, ts.Expression | undefined>();
+  const visit = (node: ts.Node) => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)
+      && node.initializer && ts.isCallExpression(node.initializer)) {
+      callbacks.set(node.name.text, node.initializer.arguments[0]);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  const indexed = { source, callbacks };
+  parsedFiles.set(file, indexed);
+  return indexed;
+}
+
 function productionCallback(file: string, name: string, bindings: Record<string, unknown>) {
   const key = `${file}:${name}`;
   let text = sources.get(key);
   if (!text) {
-    const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-    const visit = (node: ts.Node) => {
-      if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === name
-        && node.initializer && ts.isCallExpression(node.initializer)) {
-        text = node.initializer.arguments[0]?.getText(source);
-      }
-      ts.forEachChild(node, visit);
-    };
-    visit(source);
+    const { source, callbacks } = getCallbackIndex(file);
+    text = callbacks.get(name)?.getText(source);
     if (!text) throw new Error(`Production callback not found: ${key}`);
     text = ts.transpileModule(`const callback = ${text};`, {
       compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
